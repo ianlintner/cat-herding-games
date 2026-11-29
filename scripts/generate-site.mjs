@@ -21,6 +21,21 @@ const ACCENTS = {
   'cat-herding': '#FF4D4D',
 };
 
+/**
+ * Exact CRT glass screen bounding box (% of the 420x752 cropped front-elevation
+ * cabinet artwork in site/cabinets/<slug>.webp) so the live game iframe and floor
+ * preview sit directly inside each cabinet's CRT screen bezel.
+ */
+const DEFAULT_SCREEN = { left: 22.5, top: 30.5, width: 55.0, height: 22.0 };
+const SCREEN_RECTS = {
+  'nyan-noodle':           { left: 22.1, top: 31.4, width: 55.8, height: 21.8 },
+  'monster-league-arcade': { left: 23.5, top: 32.2, width: 53.0, height: 21.8 },
+  'space-tycoon':          { left: 22.1, top: 30.4, width: 55.8, height: 24.0 },
+  'primordial-swamp':      { left: 23.5, top: 28.4, width: 53.0, height: 21.8 },
+  'astrolog':              { left: 20.7, top: 26.2, width: 58.6, height: 24.0 },
+  'cat-herding':           { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
+};
+
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -30,16 +45,19 @@ const cabinetArtFor = (slug) => {
 };
 
 const accentFor = (g) => g.accent ?? ACCENTS[g.slug] ?? '#00E5FF';
+const screenFor = (g) => g.screenRect ?? SCREEN_RECTS[g.slug] ?? DEFAULT_SCREEN;
 
 const card = (g, idx) => {
   const accent = accentFor(g);
+  const screen = screenFor(g);
   const cabArt = cabinetArtFor(g.slug);
   const cabNum = String(idx + 1).padStart(2, '0');
   const cabinetHref = `/cabinet/?game=${encodeURIComponent(g.slug)}`;
   const isFeatured = g.slug === featured;
+  const styleVars = `--cab-accent: ${accent}; --scr-l: ${screen.left}%; --scr-t: ${screen.top}%; --scr-w: ${screen.width}%; --scr-h: ${screen.height}%;`;
 
   return `
-      <article class="card${isFeatured ? ' is-featured' : ''}" data-slug="${esc(g.slug)}" style="--cab-accent: ${esc(accent)}">
+      <article class="card${isFeatured ? ' is-featured' : ''}" data-slug="${esc(g.slug)}" style="${esc(styleVars)}">
         <header class="cabinet-marquee">
           <span class="marquee-bulbs" aria-hidden="true"></span>
           <div class="marquee-top">
@@ -53,12 +71,14 @@ const card = (g, idx) => {
         </header>
 
         <div class="cabinet-stage">
-          ${cabArt ? `<img class="cabinet-art" src="${esc(cabArt)}" alt="${esc(g.title)} custom 80s arcade cabinet" width="540" height="720" loading="lazy" decoding="async">` : ''}
-          <a class="thumb" href="${esc(cabinetHref)}" aria-label="Play ${esc(g.title)} in Arcade Cabinet">
-            <img src="${esc(g.thumbnail)}" alt="${esc(g.title)} screenshot" width="640" height="360" loading="lazy" decoding="async">
-            <span class="crt-sheen" aria-hidden="true"></span>
-            <span class="crt-prompt" aria-hidden="true">INSERT COIN</span>
-          </a>
+          <div class="cabinet-rig">
+            ${cabArt ? `<img class="cabinet-art" src="${esc(cabArt)}" alt="${esc(g.title)} custom 80s upright arcade cabinet" width="420" height="752" decoding="async">` : ''}
+            <a class="thumb" href="${esc(cabinetHref)}" aria-label="Play ${esc(g.title)} on its Arcade Cabinet">
+              <img src="${esc(g.thumbnail)}" alt="${esc(g.title)} screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
         </div>
 
         <div class="card-body">
@@ -68,11 +88,6 @@ const card = (g, idx) => {
             <a class="cabinet-play" href="${esc(cabinetHref)}">🕹 Cabinet</a>
             <a class="play" href="/${esc(g.slug)}/">▶ Play</a>
             ${g.private ? '' : `<a class="source" href="https://github.com/${esc(g.repo)}" rel="noopener noreferrer">Source ↗</a>`}
-          </div>
-          <div class="coin-door" aria-hidden="true">
-            <span class="coin-slot">25¢</span>
-            <span class="coin-status">FREE PLAY</span>
-            <span class="coin-slot">1P / 2P</span>
           </div>
         </div>
       </article>`;
@@ -126,7 +141,7 @@ const html = `<!doctype html>
 
     <div class="floor-heading">
       <h2>THE ARCADE FLOOR</h2>
-      <p class="floor-sub">Pick any cabinet to play inside its 80s CRT bezel, or launch direct fullscreen.</p>
+      <p class="floor-sub">Click any cabinet screen to play right on its CRT, or launch direct fullscreen.</p>
     </div>
 
     <div class="grid">${games.map(card).join('')}
@@ -164,6 +179,7 @@ const cabinetMeta = {
     thumbnail: g.thumbnail,
     cabinetArt: cabinetArtFor(g.slug),
     accent: accentFor(g),
+    screenRect: screenFor(g),
     number: String(idx + 1).padStart(2, '0'),
   })),
 };

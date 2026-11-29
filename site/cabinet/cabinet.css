@@ -1,4 +1,4 @@
-/* Cat Herding Arcade — In-Browser Arcade Cabinet Shell (Desktop + Mobile) */
+/* Cat Herding Arcade — Squared-Up Front-Facing Arcade Cabinet Mode (Desktop + Mobile) */
 :root {
   --void: #07060f;
   --surface: #120f24;
@@ -14,6 +14,11 @@
   --acid: #39ff88;
   --danger: #ff3b5c;
   --cab-accent: #00e5ff;
+
+  --scr-l: 22.5%;
+  --scr-t: 30.5%;
+  --scr-w: 55%;
+  --scr-h: 22%;
 
   --font-display: "Orbitron", "Eurostile", "Impact", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -40,7 +45,7 @@ body {
   display: flex;
   flex-direction: column;
   background-image:
-    radial-gradient(900px 400px at 50% 0%, color-mix(in srgb, var(--cab-accent) 22%, transparent), transparent 65%),
+    radial-gradient(900px 420px at 45% 0%, color-mix(in srgb, var(--cab-accent) 22%, transparent), transparent 65%),
     var(--arcade-carpet);
   overflow: hidden;
 }
@@ -70,7 +75,7 @@ body {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.55rem 0.9rem;
+  padding: 0.5rem 0.9rem;
   background: linear-gradient(180deg, var(--surface-raised), var(--bezel));
   border-bottom: 2px solid var(--cab-accent);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7), 0 0 18px color-mix(in srgb, var(--cab-accent) 22%, transparent);
@@ -131,7 +136,7 @@ body {
 
 .marquee-center h1 {
   font-family: var(--font-display);
-  font-size: clamp(0.95rem, 2.2vw, 1.38rem);
+  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -148,130 +153,84 @@ body {
   gap: 0.45rem;
 }
 
-/* Desktop 3-Column Upright Cabinet Theater */
-.cabinet-theater {
+/* Main Desktop Stage: Centered Upright Cabinet + Side Info Rail */
+.cabinet-stage-wrap {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) minmax(190px, 240px);
-  gap: 1rem;
-  padding: 0.9rem 1rem 0.85rem;
-  max-width: 1560px;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 1.15rem;
+  padding: 0.85rem 1.25rem;
+  max-width: 1520px;
   width: 100%;
   margin: 0 auto;
+  align-items: center;
 }
 
-.cab-pillar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-  transition: opacity 0.25s ease;
-}
-
-body.lights-dim .cab-pillar {
-  opacity: 0.16;
-}
-
-body.lights-dim .cab-pillar:hover {
-  opacity: 0.85;
-}
-
-.pillar-art-wrap {
+/*
+ * Default Desktop View ("Step Up"):
+ * Frames the squared-up upright cabinet centered on its CRT glass so the marquee
+ * glows above, themed bezel + neon T-molding frame left/right, joysticks & glowing
+ * buttons sit below, and the live playable game iframe runs BIG right on the CRT!
+ */
+.cabinet-viewport {
   position: relative;
-  flex: 1;
-  min-height: 160px;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--cab-accent) 55%, var(--line));
-  background: var(--bezel);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
-}
-
-.pillar-art {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 64%;
-  display: block;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(75% 75% at 50% 48%, color-mix(in srgb, var(--cab-accent) 16%, #0b0818), #040308 88%);
+  border: 2px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 36px rgba(0, 0, 0, 0.7);
 }
 
-.pillar-vignette {
+.cabinet-rig {
+  position: relative;
+  height: min(172%, 1460px);
+  aspect-ratio: 420 / 752;
+  transform: translateY(8%);
+  transition: height 0.25s ease, transform 0.25s ease;
+  flex-shrink: 0;
+}
+
+/* "Full Cab" Toggle: Step back to see the entire upright machine floor-to-marquee */
+body.full-cab .cabinet-rig {
+  height: calc(100% - 16px);
+  max-height: 820px;
+  transform: translateY(0);
+}
+
+.cabinet-img {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 6, 15, 0.25), transparent 30%, rgba(7, 6, 15, 0.72) 100%);
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
   pointer-events: none;
+  user-select: none;
 }
 
-.pillar-panel {
-  background: rgba(18, 15, 36, 0.92);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.75rem 0.85rem;
-}
-
-.panel-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--tertiary);
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
-}
-
-.panel-text {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-.cab-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.32rem;
-  list-style: none;
-  padding: 0;
-  margin: 0.6rem 0 0;
-}
-
-.cab-tags li {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--secondary);
-  background: var(--bezel);
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-}
-
-/* Center CRT Screen + Control Deck */
-.crt-column {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: 0.65rem;
-}
-
-.crt-bezel {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  background: #020206;
-  border-radius: 16px;
-  border: 8px solid #16122a;
-  box-shadow:
-    0 0 0 2px var(--cab-accent),
-    0 0 32px color-mix(in srgb, var(--cab-accent) 28%, transparent),
-    0 20px 50px rgba(0, 0, 0, 0.85);
+/* Live Playable Game Iframe Positioned Directly ON the Cabinet's CRT Screen */
+.crt-screen {
+  position: absolute;
+  left: var(--scr-l);
+  top: var(--scr-t);
+  width: var(--scr-w);
+  height: var(--scr-h);
+  z-index: 2;
+  border-radius: 10px;
   overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.92),
+    0 0 28px color-mix(in srgb, var(--cab-accent) 36%, transparent);
 }
 
-.crt-bezel iframe {
+.crt-screen iframe {
   width: 100%;
   height: 100%;
   border: 0;
@@ -293,83 +252,87 @@ body.lights-dim .cab-pillar:hover {
       transparent 1px,
       transparent 3px
     ),
-    inset 0 0 42px rgba(0, 0, 0, 0.55);
+    inset 0 0 34px rgba(0, 0, 0, 0.55);
 }
 
 body.crt-on .crt-scanlines {
   opacity: 1;
 }
 
-/* Tactile Control Deck Strip */
-.control-deck {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.9rem;
-  background: linear-gradient(180deg, var(--surface-raised), var(--bezel));
+/* Side Info Rail (Desktop) */
+.cab-info {
+  background: rgba(18, 15, 36, 0.92);
   border: 1px solid var(--line);
-  border-top: 2px solid color-mix(in srgb, var(--cab-accent) 60%, var(--line));
-  border-radius: 12px;
-  flex-shrink: 0;
-}
-
-.deck-stick {
+  border-top: 3px solid var(--cab-accent);
+  border-radius: 14px;
+  padding: 1rem 1.05rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
-.stick-base {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #08070f;
-  border: 2px solid var(--line);
-  display: grid;
-  place-items: center;
+.panel-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--tertiary);
+  margin: 0;
+  text-transform: uppercase;
 }
 
-.stick-ball {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff8cb8, var(--primary));
-  box-shadow: 0 0 10px rgba(255, 42, 133, 0.7);
+.panel-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: var(--muted);
 }
 
-.deck-btn {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.btn-a {
-  background: var(--secondary);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
-}
-
-.btn-b {
-  background: var(--tertiary);
-  box-shadow: 0 0 10px rgba(255, 200, 61, 0.65);
-}
-
-.deck-info {
+.cab-tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.9rem;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.2rem 0 0;
+}
+
+.cab-tags li {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  background: var(--bezel);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+}
+
+.info-divider {
+  height: 1px;
+  background: rgba(58, 47, 99, 0.85);
+  margin: 0.35rem 0;
+}
+
+.info-actions {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
   letter-spacing: 0.08em;
 }
 
 .coin-slot {
+  align-self: flex-start;
   color: var(--danger);
   background: var(--bezel);
   border: 1px solid rgba(255, 59, 92, 0.55);
-  padding: 0.16rem 0.5rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 4px;
   font-weight: 800;
 }
@@ -385,21 +348,8 @@ body.crt-on .crt-scanlines {
   text-decoration: underline;
 }
 
-/* Tablet & Mobile: Collapse side pillars to maximize playable game viewport */
+/* Mobile (< 960px): Edge-to-Edge Playable CRT Viewport + Compact Top Bar */
 @media (max-width: 960px) {
-  .cabinet-theater {
-    grid-template-columns: 1fr;
-    padding: 0.35rem;
-    gap: 0.35rem;
-  }
-
-  .cab-pillar,
-  .deck-stick,
-  .marquee-unit,
-  #btn-dim {
-    display: none;
-  }
-
   .cab-topbar {
     display: flex;
     align-items: center;
@@ -407,7 +357,9 @@ body.crt-on .crt-scanlines {
     gap: 0.45rem;
   }
 
-  .marquee-center {
+  .marquee-center,
+  .cab-info,
+  #btn-view {
     display: none;
   }
 
@@ -419,22 +371,41 @@ body.crt-on .crt-scanlines {
   .cab-select {
     flex: 1;
     min-width: 0;
-    max-width: none;
   }
 
-  .crt-bezel {
-    border-width: 4px;
+  .cabinet-stage-wrap {
+    grid-template-columns: 1fr;
+    padding: 0.3rem;
+  }
+
+  .cabinet-viewport {
     border-radius: 10px;
   }
 
-  .control-deck {
-    padding: 0.35rem 0.6rem;
-    justify-content: center;
+  .cabinet-rig {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: none;
+  }
+
+  .cabinet-img {
+    display: none;
+  }
+
+  .crt-screen {
+    position: absolute;
+    inset: 0;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cab-pillar,
+  .cabinet-rig,
   .crt-scanlines {
     transition: none;
   }

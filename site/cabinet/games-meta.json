@@ -17,6 +17,12 @@
       "thumbnail": "/thumbnails/nyan-noodle.png",
       "cabinetArt": "/cabinets/nyan-noodle.webp",
       "accent": "#FF2A85",
+      "screenRect": {
+        "left": 22.1,
+        "top": 31.4,
+        "width": 55.8,
+        "height": 21.8
+      },
       "number": "01"
     },
     {
@@ -35,6 +41,12 @@
       "thumbnail": "/thumbnails/monster-league-arcade.png",
       "cabinetArt": "/cabinets/monster-league-arcade.webp",
       "accent": "#39FF88",
+      "screenRect": {
+        "left": 23.5,
+        "top": 32.2,
+        "width": 53,
+        "height": 21.8
+      },
       "number": "02"
     },
     {
@@ -53,6 +65,12 @@
       "thumbnail": "/thumbnails/space-tycoon.png",
       "cabinetArt": "/cabinets/space-tycoon.webp",
       "accent": "#00E5FF",
+      "screenRect": {
+        "left": 22.1,
+        "top": 30.4,
+        "width": 55.8,
+        "height": 24
+      },
       "number": "03"
     },
     {
@@ -71,6 +89,12 @@
       "thumbnail": "/thumbnails/primordial-swamp.png",
       "cabinetArt": "/cabinets/primordial-swamp.webp",
       "accent": "#FFC83D",
+      "screenRect": {
+        "left": 23.5,
+        "top": 28.4,
+        "width": 53,
+        "height": 21.8
+      },
       "number": "04"
     },
     {
@@ -89,6 +113,12 @@
       "thumbnail": "/thumbnails/astrolog.png",
       "cabinetArt": "/cabinets/astrolog.webp",
       "accent": "#B56BFF",
+      "screenRect": {
+        "left": 20.7,
+        "top": 26.2,
+        "width": 58.6,
+        "height": 24
+      },
       "number": "05"
     },
     {
@@ -107,6 +137,12 @@
       "thumbnail": "/thumbnails/cat-herding.png",
       "cabinetArt": "/cabinets/cat-herding.webp",
       "accent": "#FF4D4D",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
       "number": "06"
     }
   ]

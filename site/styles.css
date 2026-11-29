@@ -412,16 +412,25 @@ h2 {
   color: var(--tertiary);
 }
 
-/* Cabinet Stage: Custom Generated Cabinet Art + Inset Live CRT Screen */
+/* Cabinet Stage: Full Front-Facing Upright Cabinet with Game Screen ON the CRT */
 .cabinet-stage {
   position: relative;
-  aspect-ratio: 4 / 3;
-  background: var(--bezel);
-  overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 45%, color-mix(in srgb, var(--cab-accent) 16%, #090714), #040308 90%);
   border-bottom: 2px solid var(--line);
-  display: grid;
-  place-items: center;
-  padding: 0.9rem;
+  padding: 0.55rem 0.65rem 0.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.cabinet-rig {
+  position: relative;
+  width: 100%;
+  max-width: 310px;
+  aspect-ratio: 420 / 752;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #05040b;
 }
 
 .cabinet-art {
@@ -429,33 +438,26 @@ h2 {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 68%;
-  opacity: 0.64;
-  filter: saturate(1.18) contrast(1.06);
-  transition: opacity 0.25s ease, transform 0.35s ease;
+  object-fit: fill;
+  display: block;
   pointer-events: none;
-}
-
-.card:hover .cabinet-art {
-  opacity: 0.78;
-  transform: scale(1.04);
+  filter: saturate(1.1) contrast(1.04);
 }
 
 .thumb {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  left: var(--scr-l, 22.5%);
+  top: var(--scr-t, 30.5%);
+  width: var(--scr-w, 55%);
+  height: var(--scr-h, 22%);
+  z-index: 2;
   display: block;
-  width: 78%;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  border-radius: 7px;
   overflow: hidden;
-  background: #05040b;
-  border: 3px solid #1b1730;
+  background: #020206;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--cab-accent) 65%, transparent),
-    0 12px 26px rgba(0, 0, 0, 0.85),
-    0 0 22px color-mix(in srgb, var(--cab-accent) 30%, transparent);
+    0 0 0 1px rgba(0, 0, 0, 0.9),
+    0 0 16px color-mix(in srgb, var(--cab-accent) 42%, transparent);
 }
 
 .thumb img {
@@ -463,11 +465,12 @@ h2 {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.25s ease;
+  transition: transform 0.22s ease, filter 0.22s ease;
 }
 
 .card:hover .thumb img {
-  transform: scale(1.03);
+  transform: scale(1.04);
+  filter: brightness(1.08);
 }
 
 .crt-sheen {

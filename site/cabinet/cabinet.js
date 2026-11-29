@@ -1,22 +1,28 @@
-// Cat Herding Arcade — Cabinet Mode controller
+// Cat Herding Arcade — Squared-Up Cabinet Mode controller
 const titleEl = document.getElementById('cab-title');
 const unitEl = document.getElementById('cab-unit');
 const switcherEl = document.getElementById('cab-switcher');
 const frameEl = document.getElementById('game-frame');
-const bezelEl = document.getElementById('crt-bezel');
-const leftImg = document.getElementById('pillar-img-left');
-const rightImg = document.getElementById('pillar-img-right');
+const screenEl = document.getElementById('crt-screen');
+const cabImg = document.getElementById('cabinet-img');
 const labelEl = document.getElementById('cab-label');
 const blurbEl = document.getElementById('cab-blurb');
 const tagsEl = document.getElementById('cab-tags');
 const directLink = document.getElementById('direct-link');
 const sourceLink = document.getElementById('source-link');
+const viewBtn = document.getElementById('btn-view');
 const crtBtn = document.getElementById('btn-crt');
-const dimBtn = document.getElementById('btn-dim');
 const fullBtn = document.getElementById('btn-full');
 
 function loadGame(game) {
-  document.documentElement.style.setProperty('--cab-accent', game.accent || '#00E5FF');
+  const root = document.documentElement;
+  root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
+  const rect = game.screenRect || { left: 22.5, top: 30.5, width: 55.0, height: 22.0 };
+  root.style.setProperty('--scr-l', `${rect.left}%`);
+  root.style.setProperty('--scr-t', `${rect.top}%`);
+  root.style.setProperty('--scr-w', `${rect.width}%`);
+  root.style.setProperty('--scr-h', `${rect.height}%`);
+
   document.title = `${game.title} — Cat Herding Arcade`;
   titleEl.textContent = game.title;
   unitEl.textContent = `CAB-${game.number}`;
@@ -30,11 +36,8 @@ function loadGame(game) {
     tagsEl.appendChild(li);
   }
 
-  const artSrc = game.cabinetArt || game.thumbnail;
-  leftImg.src = artSrc;
-  leftImg.alt = `${game.title} arcade cabinet artwork`;
-  rightImg.src = artSrc;
-  rightImg.alt = `${game.title} arcade cabinet side panel`;
+  cabImg.src = game.cabinetArt || game.thumbnail;
+  cabImg.alt = `${game.title} upright 1980s arcade cabinet`;
 
   const gamePath = `/${game.slug}/`;
   frameEl.src = gamePath;
@@ -85,21 +88,22 @@ async function init() {
   });
 }
 
+viewBtn.addEventListener('click', () => {
+  const fullCab = document.body.classList.toggle('full-cab');
+  viewBtn.setAttribute('aria-pressed', String(fullCab));
+  viewBtn.textContent = fullCab ? 'Zoom CRT' : 'Full Cab';
+});
+
 crtBtn.addEventListener('click', () => {
   const on = document.body.classList.toggle('crt-on');
   crtBtn.setAttribute('aria-pressed', String(on));
-});
-
-dimBtn.addEventListener('click', () => {
-  const dim = document.body.classList.toggle('lights-dim');
-  dimBtn.setAttribute('aria-pressed', String(dim));
 });
 
 fullBtn.addEventListener('click', () => {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   } else {
-    bezelEl.requestFullscreen?.().catch(() => {});
+    screenEl.requestFullscreen?.().catch(() => {});
   }
 });
 
