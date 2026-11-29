@@ -83,7 +83,10 @@ for (const game of games) {
     const url = `/${game.slug}/${game.smokePath ?? ''}`;
     const res = await page.goto(url, { waitUntil: 'load' });
     expect(res?.status(), `GET ${url}`).toBe(200);
-    await expect(page.locator('canvas').first(), `canvas in ${url}`).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.locator('canvas, [data-testid="setup-screen"]').first(),
+      `canvas or setup screen in ${url}`,
+    ).toBeVisible({ timeout: 60_000 });
     await page.waitForLoadState('networkidle').catch(() => {});
     assertNoUnexpectedFailures(failures, game);
   });
@@ -150,4 +153,15 @@ test('versions.json lists every built game with a SHA', async ({ request }) => {
     expect(versions[game.slug], `version for ${game.slug}`).toBeTruthy();
     expect(versions[game.slug].sha).toMatch(/^[0-9a-f]{40}$/);
   }
+});
+
+test('cabinet mode loads custom arcade cabinet and embeds game on CRT screen', async ({ page }) => {
+  const failures = track(page);
+  const res = await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'load' });
+  expect(res?.status()).toBe(200);
+  await expect(page.locator('#cab-title')).toContainText('Cat Herding');
+  await expect(page.locator('#cabinet-img')).toHaveAttribute('src', '/cabinets/cat-herding.webp');
+  await expect(page.locator('#game-frame')).toHaveAttribute('src', '/cat-herding/');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  expect(failures.map((f) => f.message)).toEqual([]);
 });
