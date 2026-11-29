@@ -96,3 +96,20 @@ test('deploy workflow deploys the same redirects folder to both redirect SWAs', 
   assert.ok(yml.includes('AZURE_SWA_REDIRECTS_2_TOKEN'));
   assert.equal((yml.match(/app_location: redirects/g) ?? []).length, 2);
 });
+
+test('80s arcade cabinet assets, Cabinet Mode shell, and DESIGN.md exist for every game', () => {
+  assert.ok(existsSync(join(ROOT, 'DESIGN.md')), 'DESIGN.md style guide exists');
+  assert.ok(existsSync(join(ROOT, 'site/cabinet/index.html')), 'cabinet shell exists');
+  const meta = JSON.parse(readFileSync(join(ROOT, 'site/cabinet/games-meta.json'), 'utf8'));
+  assert.deepEqual(
+    meta.games.map((g) => g.slug),
+    manifest.games.map((g) => g.slug),
+    'cabinet metadata stays in sync with games.json',
+  );
+  for (const game of manifest.games) {
+    assert.ok(
+      existsSync(join(ROOT, 'site/cabinets', `${game.slug}.webp`)),
+      `custom cabinet artwork exists for ${game.slug}`,
+    );
+  }
+});
