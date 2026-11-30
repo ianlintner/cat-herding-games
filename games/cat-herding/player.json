@@ -1,0 +1,17 @@
+{
+  "slug": "cat-herding",
+  "title": "Cat Herding",
+  "label": "NES homebrew (WIP)",
+  "rom": "catherding.nes",
+  "canvasLabel": "Cat Herding NES game screen",
+  "debugGlobal": "__catHerding",
+  "legend": [
+    ["D-pad", "Arrow keys", "D-pad / left stick"],
+    ["A", "X", "B / East face button"],
+    ["B", "Z", "A / South face button"],
+    ["Start", "Enter", "Start"],
+    ["Select", "Shift", "Back / Select"]
+  ],
+  "legendNote": "The game pauses automatically when this tab is hidden. Touch buttons appear on touch screens.",
+  "credits": "<strong>Cat Herding</strong> is an NES homebrew game (work in progress) built in 6502 assembly with the Alleycat engine by Ian Lintner. Runs on <a href=\"https://github.com/bfirsh/jsnes\" rel=\"noopener noreferrer\">jsnes</a> (Apache-2.0, see <a href=\"LICENSE-jsnes.txt\">license</a>). ROM provenance: <a href=\"PROVENANCE.json\">PROVENANCE.json</a>."
+}

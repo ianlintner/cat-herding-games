@@ -42,6 +42,11 @@ function isAllowedUpstreamFailure(
   // is a real build/smoke failure even when the upstream art assets are known
   // to be missing from the same directory. Other file types (png, ogg, json)
   // are part of the documented upstream gap and may be tolerated below.
+  // The upstream game requests Google Fonts; the hub CSP intentionally blocks
+  // that external stylesheet and the game renders with its fallback fonts.
+  if (game.slug === 'monster-league-arcade' && /fonts\.googleapis\.com/.test(f.url ?? f.message)) {
+    return true;
+  }
   if (/\.(js|css|mjs)(\?|$)/i.test(path)) return false;
   const allowed = game.subpathBlocker?.allowedMissingPrefixes ?? [];
   return allowed.some((prefix) => path.startsWith(prefix));
@@ -83,31 +88,88 @@ for (const game of games) {
     const url = `/${game.slug}/${game.smokePath ?? ''}`;
     const res = await page.goto(url, { waitUntil: 'load' });
     expect(res?.status(), `GET ${url}`).toBe(200);
-    await expect(page.locator('canvas').first(), `canvas in ${url}`).toBeVisible({ timeout: 60_000 });
+    // Upstream now boots into a match-setup dialog and mounts the canvas only
+    // after kickoff. Keep the assertion on the canvas, but drive the UI when
+    // the game presents that dialog first.
+    const canvas = page.locator('canvas').first();
+    if (!(await canvas.isVisible())) {
+      const kickoff = page.getByRole('button', { name: /KICK OFF/i });
+      if (await kickoff.count()) await kickoff.click();
+    }
+    await expect(canvas, `canvas in ${url}`).toBeVisible({ timeout: 60_000 });
     await page.waitForLoadState('networkidle').catch(() => {});
     assertNoUnexpectedFailures(failures, game);
   });
 }
 
-test('cat-herding: jsnes player fetches the ROM, starts on click and renders non-blank frames', async ({ page }) => {
+for (const game of games.filter((g: { kind?: string }) => g.kind === 'nes-rom')) {
+  const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
+  const playerConfig = JSON.parse(readFileSync(join(ROOT, game.playerConfig), 'utf8'));
+
+  test(`${game.slug}: shared jsnes player fetches the ROM, starts on click and renders non-blank frames`, async ({ page }) => {
+    const failures = track(page);
+    const romResponse = page.waitForResponse((r) => r.url().endsWith(`/${game.slug}/${playerConfig.rom}`));
+    const res = await page.goto(`/${game.slug}/`, { waitUntil: 'load' });
+    expect(res?.status()).toBe(200);
+    expect((await romResponse).status(), 'ROM fetch').toBe(200);
+
+    await expect(page.locator('#start')).toBeVisible();
+    await expect(page.locator('#touch')).toBeAttached();
+    await expect(page.locator('#game-title')).toContainText(playerConfig.title);
+    await expect(page.locator('#game-label')).toContainText('NES homebrew (WIP)');
+    await expect(page.locator('.legend')).toContainText('Arrow keys');
+    await expect(page.locator('a[href="PROVENANCE.json"]')).toHaveAttribute('href', 'PROVENANCE.json');
+    await expect(page.locator('a[href="/"]').first()).toBeVisible();
+    await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'ready', null, { timeout: 30_000 });
+
+    await page.locator('#start').click();
+    await page.waitForTimeout(3000);
+
+    const stats = await page.evaluate(() => {
+      const c = document.getElementById('screen') as HTMLCanvasElement;
+      const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      const colours = new Set<number>();
+      let nonBlack = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        colours.add(rgb);
+        if (rgb !== 0) nonBlack++;
+      }
+      const dbg = (window as any).__nesPlayer;
+      return { colours: colours.size, nonBlack, frames: dbg.frames, state: dbg.state, romBytes: dbg.romBytes };
+    });
+    expect(stats.romBytes, 'ROM bytes match provenance').toBe(prov.bytes);
+    expect(stats.state).toBe('running');
+    expect(stats.frames, 'frames emulated in ~3s').toBeGreaterThan(60);
+    expect(stats.nonBlack, 'canvas is not blank').toBeGreaterThan(1000);
+    expect(stats.colours, 'canvas has more than one colour').toBeGreaterThan(1);
+    expect(failures.map((f) => f.message)).toEqual([]);
+
+    // Canvas is scaled by an integer factor.
+    const box = await page.locator('#screen').boundingBox();
+    expect(box!.width % 256).toBe(0);
+    expect(box!.height % 240).toBe(0);
+  });
+}
+
+test('8bitspace: MMC3 scanline-IRQ HUD split renders in jsnes', async ({ page }) => {
   const failures = track(page);
-  const romResponse = page.waitForResponse((r) => r.url().endsWith('/cat-herding/catherding.nes'));
-  const res = await page.goto('/cat-herding/', { waitUntil: 'load' });
-  expect(res?.status()).toBe(200);
-  expect((await romResponse).status(), 'ROM fetch').toBe(200);
-
-  await expect(page.locator('#start')).toBeVisible();
-  await expect(page.locator('#touch')).toBeAttached();
-  await expect(page.locator('.legend')).toContainText('Arrow keys');
-  await expect(page.locator('a[href="/"]').first()).toBeVisible();
-  await page.waitForFunction(() => (window as any).__catHerding?.state === 'ready', null, { timeout: 30_000 });
-
+  await page.goto('/8bitspace/', { waitUntil: 'load' });
   await page.locator('#start').click();
-  await page.waitForTimeout(3000);
+  await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'running', null, { timeout: 30_000 });
 
-  const stats = await page.evaluate(() => {
+  // Title menu: Down moves to "New Run", A opens the help panel, A confirms.
+  for (const key of ['ArrowDown', 'x', 'x']) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(key === 'ArrowDown' ? 200 : 300);
+    await page.keyboard.up(key);
+    await page.waitForTimeout(300);
+  }
+  await page.waitForTimeout(5000);
+
+  const hud = await page.evaluate(() => {
     const c = document.getElementById('screen') as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    const data = c.getContext('2d')!.getImageData(0, 192, 256, 48).data;
     const colours = new Set<number>();
     let nonBlack = 0;
     for (let i = 0; i < data.length; i += 4) {
@@ -115,20 +177,12 @@ test('cat-herding: jsnes player fetches the ROM, starts on click and renders non
       colours.add(rgb);
       if (rgb !== 0) nonBlack++;
     }
-    const dbg = (window as any).__catHerding;
-    return { colours: colours.size, nonBlack, frames: dbg.frames, state: dbg.state, romBytes: dbg.romBytes };
+    return { colours: colours.size, nonBlack };
   });
-  expect(stats.romBytes).toBe(49168);
-  expect(stats.state).toBe('running');
-  expect(stats.frames, 'frames emulated in ~3s').toBeGreaterThan(60);
-  expect(stats.nonBlack, 'canvas is not blank').toBeGreaterThan(1000);
-  expect(stats.colours, 'canvas has more than one colour').toBeGreaterThan(1);
+  // A broken split would leave the bottom 48 scanlines black or empty.
+  expect(hud.colours, 'HUD text and panel colours').toBeGreaterThan(2);
+  expect(hud.nonBlack, 'HUD pixels rendered below scanline 191').toBeGreaterThan(2000);
   expect(failures.map((f) => f.message)).toEqual([]);
-
-  // Canvas is scaled by an integer factor.
-  const box = await page.locator('#screen').boundingBox();
-  expect(box!.width % 256).toBe(0);
-  expect(box!.height % 240).toBe(0);
 });
 
 test('astrolog: relative paths resolve under /astrolog/ and the game script loads', async ({ page }) => {

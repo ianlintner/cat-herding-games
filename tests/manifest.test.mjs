@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
 const kindOf = (g) => g.kind ?? 'vite';
 
-test('manifest has all six expected games with unique slugs', () => {
+test('manifest has all seven expected games with unique slugs', () => {
   const slugs = manifest.games.map((g) => g.slug);
   assert.deepEqual(slugs.sort(), [
+    '8bitspace',
     'astrolog',
     'cat-herding',
     'monster-league-arcade',
@@ -44,21 +45,42 @@ test('astrolog is a static game with no build step and an explicit file list', (
   assert.deepEqual(g.include, ['index.html', 'game.js', 'src']);
 });
 
-test('cat-herding is an nes-rom game whose committed ROM matches PROVENANCE.json', () => {
-  const g = manifest.games.find((x) => x.slug === 'cat-herding');
-  assert.equal(g.kind, 'nes-rom');
-  assert.equal(g.label, 'NES homebrew (WIP)');
-  assert.equal(g.private, true);
-  const rom = readFileSync(join(ROOT, g.rom));
-  const prov = JSON.parse(readFileSync(join(ROOT, g.provenance), 'utf8'));
-  assert.equal(createHash('sha256').update(rom).digest('hex'), prov.sha256);
-  assert.equal(rom.length, prov.bytes);
-  assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
-  assert.equal(prov.sourceRepo, 'ianlintner/cat-herding');
-  assert.ok(prov.buildDate);
-  for (const f of ['index.html', 'player.js', 'player.css']) {
-    assert.ok(existsSync(join(ROOT, g.player, f)), `player/${f}`);
+test('nes-rom games use the shared player and trustworthy provenance', () => {
+  const shared = join(ROOT, 'games/_nes-player');
+  for (const name of ['index.html', 'player.js', 'player.css']) {
+    assert.ok(existsSync(join(shared, name)), `shared player is missing ${name}`);
   }
+  const nesGames = manifest.games.filter((g) => kindOf(g) === 'nes-rom');
+  assert.deepEqual(nesGames.map((g) => g.slug), ['cat-herding', '8bitspace']);
+
+  for (const game of nesGames) {
+    assert.equal(game.private, true, `${game.slug} must stay private`);
+    assert.equal(game.label, 'NES homebrew (WIP)');
+    assert.ok(game.playerConfig, `${game.slug} needs a playerConfig`);
+    assert.ok(!existsSync(join(ROOT, `games/${game.slug}/player`)), `${game.slug} must use the shared player`);
+
+    const config = JSON.parse(readFileSync(join(ROOT, game.playerConfig), 'utf8'));
+    const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
+    assert.equal(config.slug, game.slug);
+    assert.equal(config.rom, basename(game.rom));
+    assert.ok(config.title && config.credits && Array.isArray(config.legend) && config.legend.length);
+    assert.match(config.credits, /PROVENANCE\.json/);
+    assert.equal(prov.file, config.rom);
+    assert.equal(prov.sourceRepo, game.repo);
+    assert.equal(prov.sourceRepoVisibility, 'private');
+    assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
+    assert.match(prov.buildDate, /^\d{4}-\d{2}-\d{2}$/);
+    assert.match(prov.publicationApproval, /\S/);
+    assert.equal(prov.bytes, statSync(join(ROOT, game.rom)).size);
+    assert.equal(prov.sha256, createHash('sha256').update(readFileSync(join(ROOT, game.rom))).digest('hex'));
+  }
+
+  const playerHtml = readFileSync(join(shared, 'index.html'), 'utf8');
+  const playerJs = readFileSync(join(shared, 'player.js'), 'utf8');
+  assert.match(playerHtml, /config\.js/);
+  assert.match(playerHtml, /jsnes\.min\.js/);
+  assert.match(playerJs, /__NES_PLAYER_CONFIG/);
+  assert.ok(!playerJs.includes('catherding.nes'), 'player must not hardcode a ROM');
 });
 
 test('featured game exists in the manifest', () => {

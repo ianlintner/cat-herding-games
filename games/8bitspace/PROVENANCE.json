@@ -1,0 +1,13 @@
+{
+  "name": "8bitspace (NES)",
+  "sourceRepo": "ianlintner/8bitspace",
+  "sourceRepoVisibility": "private",
+  "sourceCommit": "a370abd02dec83d97c486187f1404a49fda98c0b",
+  "sourcePath": "rom/8bitspace.nes",
+  "file": "8bitspace.nes",
+  "bytes": 524304,
+  "sha256": "1ca0369c118aa8f575787eeeffd7284599cf57c0f6dfea626344c088d0ee51de",
+  "buildDate": "2026-11-29",
+  "publicationApproval": "Ian asked on 2026-11-27 for 'our roms with browser emulators' on the hub (kanban t_4179bb6d)",
+  "buildNote": "Built locally from a370abd, then at main HEAD. A rebuild from current main (76f7376) fails in ld65 with a ROM_06 bank overflow (+15689 bytes), so this is the last successful build; the failure belongs to the source repo and is not patched here."
+}
