@@ -70,6 +70,8 @@
     "exclude": [
       "/assets/*",
       "/thumbnails/*",
+      "/cabinets/*",
+      "/cabinet/*",
       "/versions.json",
       "/staticwebapp.config.json",
       "/*.{png,jpg,jpeg,gif,webp,avif,svg,ico,woff,woff2,mp3,ogg,wav,mp4,webm,js,css,json}"
@@ -83,10 +85,10 @@
   },
   "globalHeaders": {
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
+    "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "gamepad=(self), fullscreen=(self)",
-    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' https://cdn.cat-herding.net blob:; connect-src 'self' https://cdn.cat-herding.net; worker-src 'self' blob:; frame-ancestors 'none'"
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' https://cdn.cat-herding.net blob:; connect-src 'self' https://cdn.cat-herding.net; worker-src 'self' blob:; frame-ancestors 'self'"
   },
   "mimeTypes": {
     ".json": "application/json",

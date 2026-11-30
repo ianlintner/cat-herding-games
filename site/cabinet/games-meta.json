@@ -1,0 +1,173 @@
+{
+  "featured": "nyan-noodle",
+  "games": [
+    {
+      "slug": "nyan-noodle",
+      "title": "Nyan Noodle",
+      "blurb": "Run a cozy ramen shop for a crew of very particular cats. Prep bowls, serve tickets, and keep the broth flowing.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "cozy",
+        "management",
+        "phaser"
+      ],
+      "private": false,
+      "repo": "ianlintner/nyan-noodle",
+      "thumbnail": "/thumbnails/nyan-noodle.png",
+      "cabinetArt": "/cabinets/nyan-noodle.webp",
+      "accent": "#FF2A85",
+      "screenRect": {
+        "left": 22.1,
+        "top": 31.4,
+        "width": 55.8,
+        "height": 21.8
+      },
+      "number": "01"
+    },
+    {
+      "slug": "monster-league-arcade",
+      "title": "Monster League Arcade",
+      "blurb": "Retro-modern Halloween football with a league of lovable monsters, plus a hockey preview.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "sports",
+        "arcade",
+        "multi-page"
+      ],
+      "private": false,
+      "repo": "ianlintner/monster-league-arcade",
+      "thumbnail": "/thumbnails/monster-league-arcade.png",
+      "cabinetArt": "/cabinets/monster-league-arcade.webp",
+      "accent": "#39FF88",
+      "screenRect": {
+        "left": 23.5,
+        "top": 32.2,
+        "width": 53,
+        "height": 21.8
+      },
+      "number": "02"
+    },
+    {
+      "slug": "space-tycoon",
+      "title": "Space Tycoon",
+      "blurb": "Build a freight empire among the stars. Planets, ships, trade routes and an unreasonable amount of paperwork.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "strategy",
+        "simulation",
+        "space"
+      ],
+      "private": false,
+      "repo": "ianlintner/space-tycoon",
+      "thumbnail": "/thumbnails/space-tycoon.png",
+      "cabinetArt": "/cabinets/space-tycoon.webp",
+      "accent": "#00E5FF",
+      "screenRect": {
+        "left": 22.1,
+        "top": 30.4,
+        "width": 55.8,
+        "height": 24
+      },
+      "number": "03"
+    },
+    {
+      "slug": "primordial-swamp",
+      "title": "Primordial Swamp",
+      "blurb": "A scientifically accurate dinosaur roguelite inspired by Odell Lake. Survive the swamp, one prehistoric meal at a time.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "roguelite",
+        "dinosaurs",
+        "retro"
+      ],
+      "private": false,
+      "repo": "ianlintner/PrimordialSwamp",
+      "thumbnail": "/thumbnails/primordial-swamp.png",
+      "cabinetArt": "/cabinets/primordial-swamp.webp",
+      "accent": "#FFC83D",
+      "screenRect": {
+        "left": 23.5,
+        "top": 28.4,
+        "width": 53,
+        "height": 21.8
+      },
+      "number": "04"
+    },
+    {
+      "slug": "astrolog",
+      "title": "Astrolog",
+      "blurb": "Space Logistics Tycoon: chart trade routes between star systems, run freighter fleets and outmaneuver rival shipping lines.",
+      "kind": "static",
+      "label": null,
+      "tags": [
+        "strategy",
+        "logistics",
+        "space"
+      ],
+      "private": false,
+      "repo": "ianlintner/Astrolog",
+      "thumbnail": "/thumbnails/astrolog.png",
+      "cabinetArt": "/cabinets/astrolog.webp",
+      "accent": "#B56BFF",
+      "screenRect": {
+        "left": 20.7,
+        "top": 26.2,
+        "width": 58.6,
+        "height": 24
+      },
+      "number": "05"
+    },
+    {
+      "slug": "cat-herding",
+      "title": "Cat Herding",
+      "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "tags": [
+        "nes",
+        "platformer",
+        "homebrew"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/cat-herding.png",
+      "cabinetArt": "/cabinets/cat-herding.webp",
+      "accent": "#FF4D4D",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
+      "number": "06"
+    },
+    {
+      "slug": "8bitspace",
+      "title": "8bitspace",
+      "blurb": "A roguelike looter-shooter RPG for the original NES: station, space overworld and dungeons, with turn-based ship and character combat. Plays right here in your browser via jsnes.",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "tags": [
+        "nes",
+        "rpg",
+        "roguelike"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/8bitspace.png",
+      "cabinetArt": "/cabinets/8bitspace.webp",
+      "accent": "#9D4EFF",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
+      "number": "07"
+    }
+  ]
+}

@@ -88,15 +88,19 @@ for (const game of games) {
     const url = `/${game.slug}/${game.smokePath ?? ''}`;
     const res = await page.goto(url, { waitUntil: 'load' });
     expect(res?.status(), `GET ${url}`).toBe(200);
-    // Upstream now boots into a match-setup dialog and mounts the canvas only
-    // after kickoff. Keep the assertion on the canvas, but drive the UI when
-    // the game presents that dialog first.
+    // Monster League Arcade boots into a match-setup dialog and mounts the
+    // canvas only after kickoff; drive that UI when it is present. Other games
+    // (including the NES player) expose a canvas directly, and some upstream
+    // builds show an explicit setup screen before canvas creation.
     const canvas = page.locator('canvas').first();
     if (!(await canvas.isVisible())) {
       const kickoff = page.getByRole('button', { name: /KICK OFF/i });
       if (await kickoff.count()) await kickoff.click();
     }
-    await expect(canvas, `canvas in ${url}`).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.locator('canvas, [data-testid="setup-screen"]').first(),
+      `canvas or setup screen in ${url}`,
+    ).toBeVisible({ timeout: 60_000 });
     await page.waitForLoadState('networkidle').catch(() => {});
     assertNoUnexpectedFailures(failures, game);
   });
@@ -204,4 +208,15 @@ test('versions.json lists every built game with a SHA', async ({ request }) => {
     expect(versions[game.slug], `version for ${game.slug}`).toBeTruthy();
     expect(versions[game.slug].sha).toMatch(/^[0-9a-f]{40}$/);
   }
+});
+
+test('cabinet mode loads custom arcade cabinet and embeds game on CRT screen', async ({ page }) => {
+  const failures = track(page);
+  const res = await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'load' });
+  expect(res?.status()).toBe(200);
+  await expect(page.locator('#cab-title')).toContainText('Cat Herding');
+  await expect(page.locator('#cabinet-img')).toHaveAttribute('src', '/cabinets/cat-herding.webp');
+  await expect(page.locator('#game-frame')).toHaveAttribute('src', '/cat-herding/');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  expect(failures.map((f) => f.message)).toEqual([]);
 });

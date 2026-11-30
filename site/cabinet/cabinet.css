@@ -1,0 +1,412 @@
+/* Cat Herding Arcade — Squared-Up Front-Facing Arcade Cabinet Mode (Desktop + Mobile) */
+:root {
+  --void: #07060f;
+  --surface: #120f24;
+  --surface-raised: #1b1633;
+  --bezel: #0c0a16;
+  --ink: #f7f3ff;
+  --muted: #c4b9e3;
+  --line: #3a2f63;
+  --primary: #ff2a85;
+  --secondary: #00e5ff;
+  --tertiary: #ffc83d;
+  --violet: #b56bff;
+  --acid: #39ff88;
+  --danger: #ff3b5c;
+  --cab-accent: #00e5ff;
+
+  --scr-l: 22.5%;
+  --scr-t: 30.5%;
+  --scr-w: 55%;
+  --scr-h: 22%;
+
+  --font-display: "Orbitron", "Eurostile", "Impact", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --arcade-carpet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round' opacity='0.18'%3E%3Cpath d='M16 24 L28 12 L40 24' stroke='%23FF2A85'/%3E%3Cpath d='M104 34 Q116 18 128 34 T152 34' stroke='%2300E5FF'/%3E%3Cpolygon points='78,70 86,86 70,86' stroke='%23FFC83D'/%3E%3Ccircle cx='28' cy='112' r='7' stroke='%23B56BFF'/%3E%3Cpath d='M110 120 L132 108 L124 134' stroke='%2339FF88'/%3E%3C/g%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background-color: var(--void);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background-image:
+    radial-gradient(900px 420px at 45% 0%, color-mix(in srgb, var(--cab-accent) 22%, transparent), transparent 65%),
+    var(--arcade-carpet);
+  overflow: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.uv-ceiling {
+  height: 3px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--violet), var(--cab-accent), var(--tertiary), var(--cab-accent), var(--violet));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cab-accent) 70%, transparent);
+}
+
+/* Backlit Marquee Top Bar */
+.cab-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: linear-gradient(180deg, var(--surface-raised), var(--bezel));
+  border-bottom: 2px solid var(--cab-accent);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7), 0 0 18px color-mix(in srgb, var(--cab-accent) 22%, transparent);
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.nav-btn,
+.ctrl-btn,
+.cab-select {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--bezel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.42rem 0.68rem;
+  min-height: 36px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-btn:hover,
+.ctrl-btn:hover,
+.cab-select:hover {
+  border-color: var(--cab-accent);
+  color: var(--tertiary);
+}
+
+.ctrl-btn[aria-pressed="true"] {
+  background: var(--cab-accent);
+  color: var(--void);
+  border-color: var(--cab-accent);
+}
+
+.marquee-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.marquee-unit {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--void);
+  background: var(--tertiary);
+  padding: 0.18rem 0.48rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.marquee-center h1 {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--cab-accent) 65%, transparent);
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* Main Desktop Stage: Centered Upright Cabinet + Side Info Rail */
+.cabinet-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 1.15rem;
+  padding: 0.85rem 1.25rem;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+  align-items: center;
+}
+
+/*
+ * Default Desktop View ("Step Up"):
+ * Frames the squared-up upright cabinet centered on its CRT glass so the marquee
+ * glows above, themed bezel + neon T-molding frame left/right, joysticks & glowing
+ * buttons sit below, and the live playable game iframe runs BIG right on the CRT!
+ */
+.cabinet-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(75% 75% at 50% 48%, color-mix(in srgb, var(--cab-accent) 16%, #0b0818), #040308 88%);
+  border: 2px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 36px rgba(0, 0, 0, 0.7);
+}
+
+.cabinet-rig {
+  position: relative;
+  height: min(172%, 1460px);
+  aspect-ratio: 420 / 752;
+  transform: translateY(8%);
+  transition: height 0.25s ease, transform 0.25s ease;
+  flex-shrink: 0;
+}
+
+/* "Full Cab" Toggle: Step back to see the entire upright machine floor-to-marquee */
+body.full-cab .cabinet-rig {
+  height: calc(100% - 16px);
+  max-height: 820px;
+  transform: translateY(0);
+}
+
+.cabinet-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Live Playable Game Iframe Positioned Directly ON the Cabinet's CRT Screen */
+.crt-screen {
+  position: absolute;
+  left: var(--scr-l);
+  top: var(--scr-t);
+  width: var(--scr-w);
+  height: var(--scr-h);
+  z-index: 2;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.92),
+    0 0 28px color-mix(in srgb, var(--cab-accent) 36%, transparent);
+}
+
+.crt-screen iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+}
+
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    inset 0 0 34px rgba(0, 0, 0, 0.55);
+}
+
+body.crt-on .crt-scanlines {
+  opacity: 1;
+}
+
+/* Side Info Rail (Desktop) */
+.cab-info {
+  background: rgba(18, 15, 36, 0.92);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--cab-accent);
+  border-radius: 14px;
+  padding: 1rem 1.05rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.panel-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--tertiary);
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.panel-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+.cab-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.2rem 0 0;
+}
+
+.cab-tags li {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  background: var(--bezel);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+}
+
+.info-divider {
+  height: 1px;
+  background: rgba(58, 47, 99, 0.85);
+  margin: 0.35rem 0;
+}
+
+.info-actions {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+}
+
+.coin-slot {
+  align-self: flex-start;
+  color: var(--danger);
+  background: var(--bezel);
+  border: 1px solid rgba(255, 59, 92, 0.55);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  font-weight: 800;
+}
+
+.deck-link {
+  color: var(--secondary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.deck-link:hover {
+  color: var(--tertiary);
+  text-decoration: underline;
+}
+
+/* Mobile (< 960px): Edge-to-Edge Playable CRT Viewport + Compact Top Bar */
+@media (max-width: 960px) {
+  .cab-topbar {
+    display: flex;
+    align-items: center;
+    padding: 0.4rem 0.55rem;
+    gap: 0.45rem;
+  }
+
+  .marquee-center,
+  .cab-info,
+  #btn-view {
+    display: none;
+  }
+
+  .topbar-controls {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cab-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cabinet-stage-wrap {
+    grid-template-columns: 1fr;
+    padding: 0.3rem;
+  }
+
+  .cabinet-viewport {
+    border-radius: 10px;
+  }
+
+  .cabinet-rig {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: none;
+  }
+
+  .cabinet-img {
+    display: none;
+  }
+
+  .crt-screen {
+    position: absolute;
+    inset: 0;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabinet-rig,
+  .crt-scanlines {
+    transition: none;
+  }
+}
