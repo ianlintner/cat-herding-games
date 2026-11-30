@@ -3,121 +3,249 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cat Herding Games — a passel of pixel-sized pastimes</title>
-  <meta name="description" content="Play Nyan Noodle, Monster League Arcade, Space Tycoon, Primordial Swamp, Astrolog, Cat Herding — 6 little games herded into one cozy corner of the web.">
-  <meta name="theme-color" content="#151322">
+  <title>Cat Herding Games — 80s Blacklight Arcade</title>
+  <meta name="description" content="Step into Cat Herding Games — an 80s blacklight retro arcade hosting Nyan Noodle, Monster League Arcade, Space Tycoon, Primordial Swamp, Astrolog, Cat Herding right in your browser.">
+  <meta name="theme-color" content="#07060F">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="uv-ceiling" aria-hidden="true"></div>
+
   <header class="masthead">
-    <div class="cat" aria-hidden="true">🐈‍⬛</div>
-    <div>
-      <p class="eyebrow">A collective of notoriously unherdable games</p>
-      <h1>Cat Herding Games</h1>
-      <p class="tagline">6 games. Zero obedience. Infinite treats.</p>
+    <div class="neon-sign">
+      <div class="cat-emblem" aria-hidden="true">
+        <span class="cat-glyph">🐈‍⬛</span>
+      </div>
+      <div class="sign-copy">
+        <p class="eyebrow">BLACKLIGHT ARCADE HALL • EST. 198X</p>
+        <h1>Cat Herding Games</h1>
+        <p class="tagline">6 custom cabinets. 1 real NES ROM. Zero quarters required.</p>
+      </div>
+      <div class="arcade-hud" aria-label="Arcade status">
+        <div class="hud-pill hud-credits"><span class="led-dot" aria-hidden="true"></span>FREE PLAY • 99 CR</div>
+        <div class="hud-pill hud-cabs">6 CABS ONLINE</div>
+      </div>
     </div>
   </header>
 
   <main>
-    <section class="featured-strip" aria-label="Featured game">
-      <p>Rounder up the latest pick of the litter:</p>
-      <a href="/nyan-noodle/">Play Nyan Noodle →</a>
+    <section class="featured-strip" aria-label="Featured arcade cabinet">
+      <div class="featured-copy">
+        <span class="featured-kicker">★ CABINET OF THE NIGHT</span>
+        <p>Step up to <strong>Nyan Noodle</strong> — hot on the floor right now.</p>
+      </div>
+      <div class="featured-actions">
+        <a class="cabinet-play" href="/cabinet/?game=nyan-noodle">🕹 Step Up to Cabinet →</a>
+        <a class="featured-direct" href="/nyan-noodle/">Direct Play ↗</a>
+      </div>
     </section>
 
-    <h2>The whole cattery</h2>
+    <div class="floor-heading">
+      <h2>THE ARCADE FLOOR</h2>
+      <p class="floor-sub">Click any cabinet screen to play right on its CRT, or launch direct fullscreen.</p>
+    </div>
+
     <div class="grid">
-      <article class="card is-featured" data-slug="nyan-noodle">
-        <a class="thumb" href="/nyan-noodle/" aria-label="Play Nyan Noodle">
-          <img src="/thumbnails/nyan-noodle.png" alt="Nyan Noodle screenshot" width="640" height="360" loading="lazy" decoding="async">
-          <span class="badge">★ Featured</span>
-          
-        </a>
+      <article class="card is-featured" data-slug="nyan-noodle" style="--cab-accent: #FF2A85; --scr-l: 22.1%; --scr-t: 31.4%; --scr-w: 55.8%; --scr-h: 21.8%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-01</span>
+            <div class="marquee-badges">
+              <span class="badge">★ Featured</span>
+              
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=nyan-noodle">Nyan Noodle</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/nyan-noodle.webp" alt="Nyan Noodle custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=nyan-noodle" aria-label="Play Nyan Noodle on its Arcade Cabinet">
+              <img src="/thumbnails/nyan-noodle.png" alt="Nyan Noodle screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/nyan-noodle/">Nyan Noodle</a></h3>
           <p>Run a cozy ramen shop for a crew of very particular cats. Prep bowls, serve tickets, and keep the broth flowing.</p>
           <ul class="tags"><li>cozy</li><li>management</li><li>phaser</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=nyan-noodle">🕹 Cabinet</a>
             <a class="play" href="/nyan-noodle/">▶ Play</a>
             <a class="source" href="https://github.com/ianlintner/nyan-noodle" rel="noopener noreferrer">Source ↗</a>
           </div>
         </div>
       </article>
-      <article class="card" data-slug="monster-league-arcade">
-        <a class="thumb" href="/monster-league-arcade/" aria-label="Play Monster League Arcade">
-          <img src="/thumbnails/monster-league-arcade.png" alt="Monster League Arcade screenshot" width="640" height="360" loading="lazy" decoding="async">
-          
-          
-        </a>
+      <article class="card" data-slug="monster-league-arcade" style="--cab-accent: #39FF88; --scr-l: 23.5%; --scr-t: 32.2%; --scr-w: 53%; --scr-h: 21.8%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-02</span>
+            <div class="marquee-badges">
+              
+              
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=monster-league-arcade">Monster League Arcade</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/monster-league-arcade.webp" alt="Monster League Arcade custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=monster-league-arcade" aria-label="Play Monster League Arcade on its Arcade Cabinet">
+              <img src="/thumbnails/monster-league-arcade.png" alt="Monster League Arcade screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/monster-league-arcade/">Monster League Arcade</a></h3>
           <p>Retro-modern Halloween football with a league of lovable monsters, plus a hockey preview.</p>
           <ul class="tags"><li>sports</li><li>arcade</li><li>multi-page</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=monster-league-arcade">🕹 Cabinet</a>
             <a class="play" href="/monster-league-arcade/">▶ Play</a>
             <a class="source" href="https://github.com/ianlintner/monster-league-arcade" rel="noopener noreferrer">Source ↗</a>
           </div>
         </div>
       </article>
-      <article class="card" data-slug="space-tycoon">
-        <a class="thumb" href="/space-tycoon/" aria-label="Play Space Tycoon">
-          <img src="/thumbnails/space-tycoon.png" alt="Space Tycoon screenshot" width="640" height="360" loading="lazy" decoding="async">
-          
-          
-        </a>
+      <article class="card" data-slug="space-tycoon" style="--cab-accent: #00E5FF; --scr-l: 22.1%; --scr-t: 30.4%; --scr-w: 55.8%; --scr-h: 24%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-03</span>
+            <div class="marquee-badges">
+              
+              
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=space-tycoon">Space Tycoon</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/space-tycoon.webp" alt="Space Tycoon custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=space-tycoon" aria-label="Play Space Tycoon on its Arcade Cabinet">
+              <img src="/thumbnails/space-tycoon.png" alt="Space Tycoon screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/space-tycoon/">Space Tycoon</a></h3>
           <p>Build a freight empire among the stars. Planets, ships, trade routes and an unreasonable amount of paperwork.</p>
           <ul class="tags"><li>strategy</li><li>simulation</li><li>space</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=space-tycoon">🕹 Cabinet</a>
             <a class="play" href="/space-tycoon/">▶ Play</a>
             <a class="source" href="https://github.com/ianlintner/space-tycoon" rel="noopener noreferrer">Source ↗</a>
           </div>
         </div>
       </article>
-      <article class="card" data-slug="primordial-swamp">
-        <a class="thumb" href="/primordial-swamp/" aria-label="Play Primordial Swamp">
-          <img src="/thumbnails/primordial-swamp.png" alt="Primordial Swamp screenshot" width="640" height="360" loading="lazy" decoding="async">
-          
-          
-        </a>
+      <article class="card" data-slug="primordial-swamp" style="--cab-accent: #FFC83D; --scr-l: 23.5%; --scr-t: 28.4%; --scr-w: 53%; --scr-h: 21.8%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-04</span>
+            <div class="marquee-badges">
+              
+              
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=primordial-swamp">Primordial Swamp</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/primordial-swamp.webp" alt="Primordial Swamp custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=primordial-swamp" aria-label="Play Primordial Swamp on its Arcade Cabinet">
+              <img src="/thumbnails/primordial-swamp.png" alt="Primordial Swamp screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/primordial-swamp/">Primordial Swamp</a></h3>
           <p>A scientifically accurate dinosaur roguelite inspired by Odell Lake. Survive the swamp, one prehistoric meal at a time.</p>
           <ul class="tags"><li>roguelite</li><li>dinosaurs</li><li>retro</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=primordial-swamp">🕹 Cabinet</a>
             <a class="play" href="/primordial-swamp/">▶ Play</a>
             <a class="source" href="https://github.com/ianlintner/PrimordialSwamp" rel="noopener noreferrer">Source ↗</a>
           </div>
         </div>
       </article>
-      <article class="card" data-slug="astrolog">
-        <a class="thumb" href="/astrolog/" aria-label="Play Astrolog">
-          <img src="/thumbnails/astrolog.png" alt="Astrolog screenshot" width="640" height="360" loading="lazy" decoding="async">
-          
-          
-        </a>
+      <article class="card" data-slug="astrolog" style="--cab-accent: #B56BFF; --scr-l: 20.7%; --scr-t: 26.2%; --scr-w: 58.6%; --scr-h: 24%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-05</span>
+            <div class="marquee-badges">
+              
+              
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=astrolog">Astrolog</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/astrolog.webp" alt="Astrolog custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=astrolog" aria-label="Play Astrolog on its Arcade Cabinet">
+              <img src="/thumbnails/astrolog.png" alt="Astrolog screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/astrolog/">Astrolog</a></h3>
           <p>Space Logistics Tycoon: chart trade routes between star systems, run freighter fleets and outmaneuver rival shipping lines.</p>
           <ul class="tags"><li>strategy</li><li>logistics</li><li>space</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=astrolog">🕹 Cabinet</a>
             <a class="play" href="/astrolog/">▶ Play</a>
             <a class="source" href="https://github.com/ianlintner/Astrolog" rel="noopener noreferrer">Source ↗</a>
           </div>
         </div>
       </article>
-      <article class="card" data-slug="cat-herding">
-        <a class="thumb" href="/cat-herding/" aria-label="Play Cat Herding">
-          <img src="/thumbnails/cat-herding.png" alt="Cat Herding screenshot" width="640" height="360" loading="lazy" decoding="async">
-          
-          <span class="badge badge-label">NES homebrew (WIP)</span>
-        </a>
+      <article class="card" data-slug="cat-herding" style="--cab-accent: #FF4D4D; --scr-l: 25.4%; --scr-t: 30.6%; --scr-w: 49.2%; --scr-h: 20.8%;">
+        <header class="cabinet-marquee">
+          <span class="marquee-bulbs" aria-hidden="true"></span>
+          <div class="marquee-top">
+            <span class="cab-unit">CAB-06</span>
+            <div class="marquee-badges">
+              
+              <span class="badge badge-label">NES homebrew (WIP)</span>
+            </div>
+          </div>
+          <h3><a href="/cabinet/?game=cat-herding">Cat Herding</a></h3>
+        </header>
+
+        <div class="cabinet-stage">
+          <div class="cabinet-rig">
+            <img class="cabinet-art" src="/cabinets/cat-herding.webp" alt="Cat Herding custom 80s upright arcade cabinet" width="420" height="752" decoding="async">
+            <a class="thumb" href="/cabinet/?game=cat-herding" aria-label="Play Cat Herding on its Arcade Cabinet">
+              <img src="/thumbnails/cat-herding.png" alt="Cat Herding screenshot" width="640" height="360" decoding="async">
+              <span class="crt-sheen" aria-hidden="true"></span>
+              <span class="crt-prompt" aria-hidden="true">PLAY CAB</span>
+            </a>
+          </div>
+        </div>
+
         <div class="card-body">
-          <h3><a href="/cat-herding/">Cat Herding</a></h3>
           <p>An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.</p>
           <ul class="tags"><li>nes</li><li>platformer</li><li>homebrew</li></ul>
           <div class="actions">
+            <a class="cabinet-play" href="/cabinet/?game=cat-herding">🕹 Cabinet</a>
             <a class="play" href="/cat-herding/">▶ Play</a>
             
           </div>
@@ -126,14 +254,18 @@
     </div>
 
     <section class="about">
-      <h2>What is this place?</h2>
-      <p>Each game lives in its own little repository. This hub builds them all with the right subpath and serves them from one cozy Azure Static Web App, so you can wander between worlds without ever changing address. It's like a cat tower, but with more JavaScript.</p>
-      <p><a href="/versions.json">Build versions</a> · <a href="https://github.com/ianlintner/cat-herding-games" rel="noopener noreferrer">Hub source ↗</a></p>
+      <h2>ABOUT THE ARCADE</h2>
+      <p>Every cabinet on this floor lives in its own repository—web builds and real 6502 NES homebrew ROMs running live in-browser via <code>jsnes</code>. One dark blacklight Azure Static Web App brings the whole hall together, tuned for both desktop cabinets and mobile thumb play.</p>
+      <p class="about-links">
+        <a href="/versions.json">Build versions</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/ianlintner/cat-herding-games" rel="noopener noreferrer">Hub source ↗</a>
+      </p>
     </section>
   </main>
 
   <footer>
-    <p>Made for the cats. Built by <a href="https://github.com/ianlintner" rel="noopener noreferrer">Ian</a>. MIT licensed.</p>
+    <p>INSERT COIN TO CONTINUE · MADE FOR THE CATS BY <a href="https://github.com/ianlintner" rel="noopener noreferrer">IAN</a> · MIT LICENSED</p>
   </footer>
 </body>
 </html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arcade Cabinet — Cat Herding Games</title>
+  <meta name="theme-color" content="#07060F">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/cabinet/cabinet.css">
+</head>
+<body>
+  <div class="uv-ceiling" aria-hidden="true"></div>
+
+  <header class="cab-topbar">
+    <a class="nav-btn" href="/">◀ Arcade Floor</a>
+    <div class="marquee-center">
+      <span class="marquee-unit" id="cab-unit">CAB-01</span>
+      <h1 id="cab-title">Loading Cabinet…</h1>
+    </div>
+    <div class="topbar-controls">
+      <label class="sr-only" for="cab-switcher">Switch cabinet</label>
+      <select id="cab-switcher" class="cab-select" aria-label="Switch arcade cabinet"></select>
+      <button id="btn-view" class="ctrl-btn" type="button" aria-pressed="false" title="Toggle close-up CRT vs full upright cabinet">Full Cab</button>
+      <button id="btn-crt" class="ctrl-btn" type="button" aria-pressed="false" title="Toggle CRT scanlines">CRT</button>
+      <button id="btn-full" class="ctrl-btn" type="button" title="Fullscreen game screen">⤢</button>
+    </div>
+  </header>
+
+  <main class="cabinet-stage-wrap">
+    <!-- Squared-up Front-Facing Upright Arcade Cabinet with Live Game ON the CRT Screen -->
+    <div class="cabinet-viewport" id="cabinet-viewport">
+      <div class="cabinet-rig" id="cabinet-rig">
+        <img id="cabinet-img" class="cabinet-img" alt="" width="420" height="752" decoding="async">
+        <div class="crt-screen" id="crt-screen">
+          <iframe
+            id="game-frame"
+            title="Arcade cabinet live game screen"
+            allow="gamepad; fullscreen; autoplay"
+            allowfullscreen
+          ></iframe>
+          <div class="crt-scanlines" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Info Rail beside the Cabinet (Desktop) -->
+    <aside class="cab-info" aria-label="Cabinet details">
+      <p class="panel-kicker" id="cab-label">ARCADE CABINET</p>
+      <p class="panel-text" id="cab-blurb"></p>
+      <ul class="cab-tags" id="cab-tags"></ul>
+      <div class="info-divider" aria-hidden="true"></div>
+      <p class="panel-kicker">CONTROLS</p>
+      <p class="panel-text">Click the CRT screen to focus keyboard &amp; gamepad input. Toggle <strong>Full Cab</strong> to step back and see the full machine, or press <strong>⤢</strong> for fullscreen.</p>
+      <div class="info-actions">
+        <span class="coin-slot">25¢ FREE PLAY</span>
+        <a id="direct-link" class="deck-link" href="/">Direct Full Page ↗</a>
+        <a id="source-link" class="deck-link" href="#" rel="noopener noreferrer" hidden>Source ↗</a>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/cabinet/cabinet.js" type="module"></script>
+</body>
+</html>
