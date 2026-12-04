@@ -81,15 +81,7 @@
         "roguelite",
         "dinosaurs",
         "retro"
-      ],
-      "subpathBlocker": {
-        "summary": "Vite copies only public/, but this repo keeps 42 game assets in repo-root assets/; runtime requests /assets/* which do not exist in dist/.",
-        "requiredChange": "Move assets/ into public/assets/ (or set publicDir: 'assets' in vite.config.ts) and load them via import.meta.env.BASE_URL so they resolve under /primordial-swamp/.",
-        "allowedMissingPrefixes": [
-          "/assets/",
-          "/primordial-swamp/assets/"
-        ]
-      }
+      ]
     },
     {
       "slug": "astrolog",
