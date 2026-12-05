@@ -144,6 +144,30 @@
         "height": 20.8
       },
       "number": "06"
+    },
+    {
+      "slug": "8bitspace",
+      "title": "8bitspace",
+      "blurb": "A roguelike looter-shooter RPG for the original NES: station, space overworld and dungeons, with turn-based ship and character combat. Plays right here in your browser via jsnes.",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "tags": [
+        "nes",
+        "rpg",
+        "roguelike"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/8bitspace.png",
+      "cabinetArt": "/cabinets/8bitspace.webp",
+      "accent": "#9D4EFF",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
+      "number": "07"
     }
   ]
 }

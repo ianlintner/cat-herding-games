@@ -1,0 +1,17 @@
+{
+  "slug": "8bitspace",
+  "title": "8bitspace",
+  "label": "NES homebrew (WIP)",
+  "rom": "8bitspace.nes",
+  "canvasLabel": "8bitspace NES game screen",
+  "debugGlobal": "__8bitspace",
+  "legend": [
+    ["D-pad", "Arrow keys", "D-pad / left stick"],
+    ["A", "X", "B / East face button"],
+    ["B", "Z", "A / South face button"],
+    ["Start", "Enter", "Start"],
+    ["Select", "Shift", "Back / Select"]
+  ],
+  "legendNote": "Press Start on the title screen, then use the D-pad to move and A to interact. The game pauses automatically when this tab is hidden. Touch buttons appear on touch screens.",
+  "credits": "<strong>8bitspace</strong> is an NES roguelike looter-shooter RPG: station, space overworld and dungeons with ship and character combat, built with cc65/neslib. Runs on <a href=\"https://github.com/bfirsh/jsnes\" rel=\"noopener noreferrer\">jsnes</a> (Apache-2.0, see <a href=\"LICENSE-jsnes.txt\">license</a>). ROM provenance: <a href=\"PROVENANCE.json\">PROVENANCE.json</a>."
+}

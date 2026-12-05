@@ -1,6 +1,6 @@
 # Cat Herding Games
 
-One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus six games, each under its own subpath:
+One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus seven games, each under its own subpath:
 
 | Path | Game repo |
 |---|---|
@@ -10,6 +10,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/primordial-swamp/` | [ianlintner/PrimordialSwamp](https://github.com/ianlintner/PrimordialSwamp) |
 | `/astrolog/` | [ianlintner/Astrolog](https://github.com/ianlintner/Astrolog) (static, no build) |
 | `/cat-herding/` | NES homebrew (WIP), private repo `ianlintner/cat-herding`; ROM committed here and played with [jsnes](https://github.com/bfirsh/jsnes) |
+| `/8bitspace/` | NES roguelike RPG (WIP), private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
@@ -23,7 +24,7 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
                          Azure SWA deploy ◀───┘  (app_location: dist)
 ```
 
-`scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The total bundle size is checked against the SWA Free 250 MiB app limit (currently ~108 MiB).
+`scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The total bundle size is checked against the SWA Free 250 MiB app limit (currently ~109 MiB).
 
 `staticwebapp.config.json` supplies security headers, cache rules, a 404 page, and immutable caching for hashed assets. All game repos use real static files rather than history-based client routing, so no per-game SPA fallback rewrite is needed.
 
@@ -33,18 +34,21 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
 
 - `vite`: clone, `install`, `build` with `--base=/<slug>/`, copy `output`.
 - `static`: clone, no install/build; copy only the paths in `include` (relative to `workdir`) to `dist/<slug>/`. Used by **astrolog** (`index.html`, `game.js`, `src/`). Its page loads `src/game.js` and ES modules by relative URL and has no root-absolute references, so it works under `/astrolog/` with no source changes.
-- `nes-rom`: the ROM and its `PROVENANCE.json` are **committed in this repo**; the build never clones the source repo (private). It copies the player template (`games/<slug>/player/`), the ROM, the provenance file and `node_modules/jsnes/dist/jsnes.min.js` (+ its Apache-2.0 licence) to `dist/<slug>/`, and fails if the ROM's sha256 or size differs from `PROVENANCE.json`. Cards may set `label` (shown as a badge) and `private: true` (hides the Source link).
+- `nes-rom`: the ROM and its `PROVENANCE.json` are **committed in this repo**; the build never clones the source repo (private). The **shared player** lives at `games/_nes-player/` — one copy of `index.html`, `player.js` and `player.css` for every NES game. Each game supplies `playerConfig` (e.g. `games/cat-herding/player.json`) with its ROM filename, title, badge text, controls legend and credits; the build writes that as `config.js` into `dist/<slug>/` and copies the shared player, ROM, provenance and `node_modules/jsnes/dist/jsnes.min.js` (+ its Apache-2.0 licence) alongside it. The build fails if the ROM's sha256 or size differs from `PROVENANCE.json`, or if the config's `slug`/`rom` disagree with the manifest. Cards may set `label` (shown as a badge) and `private: true` (hides the Source link).
 
-## Updating the cat-herding ROM
+## Adding or updating an NES ROM
 
-The ROM is a build artifact of the private `ianlintner/cat-herding` repo (`make` → `build/catherding.nes`). To publish a new build:
+The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`). To publish a new build:
 
 1. Build it in the source repo and note the commit (`git rev-parse HEAD`).
-2. Replace `games/cat-herding/catherding.nes` with the new file.
-3. Update `games/cat-herding/PROVENANCE.json` in the same commit: `sourceCommit`, `sha256` (`sha256sum catherding.nes`), `bytes`, `buildDate`.
-4. Open a PR (IkitClaw App) and let CI run. `npm test` and the build both verify that file and provenance agree, and the smoke test checks the ROM fetches with HTTP 200 and the canvas is non-blank after about 3 s of emulation. The size assertion in `tests/smoke.spec.ts` (`romBytes`) must be updated if the ROM size changes.
+2. Replace the committed ROM under `games/<slug>/`.
+3. Update `games/<slug>/PROVENANCE.json` in the same commit: `sourceCommit`, `sha256` (`sha256sum <rom>`), `bytes`, `buildDate`. Keep `publicationApproval` naming the owner decision; add `buildNote` if the artifact is not from current `main`.
+4. If the player text or controls changed, edit `games/<slug>/player.json` (never the shared player just for one game).
+5. Open a PR (IkitClaw App) and let CI run. `npm test` and the build both verify the ROM/provenance agreement, and the smoke test checks that the ROM fetches with HTTP 200 and the canvas is non-blank after about 3 s of emulation. The per-game `romBytes` expectation comes from `PROVENANCE.json`, so a size change needs no test edit.
 
-Never clone the private repo from CI. The player (`games/cat-herding/player/`) supports keyboard (arrows, Z/X, Enter, Shift), Gamepad API, on-screen touch buttons, integer nearest-neighbour scaling, click-to-start Web Audio and pausing when the tab is hidden.
+Never clone the private repo from CI. The shared player (`games/_nes-player/`) supports keyboard (arrows, Z/X, Enter, Shift), Gamepad API, on-screen touch buttons, integer nearest-neighbour scaling, click-to-start Web Audio and pausing when the tab is hidden. Both games use jsnes 3.0.0 with its Apache-2.0 licence included in each bundle.
+
+The committed 8bitspace ROM was built from source commit `a370abd02dec83d97c486187f1404a49fda98c0b` (2026-11-29). A rebuild from the later `main` head `76f7376` currently fails with a `ROM_06` bank overflow in the source repo; that defect must be fixed there before a newer ROM can be published.
 
 ## Adding a game
 
@@ -79,7 +83,7 @@ Until that fix lands, the game's JS bundle and canvas render correctly, but some
 
 ```sh
 npm ci
-npm run build                      # builds all six games into dist/
+npm run build                      # builds all seven games into dist/
 npm run serve                      # serves dist/ on 127.0.0.1:4173
 npm test                           # manifest unit tests
 npm run smoke                      # Playwright smoke (needs a server or SMOKE_BASE_URL)

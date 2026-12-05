@@ -19,7 +19,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,6 +31,8 @@ const BUILD_DIR = join(ROOT, '.build');
 const DIST = join(ROOT, 'dist');
 const SITE = join(ROOT, 'site');
 const MANIFEST = join(ROOT, 'games.json');
+/** One player shell for every nes-rom game; per-game text comes from playerConfig. */
+const SHARED_PLAYER = join(ROOT, 'games/_nes-player');
 
 /** SWA Free plan app limit, in bytes. Leave a little slack for platform metadata. */
 const SWA_FREE_LIMIT_BYTES = 250 * 1024 * 1024;
@@ -50,10 +52,10 @@ type Game = {
   output: string;
   /** static kind: paths (relative to workdir) copied into dist/<slug>/. Default: everything. */
   include?: string[];
-  /** nes-rom kind: committed ROM, its provenance and the player template dir. */
+  /** nes-rom kind: committed ROM, its provenance and the per-game player config. */
   rom?: string;
   provenance?: string;
-  player?: string;
+  playerConfig?: string;
   submodules?: boolean;
   env?: Record<string, string>;
 };
@@ -145,15 +147,28 @@ function copyStaticGame(game: Game): number {
 /**
  * NES homebrew: the ROM is committed to this repo (the source repo is private and
  * must never be cloned from CI). Verify it against PROVENANCE.json, then assemble
- * dist/<slug>/ from the player template, the ROM and the jsnes build.
+ * dist/<slug>/ from the shared player, the per-game config, the ROM and the jsnes build.
  */
 function buildNesRom(game: Game): { bytes: number; sha: string } {
-  if (!game.rom || !game.provenance || !game.player) {
-    throw new Error(`${game.slug}: nes-rom games need rom, provenance and player`);
+  if (!game.rom || !game.provenance || !game.playerConfig) {
+    throw new Error(`${game.slug}: nes-rom games need rom, provenance and playerConfig`);
   }
   const romPath = join(ROOT, game.rom);
   const provPath = join(ROOT, game.provenance);
+  const configPath = join(ROOT, game.playerConfig);
   const prov = JSON.parse(readFileSync(provPath, 'utf8')) as { sha256: string; sourceCommit: string; bytes: number };
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    slug: string; title: string; rom: string; credits?: string; legend?: string[][];
+  };
+  if (config.slug !== game.slug) {
+    throw new Error(`${game.slug}: ${game.playerConfig} has slug ${config.slug}`);
+  }
+  if (!config.title || !config.credits || !Array.isArray(config.legend) || config.legend.length === 0) {
+    throw new Error(`${game.slug}: ${game.playerConfig} needs title, credits and legend`);
+  }
+  if (config.rom !== basename(game.rom)) {
+    throw new Error(`${game.slug}: playerConfig rom '${config.rom}' != manifest rom '${basename(game.rom)}'`);
+  }
   const rom = readFileSync(romPath);
   const actual = createHash('sha256').update(rom).digest('hex');
   if (actual !== prov.sha256 || rom.length !== prov.bytes) {
@@ -164,8 +179,10 @@ function buildNesRom(game: Game): { bytes: number; sha: string } {
   }
   const jsnesDir = join(ROOT, 'node_modules/jsnes');
   const bytes = finishStatic(game, (dest) => {
-    cpSync(join(ROOT, game.player!), dest, { recursive: true });
-    cpSync(romPath, join(dest, 'catherding.nes'));
+    // All NES games share one player; config.js supplies the per-game strings.
+    cpSync(SHARED_PLAYER, dest, { recursive: true });
+    writeFileSync(join(dest, 'config.js'), 'window.__NES_PLAYER_CONFIG = ' + JSON.stringify(config, null, 2) + ';\n');
+    cpSync(romPath, join(dest, config.rom));
     cpSync(provPath, join(dest, 'PROVENANCE.json'));
     cpSync(join(jsnesDir, 'dist/jsnes.min.js'), join(dest, 'jsnes.min.js'));
     cpSync(join(jsnesDir, 'LICENSE'), join(dest, 'LICENSE-jsnes.txt'));

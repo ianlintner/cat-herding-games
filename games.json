@@ -117,7 +117,7 @@
       "output": "dist/cat-herding",
       "rom": "games/cat-herding/catherding.nes",
       "provenance": "games/cat-herding/PROVENANCE.json",
-      "player": "games/cat-herding/player",
+      "playerConfig": "games/cat-herding/player.json",
       "thumbnail": "/thumbnails/cat-herding.png",
       "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
       "status": "wip",
@@ -125,6 +125,28 @@
         "nes",
         "platformer",
         "homebrew"
+      ]
+    },
+    {
+      "slug": "8bitspace",
+      "title": "8bitspace",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "repo": "ianlintner/8bitspace",
+      "private": true,
+      "ref": "a370abd02dec83d97c486187f1404a49fda98c0b",
+      "workdir": ".",
+      "output": "dist/8bitspace",
+      "rom": "games/8bitspace/8bitspace.nes",
+      "provenance": "games/8bitspace/PROVENANCE.json",
+      "playerConfig": "games/8bitspace/player.json",
+      "thumbnail": "/thumbnails/8bitspace.png",
+      "blurb": "A roguelike looter-shooter RPG for the original NES: station, space overworld and dungeons, with turn-based ship and character combat. Plays right here in your browser via jsnes.",
+      "status": "wip",
+      "tags": [
+        "nes",
+        "rpg",
+        "roguelike"
       ]
     }
   ]

@@ -19,6 +19,7 @@ const ACCENTS = {
   'primordial-swamp': '#FFC83D',
   'astrolog': '#B56BFF',
   'cat-herding': '#FF4D4D',
+  '8bitspace': '#9D4EFF',
 };
 
 /**
@@ -34,6 +35,7 @@ const SCREEN_RECTS = {
   'primordial-swamp':      { left: 23.5, top: 28.4, width: 53.0, height: 21.8 },
   'astrolog':              { left: 20.7, top: 26.2, width: 58.6, height: 24.0 },
   'cat-herding':           { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
+  '8bitspace':             { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
 };
 
 const esc = (s) =>
@@ -118,7 +120,7 @@ const html = `<!doctype html>
       <div class="sign-copy">
         <p class="eyebrow">BLACKLIGHT ARCADE HALL • EST. 198X</p>
         <h1>Cat Herding Games</h1>
-        <p class="tagline">${games.length} custom cabinets. ${nesCount ? `${nesCount} real NES ROM. ` : ''}Zero quarters required.</p>
+        <p class="tagline">${games.length} custom cabinets. ${nesCount ? `${nesCount} real NES ROM${nesCount === 1 ? '' : 's'}. ` : ''}Zero quarters required.</p>
       </div>
       <div class="arcade-hud" aria-label="Arcade status">
         <div class="hud-pill hud-credits"><span class="led-dot" aria-hidden="true"></span>FREE PLAY • 99 CR</div>
