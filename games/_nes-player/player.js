@@ -172,16 +172,34 @@
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
 
-  /* ---------- integer nearest-neighbour scaling ---------- */
+  /* ---------- scaling: integer on desktop, fractional fill on touch screens ---------- */
+  var touchDirect = !document.body.classList.contains('in-cabinet') &&
+    window.matchMedia('(pointer: coarse)').matches;
+  if (touchDirect) document.body.classList.add('touch-direct');
+
   function rescale() {
+    var touchEl = document.getElementById('touch');
+    var touchShown = touchEl.offsetParent !== null || getComputedStyle(touchEl).position === 'fixed';
+    if (touchDirect) {
+      var landscape = window.innerWidth > window.innerHeight;
+      var bar = document.querySelector('.bar');
+      var used = landscape ? 0 : (bar.offsetHeight + statusEl.offsetHeight + touchEl.offsetHeight + 40);
+      var w = landscape ? window.innerWidth * 0.48 : window.innerWidth - 8;
+      var h = window.innerHeight - used - 8;
+      var s = Math.max(0.5, Math.min(w / W, h / H));
+      canvas.style.width = Math.floor(W * s) + 'px';
+      canvas.style.height = Math.floor(H * s) + 'px';
+      return;
+    }
     var availW = Math.max(W, stage.parentElement.clientWidth - 8);
     var availH = Math.max(H, window.innerHeight - (document.querySelector('.bar').offsetHeight + 90));
-    if (document.getElementById('touch').offsetParent !== null) availH = Math.max(H, availH - 190);
+    if (touchShown) availH = Math.max(H, availH - 190);
     var scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
     canvas.style.width = W * scale + 'px';
     canvas.style.height = H * scale + 'px';
   }
   window.addEventListener('resize', rescale);
+  window.addEventListener('orientationchange', function () { setTimeout(rescale, 150); });
   rescale();
 
   /* ---------- main loop ---------- */

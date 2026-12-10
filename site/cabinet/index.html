@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Arcade Cabinet — Cat Herding Games</title>
   <meta name="theme-color" content="#07060F">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -22,11 +24,12 @@
       <select id="cab-switcher" class="cab-select" aria-label="Switch arcade cabinet"></select>
       <button id="btn-view" class="ctrl-btn" type="button" aria-pressed="false" title="Toggle close-up CRT vs full upright cabinet">Full Cab</button>
       <button id="btn-crt" class="ctrl-btn" type="button" aria-pressed="false" title="Toggle CRT scanlines">CRT</button>
+      <button id="btn-pad" class="ctrl-btn pad-toggle" type="button" aria-pressed="true" title="Show or hide the on-screen controller" hidden>🎮</button>
       <button id="btn-full" class="ctrl-btn" type="button" title="Fullscreen game screen">⤢</button>
     </div>
   </header>
 
-  <main class="cabinet-stage-wrap">
+  <main class="cabinet-stage-wrap" id="stage-wrap">
     <!-- Squared-up Front-Facing Upright Arcade Cabinet with Live Game ON the CRT Screen -->
     <div class="cabinet-viewport" id="cabinet-viewport">
       <div class="cabinet-rig" id="cabinet-rig">
@@ -42,6 +45,21 @@
         </div>
       </div>
     </div>
+
+    <!-- On-screen arcade controller (touch screens). Children join the stage grid
+         directly so portrait stacks it under the CRT and landscape flanks the CRT. -->
+    <section class="pad" id="pad" aria-label="On-screen controller" hidden>
+      <div class="pad-stick" id="pad-stick" role="group" aria-label="Joystick">
+        <span class="stick-arrow arrow-up" aria-hidden="true">▲</span>
+        <span class="stick-arrow arrow-down" aria-hidden="true">▼</span>
+        <span class="stick-arrow arrow-left" aria-hidden="true">◀</span>
+        <span class="stick-arrow arrow-right" aria-hidden="true">▶</span>
+        <div class="stick-knob" id="stick-knob" aria-hidden="true"></div>
+      </div>
+      <div class="pad-meta" id="pad-meta" role="group" aria-label="Menu buttons"></div>
+      <div class="pad-buttons" id="pad-buttons" role="group" aria-label="Action buttons"></div>
+    </section>
+    <p class="tap-hint" id="tap-hint" hidden>Tap the screen to play</p>
 
     <!-- Compact Info Rail beside the Cabinet (Desktop) -->
     <aside class="cab-info" aria-label="Cabinet details">

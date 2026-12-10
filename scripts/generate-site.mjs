@@ -182,6 +182,9 @@ const cabinetMeta = {
     cabinetArt: cabinetArtFor(g.slug),
     accent: accentFor(g),
     screenRect: screenFor(g),
+    // On-screen controller layout for touch screens (see site/cabinet/pad.js).
+    // nes-rom games default to the NES preset; null means tap-the-screen.
+    controls: g.controls ?? (g.kind === 'nes-rom' ? { preset: 'nes' } : null),
     number: String(idx + 1).padStart(2, '0'),
   })),
 };
