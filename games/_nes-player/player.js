@@ -173,8 +173,10 @@
   });
 
   /* ---------- scaling: integer on desktop, fractional fill on touch screens ---------- */
+  // Phones/tablets only: a coarse pointer on a small screen (not touch laptops).
   var touchDirect = !document.body.classList.contains('in-cabinet') &&
-    window.matchMedia('(pointer: coarse)').matches;
+    window.matchMedia('(pointer: coarse)').matches &&
+    Math.min(window.innerWidth, window.innerHeight) < 820;
   if (touchDirect) document.body.classList.add('touch-direct');
 
   function rescale() {

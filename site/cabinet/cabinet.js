@@ -91,6 +91,7 @@ function loadGame(game) {
   cabImg.alt = `${game.title} upright 1980s arcade cabinet`;
 
   const gamePath = `/${game.slug}/`;
+  pad.releaseAll(); // lift held keys in the old game before it unloads
   frameEl.src = gamePath;
   frameEl.title = `${game.title} playable arcade screen`;
   directLink.href = gamePath;

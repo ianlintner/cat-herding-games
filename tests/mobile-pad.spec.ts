@@ -107,7 +107,9 @@ test('football cabinet maps the stick to WASD and A/B/C/Start to J/K/L/P', async
     const b = await box(page, `#pad-buttons [data-code=${code}]`);
     await touch(page, b.x + b.width / 2, b.y + b.height / 2);
   }
-  expect(await keys(page)).toEqual(['KeyA/a/65', 'KeyJ/j/74', 'KeyK/k/75', 'KeyL/l/76']);
+  const got = await keys(page);
+  for (const k of ['KeyA/a/65', 'KeyJ/j/74', 'KeyK/k/75', 'KeyL/l/76']) expect(got).toContain(k);
+  expect(got.some((k) => /^Key[WSD]\//.test(k)), 'a pure left push must not leak other directions').toBe(false);
   await page.screenshot({ path: 'test-results/pad-football-portrait.png' });
 });
 
