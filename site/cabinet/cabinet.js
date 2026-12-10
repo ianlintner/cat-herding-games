@@ -1,4 +1,6 @@
 // Cat Herding Arcade — Squared-Up Cabinet Mode controller
+import { createPad, resolveControls } from './pad.js';
+
 const titleEl = document.getElementById('cab-title');
 const unitEl = document.getElementById('cab-unit');
 const switcherEl = document.getElementById('cab-switcher');
@@ -13,6 +15,55 @@ const sourceLink = document.getElementById('source-link');
 const viewBtn = document.getElementById('btn-view');
 const crtBtn = document.getElementById('btn-crt');
 const fullBtn = document.getElementById('btn-full');
+const padBtn = document.getElementById('btn-pad');
+const padEl = document.getElementById('pad');
+const tapHint = document.getElementById('tap-hint');
+
+// Touch UI: coarse pointer (phones/tablets), or forced with ?pad=1 / ?pad=0.
+const padParam = new URLSearchParams(window.location.search).get('pad');
+const coarse = window.matchMedia('(pointer: coarse)');
+const touchUi = () => (padParam === '1' ? true : padParam === '0' ? false : coarse.matches);
+
+const pad = createPad({
+  padEl,
+  stickEl: document.getElementById('pad-stick'),
+  knobEl: document.getElementById('stick-knob'),
+  buttonsEl: document.getElementById('pad-buttons'),
+  metaEl: document.getElementById('pad-meta'),
+  getFrame: () => frameEl,
+});
+
+let currentLayout = null;
+let padWanted = localStorage.getItem('chg-pad') !== 'off';
+
+function applyPadVisibility() {
+  const touch = touchUi();
+  const show = touch && Boolean(currentLayout) && padWanted;
+  document.body.classList.toggle('touch-ui', touch);
+  document.body.classList.toggle('has-pad', show);
+  padEl.hidden = !show;
+  padBtn.hidden = !(touch && currentLayout);
+  padBtn.setAttribute('aria-pressed', String(show));
+  tapHint.hidden = !(touch && !currentLayout);
+  if (!show) pad.releaseAll();
+}
+
+function applyControls(game) {
+  currentLayout = resolveControls(game);
+  pad.configure(currentLayout);
+  const aspect = currentLayout?.aspect ?? game.controls?.aspect ?? null;
+  if (aspect) document.documentElement.style.setProperty('--game-aspect', String(aspect));
+  else document.documentElement.style.removeProperty('--game-aspect');
+  document.body.classList.toggle('fixed-aspect', Boolean(aspect));
+  applyPadVisibility();
+}
+
+padBtn.addEventListener('click', () => {
+  padWanted = !padWanted;
+  localStorage.setItem('chg-pad', padWanted ? 'on' : 'off');
+  applyPadVisibility();
+});
+coarse.addEventListener?.('change', applyPadVisibility);
 
 function loadGame(game) {
   const root = document.documentElement;
@@ -40,6 +91,7 @@ function loadGame(game) {
   cabImg.alt = `${game.title} upright 1980s arcade cabinet`;
 
   const gamePath = `/${game.slug}/`;
+  pad.releaseAll(); // lift held keys in the old game before it unloads
   frameEl.src = gamePath;
   frameEl.title = `${game.title} playable arcade screen`;
   directLink.href = gamePath;
@@ -52,6 +104,7 @@ function loadGame(game) {
   }
 
   switcherEl.value = game.slug;
+  applyControls(game);
 
   const url = new URL(window.location.href);
   if (url.searchParams.get('game') !== game.slug) {
@@ -102,12 +155,20 @@ crtBtn.addEventListener('click', () => {
 fullBtn.addEventListener('click', () => {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
-  } else {
-    screenEl.requestFullscreen?.().catch(() => {});
+    return;
   }
+  // On touch screens go fullscreen with the controller, not just the CRT.
+  const target = document.body.classList.contains('touch-ui') ? document.documentElement : screenEl;
+  const req = target.requestFullscreen || target.webkitRequestFullscreen;
+  Promise.resolve(req?.call(target))
+    .then(() => {
+      if (target === document.documentElement) screen.orientation?.lock?.('landscape').catch(() => {});
+    })
+    .catch(() => {});
 });
 
 frameEl.addEventListener('load', () => {
+  pad.releaseAll();
   try {
     frameEl.contentWindow?.focus();
   } catch {

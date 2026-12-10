@@ -36,6 +36,18 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
 - `static`: clone, no install/build; copy only the paths in `include` (relative to `workdir`) to `dist/<slug>/`. Used by **astrolog** (`index.html`, `game.js`, `src/`). Its page loads `src/game.js` and ES modules by relative URL and has no root-absolute references, so it works under `/astrolog/` with no source changes.
 - `nes-rom`: the ROM and its `PROVENANCE.json` are **committed in this repo**; the build never clones the source repo (private). The **shared player** lives at `games/_nes-player/` — one copy of `index.html`, `player.js` and `player.css` for every NES game. Each game supplies `playerConfig` (e.g. `games/cat-herding/player.json`) with its ROM filename, title, badge text, controls legend and credits; the build writes that as `config.js` into `dist/<slug>/` and copies the shared player, ROM, provenance and `node_modules/jsnes/dist/jsnes.min.js` (+ its Apache-2.0 licence) alongside it. The build fails if the ROM's sha256 or size differs from `PROVENANCE.json`, or if the config's `slug`/`rom` disagree with the manifest. Cards may set `label` (shown as a badge) and `private: true` (hides the Source link).
 
+## Touch controls (phones and tablets)
+
+On a touch screen, Cabinet Mode (`/cabinet/?game=<slug>`) drops the cabinet art and gives the game a large screen plus an on-screen arcade controller (`site/cabinet/pad.js`). Portrait puts the controller under the screen; landscape puts the stick on the left and the buttons on the right. The 🎮 button hides or shows it, and the choice is remembered. `?pad=1` / `?pad=0` forces it on or off for testing on a desktop.
+
+The controller sends real `KeyboardEvent`s (with `code`, `key` and `keyCode`) into the same-origin game iframe, so games need no changes. Each game picks its layout with an optional `controls` entry in `games.json`:
+
+- `nes-rom` games get the NES preset by default: stick → arrows, B → `KeyZ`, A → `KeyX`, Select → `ShiftRight`, Start → `Enter`.
+- A custom layout lists `stick` (`up`/`down`/`left`/`right` → `KeyboardEvent.code`), up to four `buttons` and any `meta` pills, each `{ "label", "code" }`. See `monster-league-arcade`.
+- No `controls` means a tap-driven game: the screen fills the page and no controller is shown.
+
+The direct NES player page (`/<slug>/`) also scales to fill a phone screen and uses thumb-sized buttons. `tests/mobile-pad.spec.ts` checks the layouts on a Pixel 7 in both orientations and checks that the buttons reach the game.
+
 ## Adding or updating an NES ROM
 
 The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`). To publish a new build:

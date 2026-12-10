@@ -410,3 +410,324 @@ body.crt-on .crt-scanlines {
     transition: none;
   }
 }
+
+/* ======================================================================
+ * Touch UI (phones/tablets): big screen + on-screen arcade controller.
+ * Portrait stacks the controller under the CRT; landscape flanks the CRT
+ * with the stick on the left and the buttons on the right.
+ * ====================================================================== */
+.pad[hidden],
+.tap-hint[hidden],
+.pad-stick[hidden] {
+  display: none !important;
+}
+
+body.touch-ui {
+  height: 100svh;
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+
+body.touch-ui .cab-topbar {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem max(0.5rem, env(safe-area-inset-left)) 0.3rem max(0.5rem, env(safe-area-inset-right));
+  gap: 0.4rem;
+}
+
+body.touch-ui .marquee-center,
+body.touch-ui .cab-info,
+body.touch-ui #btn-view,
+body.touch-ui #btn-crt {
+  display: none;
+}
+
+body.touch-ui .topbar-controls {
+  flex: 1;
+  min-width: 0;
+}
+
+body.touch-ui .cab-select {
+  flex: 1;
+  min-width: 0;
+}
+
+body.touch-ui .nav-btn,
+body.touch-ui .ctrl-btn,
+body.touch-ui .cab-select {
+  min-height: 34px;
+}
+
+body.touch-ui .cabinet-stage-wrap {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "screen";
+  gap: 0.5rem;
+  padding: 0.35rem max(0.35rem, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom))
+    max(0.35rem, env(safe-area-inset-left));
+  max-width: none;
+  align-items: stretch;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.touch-ui .cabinet-viewport {
+  grid-area: screen;
+  border-radius: 10px;
+  justify-self: center;
+  align-self: center;
+}
+
+body.touch-ui .cabinet-rig {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  transform: none;
+}
+
+body.touch-ui .cabinet-img {
+  display: none;
+}
+
+body.touch-ui .crt-screen {
+  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+
+body.touch-ui .tap-hint {
+  grid-area: hint;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+body.touch-ui:not(.has-pad) .cabinet-stage-wrap {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "screen" "hint";
+}
+
+body.touch-ui:not(.has-pad) .cabinet-viewport {
+  width: 100%;
+  height: 100%;
+}
+
+/* The controller's parts become grid items of the stage. */
+body.has-pad .pad {
+  display: contents;
+}
+
+/* ---- portrait: screen on top, controller deck below ---- */
+body.has-pad .cabinet-stage-wrap {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "screen screen"
+    "stick buttons"
+    "meta meta";
+  --pad-size: min(44vw, 30svh, 210px);
+  --btn-size: min(20vw, 13svh, 92px);
+}
+
+body.has-pad .cabinet-viewport {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 60svh;
+}
+
+body.has-pad.fixed-aspect .cabinet-viewport {
+  aspect-ratio: var(--game-aspect);
+  width: min(100%, calc(60svh * var(--game-aspect)));
+}
+
+/* ---- landscape: stick | screen | buttons ---- */
+@media (orientation: landscape) {
+  body.has-pad .cab-topbar {
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+  }
+
+  body.has-pad .cabinet-stage-wrap {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "stick screen buttons"
+      "stick screen meta";
+    --pad-size: min(22vw, 52svh, 210px);
+    --btn-size: min(10vw, 22svh, 92px);
+  }
+
+  body.has-pad .cabinet-viewport {
+    height: 100%;
+    width: auto;
+    max-height: none;
+    max-width: 62vw;
+    aspect-ratio: 4 / 3;
+  }
+
+  body.has-pad.fixed-aspect .cabinet-viewport {
+    aspect-ratio: var(--game-aspect);
+    width: auto;
+  }
+}
+
+/* ---- the joystick ---- */
+.pad-stick {
+  grid-area: stick;
+  place-self: center;
+  position: relative;
+  width: var(--pad-size);
+  height: var(--pad-size);
+  border-radius: 50%;
+  touch-action: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.55) 0 34%, transparent 35%),
+    radial-gradient(circle at 50% 40%, var(--surface-raised), var(--bezel) 70%);
+  border: 2px solid color-mix(in srgb, var(--cab-accent) 55%, var(--line));
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--cab-accent) 30%, transparent),
+    inset 0 0 22px rgba(0, 0, 0, 0.75);
+}
+
+.stick-arrow {
+  position: absolute;
+  font-size: calc(var(--pad-size) * 0.11);
+  color: color-mix(in srgb, var(--cab-accent) 55%, var(--muted));
+  opacity: 0.75;
+  pointer-events: none;
+  transition: color 0.08s ease, opacity 0.08s ease;
+}
+
+.stick-arrow.arrow-up { top: 6%; left: 50%; transform: translateX(-50%); }
+.stick-arrow.arrow-down { bottom: 6%; left: 50%; transform: translateX(-50%); }
+.stick-arrow.arrow-left { left: 7%; top: 50%; transform: translateY(-50%); }
+.stick-arrow.arrow-right { right: 7%; top: 50%; transform: translateY(-50%); }
+
+.pad-stick.dir-up .stick-arrow.arrow-up,
+.pad-stick.dir-down .stick-arrow.arrow-down,
+.pad-stick.dir-left .stick-arrow.arrow-left,
+.pad-stick.dir-right .stick-arrow.arrow-right {
+  color: var(--tertiary);
+  opacity: 1;
+  text-shadow: 0 0 10px var(--tertiary);
+}
+
+.stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 42%;
+  margin: -21% 0 0 -21%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #ff7ab0, var(--primary) 45%, #7a0f3d 100%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7), 0 0 16px color-mix(in srgb, var(--primary) 55%, transparent);
+  transition: transform 0.06s ease-out;
+}
+
+.pad-stick.active .stick-knob {
+  transition: none;
+}
+
+/* ---- action buttons: NES-style diagonal pair, 2x2 diamond for more ---- */
+.pad-buttons {
+  grid-area: buttons;
+  place-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, var(--btn-size));
+  grid-template-rows: repeat(2, var(--btn-size));
+  gap: calc(var(--btn-size) * 0.18);
+  touch-action: none;
+}
+
+.pad-buttons[data-count="1"] {
+  grid-template-columns: var(--btn-size);
+  grid-template-rows: var(--btn-size);
+}
+
+.pad-buttons .pad-btn:nth-child(1) { grid-area: 2 / 1; }
+.pad-buttons .pad-btn:nth-child(2) { grid-area: 1 / 2; }
+.pad-buttons .pad-btn:nth-child(3) { grid-area: 1 / 1; }
+.pad-buttons .pad-btn:nth-child(4) { grid-area: 2 / 2; }
+.pad-buttons[data-count="1"] .pad-btn:nth-child(1) { grid-area: 1 / 1; }
+
+.pad-btn {
+  --btn-color: var(--primary);
+  width: var(--btn-size);
+  height: var(--btn-size);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: calc(var(--btn-size) * 0.3);
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--btn-color) 55%, #fff), var(--btn-color) 50%, color-mix(in srgb, var(--btn-color) 45%, #000) 100%);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--btn-color) 35%, #000), 0 0 18px color-mix(in srgb, var(--btn-color) 45%, transparent);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pad-btn:nth-child(2) { --btn-color: var(--secondary); }
+.pad-btn:nth-child(3) { --btn-color: var(--tertiary); }
+.pad-btn:nth-child(4) { --btn-color: var(--acid); }
+
+.pad-btn[data-long] {
+  font-size: calc(var(--btn-size) * 0.17);
+}
+
+.pad-btn.down {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--btn-color) 35%, #000), 0 0 30px var(--btn-color);
+  filter: brightness(1.25);
+}
+
+/* ---- select / start pills ---- */
+.pad-meta {
+  grid-area: meta;
+  place-self: center;
+  display: flex;
+  gap: 0.9rem;
+  touch-action: none;
+}
+
+.pad-meta-btn {
+  min-width: 76px;
+  min-height: 34px;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pad-meta-btn.down {
+  background: var(--tertiary);
+  color: var(--void);
+  border-color: var(--tertiary);
+}
+
+.pad-meta:empty {
+  display: none;
+}

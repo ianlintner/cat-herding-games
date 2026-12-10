@@ -37,3 +37,28 @@ body.in-cabinet footer { display:none !important; }
 body.in-cabinet main { max-width:none; width:100%; height:100%; padding:0; justify-content:center; }
 body.in-cabinet .stage { width:100%; height:100%; border:0; display:flex; align-items:center; justify-content:center; }
 body.in-cabinet canvas { width:100% !important; height:100% !important; object-fit:contain; }
+/* The cabinet draws its own arcade controller around the CRT. */
+body.in-cabinet .touch { display:none !important; }
+
+/* Direct page on touch screens: fill the screen, fractional scale, thumb-sized pad. */
+body.touch-direct { min-height:100svh; }
+body.touch-direct .bar { padding:.4rem .75rem; }
+body.touch-direct main { padding:.25rem .25rem .5rem; }
+body.touch-direct .legend, body.touch-direct footer { display:none; }
+body.touch-direct #status { margin:.25rem 0; font-size:.8rem; }
+body.touch-direct .touch { max-width:none; padding:0 .5rem; margin:.25rem 0 .5rem; flex-wrap:wrap; row-gap:.6rem; }
+body.touch-direct .meta { order:3; width:100%; justify-content:center; }
+body.touch-direct .touch { --b: min(16vw, 84px); }
+body.touch-direct .dpad { grid-template-columns:repeat(3, var(--b)); grid-template-rows:repeat(3, var(--b)); }
+body.touch-direct .dpad button { min-width:var(--b); min-height:var(--b); font-size:1.4rem; }
+body.touch-direct .ab button { min-width:calc(var(--b) * 1.15); min-height:calc(var(--b) * 1.15); font-size:1.4rem; }
+body.touch-direct .ab { align-items:flex-start; }
+body.touch-direct .ab [data-btn=B] { margin-top:calc(var(--b) * .6); }
+@media (orientation: landscape) {
+  body.touch-direct .bar, body.touch-direct #status { display:none; }
+  body.touch-direct main { height:100svh; justify-content:center; padding:0; }
+  body.touch-direct .touch { position:fixed; inset:0; margin:0; padding:0 max(.75rem, env(safe-area-inset-left)); pointer-events:none; align-items:center; }
+  body.touch-direct .touch > * { pointer-events:auto; }
+  body.touch-direct .touch { --b: min(7.5vw, 16svh, 84px); }
+  body.touch-direct .meta { position:fixed; bottom:max(.5rem, env(safe-area-inset-bottom)); right:max(.75rem, env(safe-area-inset-right)); width:auto; }
+}
