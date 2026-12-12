@@ -1,0 +1,13 @@
+{
+  "name": "Guild & Greed (NES)",
+  "sourceRepo": "ianlintner/guild-and-greed",
+  "sourceRepoVisibility": "private",
+  "sourceCommit": "42ca4b5eecd5247bcb9660c0208a7977ddc14436",
+  "sourcePath": "build/guild-and-greed.nes",
+  "file": "guild-and-greed.nes",
+  "bytes": 98320,
+  "sha256": "0a1c29ca41f87a0570c92822abe9beba63154871e03ce62de5595785708f0085",
+  "buildDate": "2026-11-30",
+  "publicationApproval": "Ian approved adding Guild & Greed to the Cat Herding Games arcade on 2026-12-11 (Telegram thread 8740, 'Yes 1 & 2 go').",
+  "buildNote": "Built from 42ca4b5 (MVP gameplay complete). Later main commits (5e1aa76 QA/review tooling and docs, 030c82a CI) change no game source, assets or audio; only Makefile review/QA targets, so this ROM matches current main gameplay."
+}
