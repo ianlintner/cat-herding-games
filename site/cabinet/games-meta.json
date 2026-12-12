@@ -206,6 +206,33 @@
         "preset": "nes"
       },
       "number": "07"
+    },
+    {
+      "slug": "guild-and-greed",
+      "title": "Guild & Greed",
+      "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "tags": [
+        "nes",
+        "deckbuilder",
+        "push-your-luck"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/guild-and-greed.png",
+      "cabinetArt": "/cabinets/guild-and-greed.webp",
+      "accent": "#FFB020",
+      "screenRect": {
+        "left": 26.4,
+        "top": 29.2,
+        "width": 47.2,
+        "height": 21.2
+      },
+      "controls": {
+        "preset": "nes"
+      },
+      "number": "08"
     }
   ]
 }

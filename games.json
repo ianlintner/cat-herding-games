@@ -157,6 +157,28 @@
         "rpg",
         "roguelike"
       ]
+    },
+    {
+      "slug": "guild-and-greed",
+      "title": "Guild & Greed",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "repo": "ianlintner/guild-and-greed",
+      "private": true,
+      "ref": "42ca4b5eecd5247bcb9660c0208a7977ddc14436",
+      "workdir": ".",
+      "output": "dist/guild-and-greed",
+      "rom": "games/guild-and-greed/guild-and-greed.nes",
+      "provenance": "games/guild-and-greed/PROVENANCE.json",
+      "playerConfig": "games/guild-and-greed/player.json",
+      "thumbnail": "/thumbnails/guild-and-greed.png",
+      "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
+      "status": "wip",
+      "tags": [
+        "nes",
+        "deckbuilder",
+        "push-your-luck"
+      ]
     }
   ]
 }

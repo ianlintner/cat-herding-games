@@ -20,6 +20,7 @@ const ACCENTS = {
   'astrolog': '#B56BFF',
   'cat-herding': '#FF4D4D',
   '8bitspace': '#9D4EFF',
+  'guild-and-greed': '#FFB020',
 };
 
 /**
@@ -36,6 +37,7 @@ const SCREEN_RECTS = {
   'astrolog':              { left: 20.7, top: 26.2, width: 58.6, height: 24.0 },
   'cat-herding':           { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
   '8bitspace':             { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
+  'guild-and-greed':       { left: 26.4, top: 29.2, width: 47.2, height: 21.2 },
 };
 
 const esc = (s) =>

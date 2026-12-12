@@ -1,6 +1,6 @@
 # Cat Herding Games
 
-One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus seven games, each under its own subpath:
+One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus eight games, each under its own subpath:
 
 | Path | Game repo |
 |---|---|
@@ -11,6 +11,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/astrolog/` | [ianlintner/Astrolog](https://github.com/ianlintner/Astrolog) (static, no build) |
 | `/cat-herding/` | NES homebrew (WIP), private repo `ianlintner/cat-herding`; ROM committed here and played with [jsnes](https://github.com/bfirsh/jsnes) |
 | `/8bitspace/` | NES roguelike RPG (WIP), private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
+| `/guild-and-greed/` | NES push-your-luck guild deckbuilder (WIP), private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
@@ -50,7 +51,7 @@ The direct NES player page (`/<slug>/`) also scales to fill a phone screen and u
 
 ## Adding or updating an NES ROM
 
-The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`). To publish a new build:
+The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`, `ianlintner/guild-and-greed` → `guild-and-greed.nes`). To publish a new build:
 
 1. Build it in the source repo and note the commit (`git rev-parse HEAD`).
 2. Replace the committed ROM under `games/<slug>/`.
@@ -95,7 +96,7 @@ Until that fix lands, the game's JS bundle and canvas render correctly, but some
 
 ```sh
 npm ci
-npm run build                      # builds all seven games into dist/
+npm run build                      # builds all eight games into dist/
 npm run serve                      # serves dist/ on 127.0.0.1:4173
 npm test                           # manifest unit tests
 npm run smoke                      # Playwright smoke (needs a server or SMOKE_BASE_URL)

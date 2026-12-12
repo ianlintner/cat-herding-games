@@ -1,0 +1,37 @@
+{
+  "slug": "guild-and-greed",
+  "title": "Guild & Greed",
+  "label": "NES homebrew (WIP)",
+  "rom": "guild-and-greed.nes",
+  "canvasLabel": "Guild & Greed NES game screen",
+  "debugGlobal": "__guildAndGreed",
+  "legend": [
+    [
+      "D-pad",
+      "Arrow keys",
+      "D-pad / left stick"
+    ],
+    [
+      "A",
+      "X",
+      "B / East face button"
+    ],
+    [
+      "B",
+      "Z",
+      "A / South face button"
+    ],
+    [
+      "Start",
+      "Enter",
+      "Start"
+    ],
+    [
+      "Select",
+      "Shift",
+      "Back / Select"
+    ]
+  ],
+  "legendNote": "Press Start to open the guild. In the dungeon, A sends in the next adventurer (or uses the selected adventurer's ability) and B retreats to bank your Fame and Gold \u2014 push too far and the Wandering Dragon takes the lot. In the Guild Hall, A hires and Start begins the next day. The game pauses automatically when this tab is hidden.",
+  "credits": "<strong>Guild &amp; Greed</strong> is a push-your-luck Adventurers' Guild deckbuilder for the NES (MMC3, cc65/ca65), inspired by <em>UFO 50: Party House</em>, by Ian Lintner. Runs on <a href=\"https://github.com/bfirsh/jsnes\" rel=\"noopener noreferrer\">jsnes</a> (Apache-2.0, see <a href=\"LICENSE-jsnes.txt\">license</a>). ROM provenance: <a href=\"PROVENANCE.json\">PROVENANCE.json</a>."
+}
