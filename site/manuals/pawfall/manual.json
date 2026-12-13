@@ -1,0 +1,360 @@
+{
+  "slug": "pawfall",
+  "title": "PAWFALL",
+  "subtitle": "Instruction Booklet",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-PF-USA",
+  "players": "1 Player",
+  "genre": "Puzzle",
+  "theme": {
+    "primary": "#1d8a99",
+    "secondary": "#d96b27",
+    "accent": "#ffd23f",
+    "paper": "#fbf4e2"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "Catch the falling Paw Blocks before the shelf overflows!"
+  },
+  "roguelike": false,
+  "pages": [
+    {
+      "title": "Getting Started",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Welcome to **PAWFALL**! Insert your PAWFALL Game Pak into your NES Control Deck, connect a controller to **Port 1**, and switch the power ON."
+        },
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "The PAWFALL Title Screen with control legend, HI score, and mascot.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "At the Title Screen, press **START** to begin a new game at Level 00.",
+            "Press **SELECT** anytime on the title screen or during play to toggle sound effects and music (**SOUND ON** / **SOUND OFF**).",
+            "Your best score is saved automatically to the Game Pak's battery-backed memory (**HI**)."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Story",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "story_cats",
+          "caption": "Chaos on the high shelf—every paw swipe sends another block tumbling!",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "Up on the highest bookshelf in the Lintner Lab, a mischievous crew of studio cats has discovered a neatly sorted collection of colorful **Paw Blocks**."
+        },
+        {
+          "kind": "p",
+          "text": "With one casual flick of a velvet paw, the blocks begin raining down into the 10-by-20 sorting tray below!"
+        },
+        {
+          "kind": "p",
+          "text": "Luckily, your faithful calico supervisor is watching from the side panel—cheering when you clear rows and pouting if the tray overflows. Can you keep the shelf tidy as the cats bat blocks faster and faster?"
+        }
+      ]
+    },
+    {
+      "title": "Controls",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "controller",
+          "buttons": {
+            "dpad": "LEFT / RIGHT: Slide Paw Block (tap for 1 cell; hold for auto-repeat). DOWN: Soft Drop (1 row every 2 frames).",
+            "a": "Rotate Paw Block 90° clockwise.",
+            "b": "Rotate Paw Block 90° counterclockwise.",
+            "start": "Start game (Title), Pause / Resume (Play), or return to Title (Game Over).",
+            "select": "Toggle music and sound effects ON / OFF."
+          },
+          "note": "Controller Port 1 only. Up on the Control Pad is unused."
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "No Hard Drop or Hold",
+          "text": "PAWFALL uses classic gravity and Soft Drop only—there is no instant hard drop, no hold slot, and no ghost piece."
+        }
+      ]
+    },
+    {
+      "title": "Screen Guide",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/early_play.png",
+          "caption": "Active play: 10x20 playfield on the left, HUD and cat mascot on the right.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Playfield (10x20):** The framed well where Paw Blocks fall and lock.",
+            "**SCORE & HI:** Six-digit current score and battery-saved high score (max 999999).",
+            "**LEVEL & LINES:** Current speed level (00–29) and total cleared rows.",
+            "**NEXT:** 4x4 preview showing the next Paw Block on deck.",
+            "**Cat Mascot & Status:** Reacts to clears and level-ups; shows **PAUSE**, **LEVEL UP**, or **GAME OVER**."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Pieces (1/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Seven distinct four-cell **Paw Blocks** fall into the tray. (The cat-themed nicknames below are provided for this booklet; in-game they are geometric shapes.)"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Long Whisker (I)",
+              "text": "Four blocks in a straight row (Aqua/Teal). The only piece that can clear four lines at once!"
+            },
+            {
+              "name": "Catnapper (O)",
+              "text": "A cozy 2x2 square (Warm Ginger). Stays identical in every rotation."
+            },
+            {
+              "name": "Kitty Ears (T)",
+              "text": "Three blocks across with one centered on top (Rosy Pink). Handy for bridging uneven gaps."
+            },
+            {
+              "name": "Pounce (S)",
+              "text": "A right-leaning zig-zag step (Rosy Pink). Great for stair-stepped stacks."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Pieces (2/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "pieces_parade",
+          "caption": "Three playful kittens tumbling alongside the remaining Paw Blocks.",
+          "float": "left"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Zoomies (Z)",
+              "text": "A left-leaning zig-zag step (Aqua/Teal). Mirrors the Pounce block."
+            },
+            {
+              "name": "Left Paw (J)",
+              "text": "Three across with a hook on the left (Warm Ginger). Fits neatly into left-side corners."
+            },
+            {
+              "name": "Right Paw (L)",
+              "text": "Three across with a hook on the right (Warm Ginger). Ideal for right-side corners."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Moving & Rotating",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Precision Shifting (DAS)"
+        },
+        {
+          "kind": "p",
+          "text": "Tap **LEFT** or **RIGHT** to shift one column immediately. Holding the direction triggers **Delayed Auto-Shift (DAS)**: after a **16-frame** initial pause, the block slides **1 column every 6 frames**."
+        },
+        {
+          "kind": "h",
+          "text": "Fixed-Origin Rotation & Locking"
+        },
+        {
+          "kind": "p",
+          "text": "Press **A** (clockwise) or **B** (counterclockwise) to spin around a fixed 4x4 box. There are **no wall kicks**: if a turn would touch a wall, floor, or locked block, it is ignored. A block **locks immediately** on a blocked downward step."
+        },
+        {
+          "kind": "img",
+          "src": "img/pause.png",
+          "caption": "Press START to freeze the action and display PAUSE.",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Clearing Lines",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/line_clear.png",
+          "caption": "Full rows sparkle for 18 frames before compacting downward!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Fill all **10 columns** of any horizontal row with locked Paw Blocks to clear it! Up to **4 rows** can clear in a single lock."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Full rows flash with sparkle tiles for **18 frames** (~0.3 seconds) while the cat mascot cheers (**Happy** on 1–3 lines, **Celebrate** on 4 lines).",
+            "All blocks above the cleared rows drop straight down to fill the gap.",
+            "Watch out: if a newly spawned Paw Block overlaps a locked block at the top, the game ends (**GAME OVER**)!"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Scoring Table",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Clearing multiple lines at once—and clearing them on higher levels—earns huge bonuses! Formula: **Base × (Level before clear + 1)**."
+        },
+        {
+          "kind": "table",
+          "head": ["Lines Cleared", "Base", "Lvl 00", "Lvl 05", "Lvl 10", "Lvl 29"],
+          "rows": [
+            ["1 Line (Single)", "40", "40", "240", "440", "1,200"],
+            ["2 Lines (Double)", "100", "100", "600", "1,100", "3,000"],
+            ["3 Lines (Triple)", "300", "300", "1,800", "3,300", "9,000"],
+            ["4 Lines (Quad!)", "1,200", "1,200", "7,200", "13,200", "36,000"]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Score & Drop Rules",
+          "text": "Scores cap at **999,999** (no wrap-around). Soft Drop (**DOWN**) speeds up descent without adding drop points."
+        }
+      ]
+    },
+    {
+      "title": "Levels & Speed",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Every **10 lines** cleared raises your level by 1 (`Level = min(29, floor(Lines / 10))`). A **LEVEL UP** banner flashes, a jingle plays, and the playfield cycles through **6 color palettes**!"
+        },
+        {
+          "kind": "table",
+          "head": ["Level", "Frames / Row", "Level", "Frames / Row"],
+          "rows": [
+            ["00", "48", "09", "6"],
+            ["01", "43", "10–12", "5"],
+            ["02", "38", "13–15", "4"],
+            ["03", "33", "16–18", "3"],
+            ["04–05", "28 / 23", "19–28", "2"],
+            ["06–08", "18 / 13 / 8", "29+ (Cap)", "1 (Max!)"]
+          ]
+        },
+        {
+          "kind": "img",
+          "src": "img/higher_level.png",
+          "caption": "Level Up! New color band, celebratory cat, and faster gravity.",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Tips & Tricks",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "tips_cat",
+          "caption": "A wise alley cat eyes the NEXT box before making a move.",
+          "float": "right"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Build a 4-Line Well:** Leave one outer column open and save it for a **Long Whisker (I)** to score 1,200 × (Level + 1)!",
+            "**Keep the Stack Flat:** Avoid buried holes—rows only clear when all 10 cells are filled.",
+            "**Mind the No-Kick Rule:** Spin your Paw Block in open air before tucking it beside a wall.",
+            "**Tap to Beat DAS:** At high speeds, quick taps beat holding Left/Right across the 16-frame delay."
+          ]
+        },
+        {
+          "kind": "img",
+          "src": "img/game_over.png",
+          "caption": "Top out and the mascot pouts—press START to try again!",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Lintner Lab Games Credits"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Game Design & 6502 Assembly:** Omarchy Agent Lab",
+            "**Graphics, Font & Cat Mascot:** Original 2-bitplane CHR tiles & hand-authored 5x7 font",
+            "**Audio & Music Engine:** Direct-APU pulse & triangle synth (`src/sound.inc`, `src/music.inc`)",
+            "**Verification:** Headless Mesen 2 Lua test suite"
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Purr-anty"
+        },
+        {
+          "kind": "p",
+          "text": "Lintner Lab Games warrants this PAWFALL Game Pak to be free of furballs and manufacturing defects for **90 days** from purchase. Damage caused by cats knocking the console off a shelf, chewing controller cords, or scoring 999,999 too fast is not covered."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "80s NES manual cover illustration: a cheerful orange-and-white calico cat in a tiny lab coat playfully batting colorful geometric 4-square Paw Blocks off a high wooden bookshelf toward a glowing 10x20 sorting tray below, bold retro arcade energy, warm teal and ginger palette",
+      "aspect": "portrait"
+    },
+    {
+      "id": "story_cats",
+      "subject": "Cartoon mischief scene: two round tabby and calico cats perched on a tall wooden bookshelf, swatting colorful patterned Paw Blocks off the edge while a third cat below tries to catch them in a neat stack",
+      "aspect": "square"
+    },
+    {
+      "id": "pieces_parade",
+      "subject": "Cartoon kittens tumbling and napping on top of colorful 4-square geometric Paw Blocks (zig-zag, L-shaped, and straight pieces) in aqua, ginger, and rosy pink",
+      "aspect": "square"
+    },
+    {
+      "id": "tips_cat",
+      "subject": "A clever calico cat wearing tiny round spectacles, squinting thoughtfully at a floating 4-square Paw Block preview box with a paw raised to its chin",
+      "aspect": "square"
+    }
+  ]
+}

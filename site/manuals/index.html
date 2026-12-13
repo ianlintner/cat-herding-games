@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Game Pak Manuals · Cat Herding Games</title>
+  <meta name="description" content="Flip through full-colour, retro instruction booklets for our NES homebrew games." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/manual.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the arcade">◀ ARCADE</a>
+    <a class="brand shelf-link" href="#/" title="All manuals">MANUAL SHELF</a>
+    <div class="spacer"></div>
+    <div class="book-controls" hidden>
+      <button type="button" class="btn" data-act="first" aria-label="First page">⏮</button>
+      <button type="button" class="btn" data-act="prev" aria-label="Previous page">◀</button>
+      <span class="page-label" aria-live="polite"></span>
+      <button type="button" class="btn" data-act="next" aria-label="Next page">▶</button>
+      <button type="button" class="btn" data-act="last" aria-label="Last page">⏭</button>
+      <button type="button" class="btn" data-act="toc" aria-label="Contents">☰</button>
+      <button type="button" class="btn" data-act="fullscreen" aria-label="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="shelf" id="shelf" hidden>
+      <h1 class="shelf-title">INSTRUCTION BOOKLETS</h1>
+      <p class="shelf-sub">Pull a manual off the shelf. Click the page edges, swipe, or use ◀ ▶ to flip.</p>
+      <div class="shelf-row" id="shelf-row"></div>
+    </section>
+
+    <section class="reader" id="reader" hidden>
+      <div class="stage" id="stage">
+        <div class="book" id="book"></div>
+      </div>
+      <input class="scrub" id="scrub" type="range" min="0" max="0" value="0" aria-label="Page" />
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button type="button" class="btn lb-close" aria-label="Close">✕</button>
+    <div class="lb-scroll"><img alt="" /></div>
+    <p class="lb-caption"></p>
+  </div>
+
+  <div class="measure" id="measure" aria-hidden="true"></div>
+  <script type="module" src="assets/manual.js"></script>
+</body>
+</html>

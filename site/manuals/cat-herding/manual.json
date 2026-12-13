@@ -1,0 +1,423 @@
+{
+  "slug": "cat-herding",
+  "title": "CAT HERDING",
+  "subtitle": "Instruction Booklet",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-CH-USA",
+  "players": "1 Player",
+  "genre": "Action",
+  "theme": {
+    "primary": "#d85820",
+    "secondary": "#2068a8",
+    "accent": "#f2b705",
+    "paper": "#fbf4e2"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "A sunny lakeside dash—outwit critters, snag treats, and make it home!"
+  },
+  "roguelike": false,
+  "pages": [
+    {
+      "title": "How to Start",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Welcome to **CAT HERDING**! Insert your Game Pak into your Control Deck, connect a controller to **Port 1**, and switch the power ON."
+        },
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "The Title Screen: - CAT HERDING - A SUNNY LAKESIDE DAY.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "At the Title Screen, press **START** (Enter) when **PRESS START** flashes to begin **Stage 1: The Park**.",
+            "You begin every new game with **3 lives**, **3 hearts**, and a score of **0000**.",
+            "Clear a stage to view the Stage Complete screen, then press **START** to advance."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Story",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "It started as **A Sunny Lakeside Day**—the perfect afternoon for a proud orange tabby to lounge by the water and soak up the sun."
+        },
+        {
+          "kind": "p",
+          "text": "Before you can even finish a catnap, the whole neighborhood goes sideways! Territorial dogs, skittish raccoons, leaping turkeys, and low-flying geese have taken over the park—and someone scattered your favorite **golden fish treats** across the treetops."
+        },
+        {
+          "kind": "p",
+          "text": "Worse still, the path home cuts straight through the brick-lined **Alley** on the far side of town. Lace up your paws, grab a **ball of yarn**, and dash from the lakeside park to the alley exit!"
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Your Mission",
+          "text": "Reach the goal marker at the end of **The Park** and **The Alley** before your 3 lives run out!"
+        }
+      ]
+    },
+    {
+      "title": "Controls",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "controller",
+          "buttons": {
+            "dpad": "LEFT / RIGHT: Run across ground and ledges (Up / Down unused).",
+            "a": "Jump (Keyboard: X). Tap for a short hop; hold for full height.",
+            "b": "Throw Yarn (Keyboard: Z). Fires a yarn ball when armed.",
+            "start": "Start game, advance from Stage Complete, or exit Game Over (Enter).",
+            "select": "Unused during gameplay (Shift)."
+          },
+          "note": "Keyboard legend: Arrow keys = D-pad, X = A (Jump), Z = B (Throw Yarn), Enter = Start, Shift = Select. Switching browser tabs auto-pauses."
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Touch & Gamepad",
+          "text": "Gamepad D-pad/left stick and face buttons are supported automatically, and on-screen touch buttons appear on touch devices."
+        }
+      ]
+    },
+    {
+      "title": "Screen Guide",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/park_start.png",
+          "caption": "Top status bar (HUD) and opening park clearing.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Cat-Head & Lives (Top-Left):** Shows your remaining lives (starts at **3**).",
+            "**Hearts (Left-of-Center):** **3 red hearts** show health for your current life; spent hearts turn into empty outlines.",
+            "**Fish Treat & Score (Center):** Four-digit score (**0000**–**9999**). Carries over from Stage 1 to Stage 2!",
+            "**Yarn Icon & Count (Top-Right):** Shows **00** when unarmed, or **01** when you hold the Yarn Ball powerup."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Meet the Cat",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "cat_hero",
+          "caption": "Our fearless orange-and-cream tabby—built for rooftops and parkour.",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "You play as a plucky **orange-and-cream tabby cat** with pointed ears, bright whiskers, a white belly, and a striped tail, standing upright on two paws."
+        },
+        {
+          "kind": "p",
+          "text": "Normally your fur is warm **brown, orange, and cream**. Pick up a **Yarn Ball**, and your coat shifts to **black, white, and gold** so you know at a glance that your throwing arm is ready!"
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Watch Your Coat",
+          "text": "Taking a hit from an enemy knocks the Yarn powerup loose and returns your fur to its standard orange-and-cream colors."
+        }
+      ]
+    },
+    {
+      "title": "Moves & Physics",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/yarn_throw.png",
+          "caption": "Armed in black, white, and gold—firing a yarn ball across the clearing!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Momentum & Coasting:** Hold **LEFT** or **RIGHT** to build speed up to full stride; release to skid gently to a stop.",
+            "**Variable Jump:** Tap **A** (X) for a quick hop, or hold **A** for maximum height.",
+            "**Ledge Forgiveness:** Built-in coyote time and jump buffering let you leap a split-second after leaving a ledge or just before landing.",
+            "**Stomp Bounce:** Drop onto any critter from above to squash it and bounce halfway back into the air!",
+            "**Yarn Throw:** Press **B** (Z) while armed to hurl a fast yarn ball straight ahead."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Items & Pickups",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/park_treats.png",
+          "caption": "Golden Fish Treats perched on high ledges—worth +10 points apiece!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "table",
+          "head": ["Item", "Appearance", "Effect"],
+          "rows": [
+            ["Yarn Ball", "Red-rimmed wound ball of gold yarn", "Arms unlimited Yarn Throws (HUD 01) & recolors coat"],
+            ["Fish Treat", "Bobbing golden fish with red outline", "Awards +10 points toward your score (max 9999)"]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Unlimited Throws",
+          "text": "Throwing yarn never uses up your powerup! Only taking enemy contact damage makes you drop it."
+        }
+      ]
+    },
+    {
+      "title": "Health, Lives & Hazards",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/death_pit.png",
+          "caption": "Mind the gaps! Falling below the ground costs a life immediately.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**, knocks you backward, strips your Yarn powerup, and gives **1.5 seconds** of blinking invulnerability.",
+            "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** them!",
+            "**Pits & Open Water:** Falling into a park gap or off the dock into the lake costs **1 life** right away, no matter how many hearts you had left.",
+            "**Respawn & Game Over:** Lose a life and you restart the current stage with 3 fresh hearts and your score intact. Lose all **3 lives** for **GAME OVER**."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Enemies (1/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Every critter can be defeated either by a **Stomp** from above or a **Yarn Ball** throw. Watch their habits before you pounce!"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Park Rat",
+              "img": "img/park_start.png",
+              "text": "Long, low brown rodent with a hunched back and big round ear. Patrols steadily back and forth, turning around at walls and ledges."
+            },
+            {
+              "name": "Chaser Dog",
+              "art": "enemy_dog",
+              "text": "Tan-and-dark-brown hound with dark ears and a curled tail. Runs straight toward your column, stopping only at walls and drops."
+            },
+            {
+              "name": "Skittish Raccoon",
+              "art": "enemy_raccoon",
+              "text": "Low bandit with a dark mask and ringed tail. Unlike the dog, it **flees** away from you—corner it against a wall or snipe it with yarn!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Enemies (2/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Keep your eyes on the skies and watch for sudden vertical leaps—these two feathered foes guard both the high ledges and the ground."
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Leaping Turkey",
+              "art": "enemy_turkey",
+              "text": "Plump dark-brown turkey with a big fan tail and throat wattle. Stands in place and springs straight up on a steady beat—dash under or stomp at the peak!"
+            },
+            {
+              "name": "Swooping Goose",
+              "art": "enemy_goose",
+              "text": "White-and-gray goose with a long neck and dark beak. Glides horizontally while bobbing in a smooth wave above rooftops and clearings."
+            }
+          ]
+        },
+        {
+          "kind": "img",
+          "src": "img/park_turkey.png",
+          "caption": "A turkey guards the ground route beneath the elevated park ledges.",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Stage 1: The Park",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Your journey opens in a bright, breezy city park overlooking the lakefront. A distant gray skyline rises behind leafy trees, hedges, and park benches."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Early Yarn:** Grab the tutorial **Yarn Ball** near the start to practice throwing before the first gaps appear.",
+            "**High vs. Low Routes:** Stacked grassy ledges and blue one-way platforms hold extra **Fish Treats** high above the patroling rats and dogs.",
+            "**The Lakefront Crossing:** Near the back third of the park, leap onto the white wooden dock and cross the blue bridge over open water.",
+            "**The Goal:** Clear one last narrow pit and touch the tall **Goal Post** on the far right to advance!"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Stage 1 Map",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "map/stage1_park.png",
+          "caption": "Full 128-column overview of Stage 1: The Park—from the opening clearing to the lake bridge and Goal Post.",
+          "frame": "map"
+        },
+        {
+          "kind": "p",
+          "text": "**Route Note:** Watch the consecutive grassy islands in the middle stretch and time your jump onto the raised lake dock."
+        }
+      ]
+    },
+    {
+      "title": "Stage 2: The Alley",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "alley_scene",
+          "caption": "Brick facades, fire escapes, crates, and fluttering clotheslines line the Alley!",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**, keeping all your remaining lives and your score."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Solid Asphalt:** The street runs continuously from start to finish with **no bottomless pits**—focus on dodging critters!",
+            "**Brick Rooftops & Ledges:** Climb blue awnings and one-way fire-escape ledges across seven warm-brick buildings for high-road **Fish Treats**.",
+            "**Crates & Clotheslines:** Hop over stacked gray crates on the curb and dart beneath overhead clotheslines to reach the Alley Goal!"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Stage 2 Map",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "map/stage2_alley.png",
+          "caption": "Full 128-column overview of Stage 2: The Alley—seven brick facades, stacked crates, and floating ledges.",
+          "frame": "map"
+        },
+        {
+          "kind": "p",
+          "text": "**Route Note:** Three taller brick buildings open the alley before four shorter facades lead to the final **Goal** marker."
+        }
+      ]
+    },
+    {
+      "title": "Herding Tips",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "list",
+          "items": [
+            "**Protect Your Yarn:** Your Yarn Ball lasts forever until you get hit. A single throw clears dogs, turkeys, and swooping geese from afar!",
+            "**Use Short Hops:** Tap **A** (X) instead of holding it when hopping between stacked ledges or dodging under a Swooping Goose.",
+            "**Corner the Raccoon:** Raccoons sprint away as soon as you step toward them—herd them into a crate or tree trunk, or bonk them with yarn before they bolt.",
+            "**Chain Your Stomps:** You can stomp enemies even during post-hit blinking invulnerability, and every stomp bounces you safely upward.",
+            "**Climb for Points:** Almost every high ledge run is lined with **Fish Treats**—the safest path is often the richest one too."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Credits"
+        },
+        {
+          "kind": "p",
+          "text": "**CAT HERDING** is an NES homebrew action-platformer built in 6502 assembly on the **Alleycat** engine by **Ian Lintner** for **Lintner Lab Games** (cat-herding.net). Web player powered by **jsnes** (Apache-2.0)."
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Warranty (Parody)"
+        },
+        {
+          "kind": "p",
+          "text": "Lintner Lab Games warrants to the original cat-herder that this virtual Game Pak is free from defects in pixels, yarn physics, and 6502 opcodes for **90 days** from first boot. This warranty does not cover furballs in the cartridge slot, raccoons stealing your lunch, or falling off the lakefront dock."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "Orange-and-cream tabby cat hero leaping across a sunny lakeside park while holding a glowing gold-and-red ball of yarn, pursued by a scruffy brown dog, a masked raccoon, a fan-tailed turkey, and a swooping white goose beneath a bright blue sky and distant city skyline",
+      "aspect": "portrait"
+    },
+    {
+      "id": "cat_hero",
+      "subject": "Plucky upright orange-and-cream tabby cat hero with pointed ears, prominent black whiskers, white muzzle and chest, and striped tail, striking a playful ready-to-pounce pose",
+      "aspect": "square"
+    },
+    {
+      "id": "enemy_dog",
+      "subject": "Feisty mid-sized tan-and-dark-brown chaser dog with dark floppy ears, raised snout, and curled tail, loping forward across park grass",
+      "aspect": "square"
+    },
+    {
+      "id": "enemy_raccoon",
+      "subject": "Low, chunky masked raccoon bandit with a dark eye mask, pointed nose, and thick banded tail, glancing back nervously mid-scurry",
+      "aspect": "square"
+    },
+    {
+      "id": "enemy_turkey",
+      "subject": "Plump dark-brown park turkey with a big fan-shaped tail, red throat wattle, and wide eyes, springing straight upward in a comical leap",
+      "aspect": "square"
+    },
+    {
+      "id": "enemy_goose",
+      "subject": "Swooping white-and-gray goose with a long outstretched neck, dark beak, and wide flapping wings gliding through a sunny sky",
+      "aspect": "square"
+    },
+    {
+      "id": "alley_scene",
+      "subject": "The orange-and-cream tabby cat dashing across gray asphalt between warm-brick alley buildings, leaping past stacked gray crates, blue fire-escape ledges, and overhead clotheslines with fluttering laundry",
+      "aspect": "landscape"
+    }
+  ]
+}
