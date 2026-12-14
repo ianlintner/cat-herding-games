@@ -15,6 +15,7 @@ function references(m, slug) {
     if (Array.isArray(o)) return o.forEach(walk);
     if (!o || typeof o !== 'object') return;
     if (typeof o.src === 'string') out.add(o.src);
+    if (o.kind === 'art') out.add(`art/${o.id}.webp`);
     if (typeof o.art === 'string') out.add(`art/${o.art}.webp`);
     if (typeof o.img === 'string') out.add(o.img);
     Object.values(o).forEach(walk);
@@ -59,7 +60,8 @@ test('no ROMs, Lua scratch scripts or .work directories ship under the web root'
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
       const path = join(dir, e.name);
-      if (e.isDirectory()) return e.name === '.work' ? [path] : walk(path);
+      assert.notEqual(e.name, '.work', `scratch path under site/: ${relative(ROOT, path)}`);
+      if (e.isDirectory()) return walk(path);
       return [path];
     });
   for (const file of walk(join(ROOT, 'site'))) {

@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test('phone reader fits the stage and preloads standalone art from other pages', async ({ page }) => {
+  const story = page.waitForResponse('**/pawfall/art/story_cats.webp');
+  await page.goto('/manuals/#/pawfall/7');
+  await expect(page.locator('#book h2')).toContainText('The Pieces');
+  expect((await story).ok()).toBe(true);
+  const stage = await page.locator('#stage').boundingBox();
+  const paper = await page.locator('#book .page').boundingBox();
+  expect(paper!.width).toBeGreaterThan(350);
+  expect(paper!.x).toBeGreaterThanOrEqual(stage!.x);
+  expect(paper!.y).toBeGreaterThanOrEqual(stage!.y);
+  expect(paper!.x + paper!.width).toBeLessThanOrEqual(stage!.x + stage!.width);
+  expect(paper!.y + paper!.height).toBeLessThanOrEqual(stage!.y + stage!.height);
+});
+
+test('a replacement cover is visible and zoomable', async ({ page }) => {
+  await page.route('**/pawfall/art/cover.webp', route => route.fulfill({ status: 404 }));
+  await page.goto('/manuals/#/pawfall/0');
+  const cover = page.locator('#book .cover-art img');
+  await expect(cover).toHaveAttribute('src', 'pawfall/img/title.png');
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(cover).toHaveCSS('opacity', '1');
+  await cover.click();
+  await expect(page.locator('#lightbox')).toBeVisible();
+});
+
+test('leaving during a turn keeps the shelf URL and allows reopening', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/manuals/#/pawfall/0');
+  await expect(page.locator('#book .cover')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.leaf.turning')).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#shelf')).toBeVisible();
+  await page.clock.fastForward(1000);
+  await expect(page).toHaveURL(/#\/$/);
+  await page.locator('.shelf-item[href="#/pawfall/0"]').click();
+  await expect(page.locator('#book .cover')).toBeVisible();
+  await expect(page.locator('#book .leaf')).toHaveCount(0);
+});

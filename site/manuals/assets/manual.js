@@ -51,6 +51,7 @@ async function preload(m) {
     if (Array.isArray(o)) return o.forEach(walk);
     if (o && typeof o === 'object') {
       if (o.kind === 'img' && o.src) srcs.add(assetSrc(m, o.src));
+      if (o.kind === 'art') srcs.add(artSrc(m, o.id));
       if (o.art) srcs.add(artSrc(m, o.art));
       if (o.img) srcs.add(assetSrc(m, o.img));
       Object.values(o).forEach(walk);
@@ -87,7 +88,7 @@ const assetSrc = (m, src) => (/^(https?:|\/)/.test(src) ? src : m.base + src);
 function imgTag(src, alt, cls, zoomCaption) {
   return `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="eager" decoding="async" data-zoom="${esc(
     zoomCaption ?? alt,
-  )}" onerror="this.classList.add('missing')" />`;
+  )}" />`;
 }
 
 function themeVars(m) {
@@ -317,7 +318,7 @@ function renderCover(m) {
      <div class="cover-top"><span class="series"><i></i>${esc(series)} SERIES</span><span class="sys">8-BIT HOMEBREW</span></div>
      <div class="cover-art"><img class="art" src="${esc(artSrc(m, (m.cover && m.cover.art) || 'cover'))}" alt="${esc(
        m.title,
-     )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" onerror="this.classList.add('missing')" /></div>
+     )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" /></div>
      <h1 class="cover-title"><span>${esc(m.title)}</span></h1>
      ${m.cover && m.cover.tagline ? `<p class="cover-tag">${esc(m.cover.tagline)}</p>` : ''}
      <div class="cover-bottom"><div class="booklet">INSTRUCTION BOOKLET<small>${esc(m.model || '')}</small></div>${seal(92)}</div>`,
@@ -358,6 +359,7 @@ function fit(el) {
 
 // ───────────────────────── reader ─────────────────────────
 const state = { m: null, idx: 0, busy: false, spread: true };
+let flipTimer;
 const book = $('#book');
 
 // Handle cover-art fallback without building JavaScript from JSON strings.
@@ -368,7 +370,10 @@ document.addEventListener(
     const img = e.target;
     if (!(img instanceof HTMLImageElement)) return;
     const fallback = img.dataset.fallback;
-    if (!fallback || img.dataset.fallbackApplied) return;
+    if (!fallback || img.dataset.fallbackApplied) {
+      if (img.hasAttribute('data-zoom')) img.classList.add('missing');
+      return;
+    }
     img.dataset.fallbackApplied = '1';
     img.src = fallback;
     if (img.dataset.fallbackClass) img.classList.add(img.dataset.fallbackClass);
@@ -518,7 +523,7 @@ function flip(from, to) {
   book.appendChild(leaf);
   leaf.getBoundingClientRect();
   leaf.classList.add('turning');
-  setTimeout(() => {
+  flipTimer = setTimeout(() => {
     state.idx = to;
     state.busy = false;
     draw();
@@ -527,6 +532,10 @@ function flip(from, to) {
 
 // ───────────────────────── shelf ─────────────────────────
 async function showShelf() {
+  clearTimeout(flipTimer);
+  state.busy = false;
+  state.m = null;
+  book.replaceChildren();
   $('#reader').hidden = true;
   $('.book-controls').hidden = true;
   $('#shelf').hidden = false;
