@@ -195,7 +195,9 @@ function renderBlock(m, b) {
         .join('')}</dl>${b.note ? `<p class="b-note">${rich(b.note)}</p>` : ''}</div>`;
     }
     case 'grid': {
-      const cols = b.cols || ((b.items || []).length > 4 ? 3 : 2);
+      const raw = Number(b.cols);
+      const fallbackCols = (b.items || []).length > 4 ? 3 : 2;
+      const cols = Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : fallbackCols;
       return `<div class="b-grid cols-${cols}">${(b.items || [])
         .map((it) => {
           const pic = it.art
@@ -315,7 +317,7 @@ function renderCover(m) {
      <div class="cover-top"><span class="series"><i></i>${esc(series)} SERIES</span><span class="sys">8-BIT HOMEBREW</span></div>
      <div class="cover-art"><img class="art" src="${esc(artSrc(m, (m.cover && m.cover.art) || 'cover'))}" alt="${esc(
        m.title,
-     )} cover art" data-zoom="${esc(m.title)}" onerror="this.onerror=null;this.src='${esc(fallback)}';this.classList.add('pix')" /></div>
+     )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" onerror="this.classList.add('missing')" /></div>
      <h1 class="cover-title"><span>${esc(m.title)}</span></h1>
      ${m.cover && m.cover.tagline ? `<p class="cover-tag">${esc(m.cover.tagline)}</p>` : ''}
      <div class="cover-bottom"><div class="booklet">INSTRUCTION BOOKLET<small>${esc(m.model || '')}</small></div>${seal(92)}</div>`,
@@ -357,6 +359,22 @@ function fit(el) {
 // ───────────────────────── reader ─────────────────────────
 const state = { m: null, idx: 0, busy: false, spread: true };
 const book = $('#book');
+
+// Handle cover-art fallback without building JavaScript from JSON strings.
+// Capture on the document so shelf covers (outside #book) are covered too.
+document.addEventListener(
+  'error',
+  (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const fallback = img.dataset.fallback;
+    if (!fallback || img.dataset.fallbackApplied) return;
+    img.dataset.fallbackApplied = '1';
+    img.src = fallback;
+    if (img.dataset.fallbackClass) img.classList.add(img.dataset.fallbackClass);
+  },
+  true,
+);
 const stage = $('#stage');
 
 function isSpread() {
@@ -533,6 +551,11 @@ async function showShelf() {
 }
 
 async function showBook(slug, page) {
+  // Only slugs advertised by manuals.json may be fetched.
+  if (!library.some((entry) => entry.slug === slug)) {
+    location.hash = '#/';
+    return;
+  }
   let m;
   try {
     m = await loadManual(slug);
