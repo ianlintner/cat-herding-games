@@ -72,6 +72,7 @@
       "/thumbnails/*",
       "/cabinets/*",
       "/cabinet/*",
+      "/manuals/*",
       "/versions.json",
       "/staticwebapp.config.json",
       "/*.{png,jpg,jpeg,gif,webp,avif,svg,ico,woff,woff2,mp3,ogg,wav,mp4,webm,js,css,json}"
