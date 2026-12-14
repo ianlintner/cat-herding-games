@@ -1,0 +1,505 @@
+{
+  "slug": "8bitspace",
+  "title": "8bitspace",
+  "subtitle": "Instruction Booklet",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-8S-USA",
+  "players": "1 Player",
+  "genre": "Space Roguelike RPG",
+  "theme": {
+    "primary": "#1d4fa8",
+    "secondary": "#d8282f",
+    "accent": "#ffd23f",
+    "paper": "#fbf4e2"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "Chart the Rim. Crack the Vaults. Burn the Dreadnought."
+  },
+  "roguelike": true,
+  "pages": [
+    {
+      "title": "Getting Started",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "The 8BITSPACE title screen. Choose Continue, New Run, or enter a 4-digit Seed.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Welcome to the Outer Rim, merc! On boot, press **A** or **Start** on the title menu:"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Continue** — Resume your battery-backed run (dimmed if no save exists).",
+            "**New Run** — Generate a fresh galaxy. If a save exists, press **A** twice to confirm **Erase save?**.",
+            "**Seed** — Dial any 4-hex-digit **Run Seed** (`0x0001`–`0xFFFF`) with the D-pad to share or replay a galaxy."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Signal Log",
+          "text": "Leave the title screen idle for 20 seconds to view the Signal Log attract transmission."
+        }
+      ]
+    },
+    {
+      "title": "Story",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "pilot_portrait",
+          "float": "right",
+          "caption": "Vega and Quartermaster Oya at the Station Ops Board."
+        },
+        {
+          "kind": "p",
+          "text": "**The Outer Rim went dark sixty cycles ago.** Only drifting vaults, gutted derelicts, and pirate skiffs remain along the dead shipping lanes."
+        },
+        {
+          "kind": "p",
+          "text": "You are **Vega**, a freelance bounty hunter operating out of the last functioning orbital station. Quartermaster Oya's long-range sensors just picked up a capital-class signature far to the southeast."
+        },
+        {
+          "kind": "p",
+          "text": "Salvage credits from the station vault, upgrade your ship and sidearm, raid deep-space wrecks, and hunt down the **Drednot**—it's a one-way fight."
+        }
+      ]
+    },
+    {
+      "title": "Controls",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "controller",
+          "buttons": {
+            "dpad": "Move Vega / Fly ship / Navigate menus (Arrow keys)",
+            "a": "Talk, interact, confirm, advance dialog (X key)",
+            "b": "Cancel, go back, close menus (Z key)",
+            "start": "Open 5-tab Status & Inventory menu (Enter)",
+            "select": "Sector Map in space / Minimap in dungeons (Shift)"
+          },
+          "note": "Keyboard defaults shown in parentheses for the web emulator."
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Tip on Dialogs",
+          "text": "Press **A** to advance Ops Comms transmissions when the downward triangle appears in the lower-right corner."
+        }
+      ]
+    },
+    {
+      "title": "The Station",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/station.png",
+          "caption": "Your home station (Sector 0) with Ops Comms briefing you on controls.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Every run begins aboard the orbital station. Explore the deck and press **A** when facing a fixture or officer:"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Med Bay** — **PATCH UP** restores full **HP** and **AP** for **15 CR** (and saves your game).",
+            "**Supply Depot** — Buy and sell gear, ammo, and field kits.",
+            "**Quartermaster Oya** — Checks the Ops Board and reminds you of the southeast capital signature.",
+            "**Vault Hatch** — Upper-left bay entrance to a 3-floor **Vault** dungeon.",
+            "**Airlock** — Launch into **Deep Space**."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Overworld",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/space.png",
+          "caption": "Flying through Deep Space past a station dock and a habitable green planet.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Once through the airlock, you pilot your starfighter across **63 space sectors** (`0` to `62`) in an 8x8 grid."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Random Encounters** — Hostile raiders ambush you as you cruise between sectors.",
+            "**Planets** — Fly into a green world to touch down on the surface for salvage.",
+            "**Dungeon Portals** — Enter **Derelict**, **Mines**, or **Ruins** sites floating in space.",
+            "**Station Dock** — Return to Sector 0 to dock, heal, and resupply."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "How Sectors Connect",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/sector_map.png",
+          "caption": "Press SELECT in space to open the fog-of-war Sector Map.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Space sectors connect edge-to-edge on an 8x8 chart (63 active sectors; the bottom-right corner cell is void). Press **Select** anytime in space to read your chart:"
+        },
+        {
+          "kind": "table",
+          "head": ["Glyph", "Meaning", "Notes"],
+          "rows": [
+            ["X", "Here", "Your current sector"],
+            ["O / .", "Seen / Near", "Visited sectors and adjacent neighbors"],
+            ["D / P", "Dock / Gate", "Station dock and themed dungeon portals"],
+            ["!", "Deep Signal", "Sector 62 (6, 7): the Drednot beacon"]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Planetary Surfaces",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/overworld.png",
+          "caption": "Landing on a planet surface. Watch for hostile fauna near the LZ!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Touch a planet in space to land on foot. Your surface scan orders are simple: **clear the LZ, crack the supply cache, and return to your ship.**"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Supply Cache** — Press **A** on the crate to salvage **20–35 CR** plus a 50% chance at a field item (**MEDKIT**, **STIMPACK**, **NANO REP**, or **EMP GRN**).",
+            "**Takeoff Pad** — Walk back onto your ship pad to launch into orbit."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ship Combat",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/ship_combat.png",
+          "caption": "Ship-to-ship combat against a Corsair. Ammo and EN appear on your HUD.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Battles are turn-based against packs of **1–3** identical vessels. Faster ships act first with a pre-emptive strike."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**SHOOT** — Fires cannons using Ship **MIGHT** (+1 AP regen).",
+            "**MISSILE** — Spends 1 **MISSILES** ammo for **1.5x** Ship **AIM** damage.",
+            "**SHIELD / EVADE** — Defensive stance (+2 total AP on SHIELD).",
+            "**SKILL / ITEM / RUN** — Activate ship skills, use **NANO REP**, or flee."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dungeons",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/dungeon.png",
+          "caption": "Vault B1: procedurally generated rooms with hazards, caches, and stairs.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Every dungeon—**Vault**, **Derelict**, **Mines**, or **Ruins**—generates **3 floors** (`B1`–`B3`) from your run seed. Press **Select** to check the floor minimap."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Branch Caches** — Side rooms hold chests with **20–65 CR** (scales by depth) and a 50% item drop.",
+            "**Guardians** — Defeat the **Warmech** on B1/B2 or the floor-3 **Boss** to unlock the stairs.",
+            "**Retreat Pad** — Stand on the entry pad and press **A** twice to abort the run and keep all earned XP and loot."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Character Combat",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/char_combat.png",
+          "caption": "Vega faces a trio of Reavers. Use Left/Right to target A, B, or C.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "On foot, Vega fights packs of **1–3** enemies. Damage is `ATK - DEF/2` with ±7 variance and a ~6% **Critical Hit** (+50% damage)."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**MELEE** — Strike with **MIGHT** (+1 AP).",
+            "**SHOOT** — Fire your sidearm using **AIM** (+1 AP).",
+            "**BLOCK** — Brace for impact and gain **+2 AP** total.",
+            "**SKILL / ITEM / RUN** — Use merc skills, consumables, or flee (pack size lowers flee odds)."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Supply Depot & Gear",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/shop.png",
+          "caption": "The Supply Depot compares equipment bonuses before you spend credits.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Use **Left/Right** to switch between **BUY**, **SELL** (50% value), and **EXIT**. Both Vega and your ship hold **6 inventory slots** (stacks up to 9)."
+        },
+        {
+          "kind": "table",
+          "head": ["Item", "Track / Effect", "Cost"],
+          "rows": [
+            ["MEDKIT / NANO REP", "Heal 20 HP (Merc / Ship)", "10 CR"],
+            ["STIMPACK", "Restore 5 AP (Both)", "8 CR"],
+            ["EMP GRN", "12 combat dmg (Merc)", "15 CR"],
+            ["MISSILES", "Ship missile ammo (per unit)", "2 CR"],
+            ["PLASMA R / CBT SUIT", "+3 AIM / +3 ARMOR (Merc)", "40 / 35 CR"],
+            ["TECH MOD", "+2 TECH (Merc)", "30 CR"]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Status, Skills & Your Ship",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/pause.png",
+          "caption": "Press Start for the 5-tab menu: STATUS, EQUIP, ITEMS, SKILLS, and SHIP.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Vega and your ship each track five stats: **MIGHT** (attack), **AIM** (ranged/missiles), **TECH** (max AP & heal bonus), **ARMOR** (defense & max HP/Hull), and **REFLEX** (speed & flee)."
+        },
+        {
+          "kind": "table",
+          "head": ["Track", "Skills (Unlock Lv / AP)", "Ship Gear"],
+          "rows": [
+            ["Merc", "MEDKIT (L1/3), PWRSTRIK (L2/4), FOCUS (L4/3)", "—"],
+            ["Ship", "REPAIR (L1/3), BARRAGE (L2/5), OVRCHARG (L4/4)", "HULL PLT (+3 ARM, 40 CR)"],
+            ["Ship", "—", "BOOST EN (+2 REF, 35 CR)"]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Enemies & Bosses (1/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Dungeon Hostiles & Floor Bosses"
+        },
+        {
+          "kind": "p",
+          "text": "Deeper floors (`B1` → `B3`) pull from tougher enemy tiers. Mid-floor exit rooms are guarded by a **WARMECH** (26 HP), and floor 3 holds the site boss:"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "RAT-BOT & SECDRON",
+              "text": "Tier 0 scouts (6–7 HP). Fast, fragile, and often drop NANO REP."
+            },
+            {
+              "name": "REAVER & RAIDER",
+              "text": "Tier 1 bruisers (14–16 HP) patrolling early vault corridors."
+            },
+            {
+              "name": "BIOHORR & PHANTOM",
+              "text": "Tier 3 hazards (20–24 HP) lurking in deep ruins and derelicts."
+            },
+            {
+              "name": "WRECKER (48 HP)",
+              "text": "Derelict & Mines boss. Guaranteed CBT SUIT drop on defeat."
+            },
+            {
+              "name": "WARDEN (60 HP)",
+              "text": "Vault & Ruins boss. Guaranteed PLASMA R drop on defeat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Enemies & Bosses (2/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Void Raiders & The Dreadnought"
+        },
+        {
+          "kind": "img",
+          "src": "img/medbay.png",
+          "caption": "Patch up at the Med Bay (15 CR) before challenging Sector 62!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "SKIFF & WSPDRN",
+              "text": "Fast Outer-Rim interceptors (9–10 HP, SPD 6) near the station."
+            },
+            {
+              "name": "CORSAIR & MARAUDR",
+              "text": "Heavy pirate raiders (24–28 HP) prowling mid and far sectors."
+            },
+            {
+              "name": "FRIGATE (50 HP)",
+              "text": "Armored warship. Guaranteed BOOST EN drop (100%)."
+            },
+            {
+              "name": "DREDNOT (64 HP)",
+              "text": "Final boss at Sector 62 (!). Destroy it to win the run!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Death & Battery Save",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/gameover.png",
+          "caption": "Game Over: your last battery save keeps your credits, level, and gear.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "8BITSPACE uses battery-backed SRAM (`SaveData v4`) to auto-save after every **battle victory**, **shop or Med Bay visit**, **cache crack**, and **station dock**."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "What Happens When You Fall",
+          "text": "If Vega's **HP** or your ship's **HULL** hits `0`, your current dungeon and step progress are lost—but all **credits, gear, level, and XP** from your last save survive! Press **Start** to reload."
+        }
+      ]
+    },
+    {
+      "title": "Bounty Hunter's Tips",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "bounty_camp",
+          "float": "right",
+          "caption": "Patch your armor, count your missiles, and know when to retreat."
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "**Farm the Station Vault First** — Clear B1 caches and retreat via the entry pad (press **A** twice) to bank safe early credits.",
+            "**Guard for AP** — **BLOCK** and **SHIELD** grant **+2 AP** total, letting you chain **PWRSTRIK** or **BARRAGE** (2x damage).",
+            "**Focus Up** — **FOCUS** and **OVRCHARG** boost your next attack by **+50%**.",
+            "**Pack Missiles** — At **2 CR** each, a 9-pack of **MISSILES** melts the **DREDNOT** fast."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Credits (v0.9)"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Design, Code & Art:** Ian Lintner & Claude (Anthropic)",
+            "**Music & Sound:** Original score made with FamiStudio",
+            "**Engine:** Built on `nes-starter-kit` (MIT) by igwgames",
+            "© 2026 8bitspace team"
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "90-Day Outer-Rim Limited Warranty",
+          "text": "Lintner Lab Games warrants this cartridge against cosmic radiation, rogue Warmechs, and void-weevil infestation for 90 cycles. Warranty void if flown directly into the Drednot without missiles."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "Vega, a rugged space bounty hunter in green combat armor and a gray helmet with a glowing red visor, standing on an orbital station catwalk beside his angular white-and-gray starfighter, holding a plasma rifle; a dusty Firefly-western Outer Rim nebula and a ringed orange planet glow behind him.",
+      "aspect": "portrait"
+    },
+    {
+      "id": "pilot_portrait",
+      "subject": "Close-up of Vega in his gray helmet with red visor and green flight suit leaning on the Supply Depot counter while Quartermaster Oya points at a glowing sector manifest showing a red capital-ship blip.",
+      "aspect": "square"
+    },
+    {
+      "id": "ship_dogfight",
+      "subject": "Vega's compact white-and-gray starfighter banking through twinkling deep space, firing twin laser bolts and a smoking missile at a red-and-purple Corsair pirate raider.",
+      "aspect": "landscape"
+    },
+    {
+      "id": "vault_breach",
+      "subject": "Vega taking cover behind a striped blue-and-gray metal bulkhead inside a derelict space vault as three bulky orange-and-brown Reaver robots stomp down the teal corridor.",
+      "aspect": "square"
+    },
+    {
+      "id": "dreadnought",
+      "subject": "The colossal dark-steel Drednot warship looming in deep space beside a pulsing red-and-gold warning beacon, dwarfed by Vega's tiny white starfighter banking in for an attack run.",
+      "aspect": "landscape"
+    },
+    {
+      "id": "bounty_camp",
+      "subject": "Vega resting in the station Med Bay with a steaming mug, patching his green armor beside a crate of Medkits and a tiny harmless Rat-Bot perched on a toolbox.",
+      "aspect": "square"
+    }
+  ]
+}

@@ -1,0 +1,417 @@
+{
+  "slug": "guild-and-greed",
+  "title": "Guild & Greed",
+  "subtitle": "Instruction Booklet",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-GG-USA",
+  "players": "1 Player",
+  "genre": "Deckbuilder",
+  "theme": {
+    "primary": "#b8251e",
+    "secondary": "#1d4fa8",
+    "accent": "#e1c018",
+    "paper": "#fbf4e2"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "Push your luck, manage the greed, and assemble four Legends before Day 20!"
+  },
+  "roguelike": false,
+  "pages": [
+    {
+      "title": "Getting Started",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Welcome, Guildmaster! **Guild & Greed** is a push-your-luck deckbuilder for your 8-bit console. Over **20 Days**, you will lead daily expeditions into the dungeon, recruit specialists, expand your camp, and try to assemble **4 Legendary Heroes** in a single safe expedition."
+        },
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "Title Showcase: all 12 adventurer types and the sleeping Dragon.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Starting Your Run",
+          "text": "On the Title Showcase, browse the 12-unit roster with the D-Pad or press SELECT to preview the Dragon's poses. Press START when ready to begin Day 1!"
+        }
+      ]
+    },
+    {
+      "title": "Story",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "guild_hall_scene",
+          "caption": "Business is booming at the Guild Hall—if your recruits don't wake the beast.",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "Deep beneath the Guild Hall lies a forgotten vault guarded by the **Wandering Dragon**. Squires and Peddlers are eager to explore it for **Fame**, while greedy Treasure Hunters can't resist stuffing their pockets with **Gold**."
+        },
+        {
+          "kind": "p",
+          "text": "A little Gold helps you expand your camp, but too much glint wakes the Dragon! With only **20 Days** before the Guild Charter expires, you must balance ambition and restraint to earn enough Fame to hire **4 Legendary Heroes**—and bring them all home safely together."
+        }
+      ]
+    },
+    {
+      "title": "Controls",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "controller",
+          "buttons": {
+            "dpad": "Move cursor / select party slot or shop item",
+            "a": "Draw adventurer / use selected ability / confirm",
+            "b": "Retreat & cash out / refuse Peek / cancel ability",
+            "start": "Begin game / advance to next day in Guild Hall",
+            "select": "Cycle Dragon pose on Title Showcase"
+          },
+          "note": "Use D-Pad on the Dungeon Gate to highlight any adventurer with a glowing pip, then press A to trigger their once-per-day ability."
+        },
+        {
+          "kind": "table",
+          "head": ["Screen", "A Button", "B Button", "START"],
+          "rows": [
+            ["Title Showcase", "-", "-", "Begin Day 1"],
+            ["Dungeon Gate", "Draw / Use Ability", "Retreat & Cash Out", "-"],
+            ["Scout Peek", "Admit to Party", "Refuse (Discard)", "-"],
+            ["Dragon Bust", "Bench Chosen Unit", "-", "-"],
+            ["Guild Hall", "Buy / Confirm", "-", "Start Next Day"]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A Day at the Guild",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Every run lasts up to **20 Days**. Each day follows the same crisp loop from the Dungeon Gate to the Guild Hall:"
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "**Morning Shuffle:** Your entire Guild Roster (minus any adventurer resting from yesterday's bust) is shuffled into today's draw pile.",
+            "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or trigger a ready ability.",
+            "**Cash Out or Bust:** Press **B** to Retreat safely and bank your Fame & Gold—or bust if effective **Hoard reaches 6**!",
+            "**Guild Hall:** Spend banked Fame on new recruits or Legendary Heroes, spend Gold on **+1 Slot** camp upgrades, then press **START** for the next day."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Auto Cash-Out",
+          "text": "If you fill every open camp slot or draw the last card in your pile without busting, your party automatically retreats and banks all rewards!"
+        }
+      ]
+    },
+    {
+      "title": "Expeditions",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "At the start of an expedition, your party stands empty at the Dungeon Gate. Pressing **A** calls the next adventurer from your shuffled pile, who marches from the left archway into the next open slot."
+        },
+        {
+          "kind": "img",
+          "src": "img/expedition.png",
+          "caption": "Day 1 Expedition: two adventurers stamped in, Hoard at 3/6.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Your starting Guild Roster holds **10 cards**: 4 Squires, 2 Peddlers, and 4 Treasure Hunters. You begin with **5 party slots**, shown as SLOTS:00/05 in the top HUD. Whenever you feel the Dragon stirring, press **B** to **Retreat** and lock in your gains!"
+        }
+      ]
+    },
+    {
+      "title": "Fame, Gold & the Hoard",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Every adventurer in the dungeon contributes to your live HUD totals. **Fame** buys new recruits and Legendary Heroes; **Gold** expands your Camp Capacity."
+        },
+        {
+          "kind": "table",
+          "head": ["Stat", "What It Does", "On Safe Retreat", "On Dragon Bust"],
+          "rows": [
+            ["Fame", "Recruit currency", "Added to Bank", "Lost (0 banked)"],
+            ["Gold", "Camp slot upgrades", "Added to Bank", "Lost (0 banked)"],
+            ["Hoard", "Effective Dragon Greed", "Cleared for tomorrow", "Busts at 6+"]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Watch Your Bard Upkeep!",
+          "text": "Bards cost **-1 Gold** per day (which also lowers Hoard by 1). If your expedition's total Gold is negative at cash-out, you lose **5 Fame** per unpaid Gold!"
+        }
+      ]
+    },
+    {
+      "title": "The Wandering Dragon",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "**Effective Hoard** equals total Gold in the room minus any **-1 Hoard** passives (Quartermasters and Paladins), floored at 0. At **Hoard 5**, the Dragon wakes with [ALERT!] and glowing eyes!"
+        },
+        {
+          "kind": "img",
+          "src": "img/dragon_warn.png",
+          "caption": "Hoard 5/6: the Dragon's eyes glow [ALERT!]—one more Gold will bust!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "img",
+          "src": "img/dragon_bust.png",
+          "caption": "Dragon Bust! 0 Fame, 0 Gold, and you must pick one adventurer to rest tomorrow.",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Meet the Adventurers (1/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Squire (2 Fame)",
+              "text": "+1 Fame, 0 Gold. Reliable starter (4 in starting deck, up to 4 more in shop)."
+            },
+            {
+              "name": "Peddler (3 Fame)",
+              "text": "0 Fame, +1 Gold. Modest coin earner (2 in starting deck, up to 4 more in shop)."
+            },
+            {
+              "name": "Treasure Hunter (Starter)",
+              "text": "+2 Fame, +2 Gold. Greedy! High early Fame, fast Hoard spike. Starter-only (4 copies)."
+            },
+            {
+              "name": "Scout (4 Fame)",
+              "text": "+1 Fame, 0 Gold. Ability: Peek—preview the next draw and Admit or Refuse it."
+            },
+            {
+              "name": "Captain (5 Fame)",
+              "text": "0 Fame, 0 Gold. Ability: Recall—send any party member (even self) home."
+            },
+            {
+              "name": "Quartermaster (5 Fame)",
+              "text": "+1 Fame, 0 Gold. Passive: -1 Hoard, calming the Dragon's greed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Meet the Adventurers (2/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Bard (6 Fame)",
+              "text": "+2 Fame, -1 Gold upkeep. Lowers Hoard by 1, but unpaid Gold costs 5 Fame each."
+            },
+            {
+              "name": "Herald (7 Fame)",
+              "text": "0 Fame, 0 Gold. Ability: Summon—pick any remaining unit from your draw pile."
+            },
+            {
+              "name": "Hornblower (6 Fame)",
+              "text": "+1 Fame, +1 Gold. Ability: Regroup—return the room to the pile and reshuffle."
+            },
+            {
+              "name": "Merchant Prince (8 Fame)",
+              "text": "0 Fame, +3 Gold. Massive Gold engine for camp upgrades—watch the Hoard!"
+            },
+            {
+              "name": "Paladin (30 Fame)",
+              "text": "+2 Fame, 0 Gold. Legendary Hero! Passive: -1 Hoard. No purchase limit."
+            },
+            {
+              "name": "Dragonbane (22 Fame)",
+              "text": "+1 Fame, +2 Gold. Legendary Hero! Cheaper to hire, but adds +2 Gold greed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Adventurer Abilities",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Specialists with active abilities display a glowing **pip** above their slot. Move the bracket with the **D-Pad** and press **A** to activate. Each card's ability is **once per expedition** (even after Regroup)."
+        },
+        {
+          "kind": "img",
+          "src": "img/peek.png",
+          "caption": "Scout's Peek reveals the next card: press A to Admit or B to Refuse.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            "**Peek (Scout):** Reveal the top card of the pile. Press **A** to admit or **B** to turn them away for the day.",
+            "**Recall (Captain):** Pick any unit in the room to send home, removing their Fame, Gold, and Hoard.",
+            "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot.",
+            "**Regroup (Hornblower):** Shuffle all current room units back into the draw pile to reset Hoard."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Recruiting & Camp",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to browse all 13 items, **A** to buy or confirm, and **START** to launch the next day."
+        },
+        {
+          "kind": "img",
+          "src": "img/guild_hall.png",
+          "caption": "The Guild Hall shop: check Fame cost (F:), Gold cost (G:), and remaining STOCK.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "table",
+          "head": ["Camp Upgrade", "Cost (Gold)", "Camp Upgrade", "Cost (Gold)"],
+          "rows": [
+            ["5 -> 6 Slots", "2 Gold", "9 -> 10 Slots", "6 Gold"],
+            ["6 -> 7 Slots", "3 Gold", "10 -> 11 Slots", "7 Gold"],
+            ["7 -> 8 Slots", "4 Gold", "11 -> 12 Slots", "8 Gold"],
+            ["8 -> 9 Slots", "5 Gold", "Max Capacity", "12 Slots"]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "Standard Guild Hall recruits have a **4-copy purchase limit** (STOCK 4 down to 0). **Legendary Heroes** have **no purchase limit**!"
+        }
+      ]
+    },
+    {
+      "title": "Legendary Heroes & Victory",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "legendary_heroes",
+          "caption": "A Paladin and Dragonbane stand ready to claim the vault.",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "To win **Guild & Greed**, you must hire **Legendary Heroes** (**Paladin** at 30 Fame or **Dragonbane** at 22 Fame) and finish a **single non-busted expedition** with **4 or more Legendary Heroes** in the room together before Day 20 ends!"
+        },
+        {
+          "kind": "img",
+          "src": "img/victory.png",
+          "caption": "Assembling 4 Legendary Heroes and cashing out triggers Boss Victory!",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Day 20 Deadline",
+          "text": "If you finish Day 20 and advance from the Guild Hall without achieving Victory, the Guild Charter expires and it is **GAME OVER**."
+        }
+      ]
+    },
+    {
+      "title": "Guildmaster's Tips",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "greedy_party",
+          "caption": "Too many Treasure Hunters in one room is a recipe for a Dragon Swoop!",
+          "float": "left"
+        },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            "**Upgrade Camp Early:** Spend early Gold on 6-8 party slots so you have room to draw into your Heroes later.",
+            "**Tame the Hoard:** Pair **Quartermasters** and **Paladins** (-1 Hoard) or **Bards** (-1 Gold) with greedy **Dragonbanes** (+2 Gold).",
+            "**Use Bench Strategically:** If you bust, bench a Treasure Hunter so they sit out tomorrow's draw pile!",
+            "**Herald + Summon:** A Herald can pull a missing Legendary Hero straight from the pile to clinch Victory."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Guild & Greed Production Credits"
+        },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            "**Design, Code & Pixel Art:** Ian Lintner (Lintner Lab Games)",
+            "**Music & SFX Engine:** FamiStudio 4.5.3 (ca65 driver)",
+            "**Toolchain & QA:** cc65, neskit, Mesen 2.2.1, retro-game-qa"
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Guild Warranty"
+        },
+        {
+          "kind": "p",
+          "text": "Lintner Lab Games warrants to the original Guildmaster that this MMC3 cartridge shall be free from defects in Dragon-proofing for 90 days from purchase. This warranty does not cover Fame lost to unpaid Bard upkeep, benched Treasure Hunters, or pushing your luck at Hoard 5/6."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "A charismatic Guildmaster in a crimson cloak holding a ledger and lantern at a stone dungeon archway, flanked by a green-hooded Scout with a bow and a bandana-wearing Treasure Hunter clutching a pickaxe and overflowing coinbag; high in the dark stone vault behind them, a crimson-and-amber horned Dragon opens one glowing yellow eye.",
+      "aspect": "portrait"
+    },
+    {
+      "id": "guild_hall_scene",
+      "subject": "A bustling cartoon fantasy Guild Hall tavern counter where a blue-hooded Quartermaster unrolls a scroll and a crowned Merchant Prince jingles a heavy coinbag while adventurers line up for contracts.",
+      "aspect": "landscape"
+    },
+    {
+      "id": "greedy_party",
+      "subject": "Comical cartoon of four bandana-wearing Treasure Hunters in crimson tunics trying to tiptoe past a sleeping red Dragon while their pickaxes and gold coins clatter loudly.",
+      "aspect": "square"
+    },
+    {
+      "id": "wandering_dragon",
+      "subject": "A fierce yet goofy cartoon crimson-and-amber Wandering Dragon with curved yellow horns and spread wings swooping down from a stone archway as tiny adventurers scramble for the door.",
+      "aspect": "square"
+    },
+    {
+      "id": "legendary_heroes",
+      "subject": "Heroic cartoon duo: a haloed Paladin in blue robes raising a golden mace beside a fierce Dragonbane in a horned dragonhelm wielding a long spear.",
+      "aspect": "portrait"
+    }
+  ]
+}

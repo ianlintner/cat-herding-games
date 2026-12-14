@@ -1,0 +1,417 @@
+{
+  "slug": "colins-quest",
+  "title": "COLIN'S QUEST",
+  "subtitle": "Instruction Booklet",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-CQ-USA",
+  "players": "1 Player",
+  "genre": "Action",
+  "theme": {
+    "primary": "#8b2635",
+    "secondary": "#4f4638",
+    "accent": "#d8b467",
+    "paper": "#fbf4e2"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "A mandatory 1980s Staten Island briefing on beige knitwear, zoning codes, and extraterrestrial pests."
+  },
+  "roguelike": false,
+  "pages": [
+    {
+      "title": "Getting Started",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Hello. I'm **Colin Robinson**, and before you press **START**, I want to walk you through a few brief compliance items regarding your NES Control Deck."
+        },
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "The COLIN'S QUEST Title Screen, featuring my likeness and crisp crimson drop-shadows.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "Insert the patched Game Pak into your NES Control Deck and connect a controller to **Port 1**.",
+            "At the **COLIN'S QUEST** title screen, press **START** to acknowledge the briefing and begin.",
+            "Your **4-bar HEALTH** meter appears in the upper-left corner once you step onto the street."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Story",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "story_ufo",
+          "caption": "An unpermitted UFO incursion is bad for property values and worse for my afternoon feedings.",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "Normally, a quiet Tuesday in **1980s Staten Island** offers plenty of opportunities to bore the local zoning board or explain the history of municipal water meters."
+        },
+        {
+          "kind": "p",
+          "text": "Unfortunately, an **extraterrestrial invasion** has descended on the neighborhood. Aliens are abducting residents, jamming the crosswalks, and—worst of all—leaving nobody coherent enough to listen to my **45-minute slide deck on drywall anchors**."
+        },
+        {
+          "kind": "p",
+          "text": "Armed with a beige suit, crimson tie, and reluctant assistance from my vampire roommates, it falls to me to clear the streets."
+        }
+      ]
+    },
+    {
+      "title": "Controls",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "controller",
+          "buttons": {
+            "dpad": "Walk in 4 directions on the street/sewers; turn and step through 3D building hallways.",
+            "a": "Use your currently selected special item (TNT, Vice Grips, Potions, Missiles, or Keys).",
+            "b": "Fire your primary Gun or swing the Whip when equipped.",
+            "start": "Begin game on Title Screen; open the inventory & status sub-screen during play.",
+            "select": "Swap between your Gun and Whip (or confirm selections in menus)."
+          },
+          "note": "Standard NES Controller in Port 1. Keep your thumbs relaxed to avoid repetitive strain."
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Sub-Screen Etiquette",
+          "text": "Press **START** anytime to pause the action, review your collected supplies, and select which special item **A** will deploy."
+        }
+      ]
+    },
+    {
+      "title": "The Staten Island HUD",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Unlike certain reckless bald individuals from other franchises who start with a measly **two** life bars, I believe in proper workplace insurance."
+        },
+        {
+          "kind": "img",
+          "src": "img/overworld.png",
+          "caption": "Four full HEALTH segments in the top-left corner—twice the baseline coverage.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**4 Starting Life Bars:** You begin every run with **4 full HEALTH blocks** instead of brutal 2-hit resets.",
+            "**Clean Sightlines:** The street view keeps the playfield uncluttered so you can spot incoming pests early."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Weapons & Vampire Perks",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "As an **Energy Vampire**, my own vitality cannot be casually drained by alien pranksters—and my bullets don't respect suburban curbs."
+        },
+        {
+          "kind": "img",
+          "src": "img/bullet_wall.png",
+          "caption": "Bullet Wall-Pass in action: shots travel cleanly over curbs, hedges, and masonry walls.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Bullet Wall-Pass:** Player gun shots pass right over curbs, walls, and hedges while keeping normal range and enemy hit detection.",
+            "**Weapon Immunity:** Blue **GUN** and **WHIP** curse orbs despawn harmlessly on contact—your weapon upgrades can never be downgraded."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Roommate Aid (1/2)",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Several neighborhood doors are locked. Bring a **Key** and step inside to receive begrudging supplies from my Staten Island housemates."
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Nadja",
+              "img": "img/house_nadja.png",
+              "text": "**\"NADJA GIVES YOU A WHIP.\"** She insists it is for slaying beasts, though I mainly use it for close-range pest control."
+            },
+            {
+              "name": "Guillermo",
+              "img": "img/house_guillermo.png",
+              "text": "**\"GUILLERMO GIVES VICE GRIPS.\"** Handed over with the weary professionalism of a familiar who has seen too much."
+            },
+            {
+              "name": "Laszlo",
+              "img": "img/house_laszlo.png",
+              "text": "**\"LASZLO GIVES YOU TNT.\"** Do not ask how he acquired high explosives in a residential zone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Roommate Aid (2/2)",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Continue knocking on doors down the block to collect the rest of the household inventory."
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Nandor",
+              "img": "img/house_nandor.png",
+              "text": "**\"NANDOR GIVES YOU NOOSES.\"** A classic Al Quolanidar field accessory, apparently."
+            },
+            {
+              "name": "Nadja Doll",
+              "img": "img/house_doll.png",
+              "text": "Appears in three separate houses to hand out **Potions**, **Invisible Potions**, and **Missiles**."
+            }
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "text": "If a door won't open, check your sub-screen to make sure you have a **Key** ready."
+        }
+      ]
+    },
+    {
+      "title": "Special Items & Supplies",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "items_desk",
+          "caption": "Every item is catalogued in triplicate before field deployment.",
+          "float": "right"
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Whip",
+              "text": "Close-quarters melee alternative to your Gun, gifted by Nadja."
+            },
+            {
+              "name": "Vice Grips",
+              "text": "Heavy utility tool from Guillermo; clears nasty status hindrances."
+            },
+            {
+              "name": "TNT & Missiles",
+              "text": "High-impact ordinance from Laszlo and the Nadja Doll for stubborn targets."
+            },
+            {
+              "name": "Nooses",
+              "text": "Tactical snare item from Nandor for controlling crowded streets."
+            },
+            {
+              "name": "Potions",
+              "text": "Restores lost **HEALTH** bars when alien encounters get draining."
+            },
+            {
+              "name": "Invisible Potions",
+              "text": "Grants temporary stealth so you can slip past swarms unnoticed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Suburban Pests & Aliens",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "aliens_suburb",
+          "caption": "None of these organisms filed a proper parade permit.",
+          "float": "left"
+        },
+        {
+          "kind": "p",
+          "text": "The streets, parks, and storm drains are swarming with extraterrestrial squatters. Defeating them drops useful pickups—and remember, **blue weapon-downgrade orbs cannot harm your upgrades**."
+        },
+        {
+          "kind": "grid",
+          "cols": 2,
+          "items": [
+            {
+              "name": "Street Slimes",
+              "text": "Bouncing blobs that clog sidewalks and test your lateral spacing."
+            },
+            {
+              "name": "Alien Scouts",
+              "text": "Patrolling invaders that fire back along straight street lanes."
+            },
+            {
+              "name": "Sewer Crawlers",
+              "text": "Subterranean pests lurking in narrow underground passages."
+            },
+            {
+              "name": "Saucer Drones",
+              "text": "Swift airborne units that swoop across open intersections."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3D Buildings & Bosses",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "boss_boardroom",
+          "caption": "End-of-hallway performance reviews are strictly mandatory.",
+          "float": "right"
+        },
+        {
+          "kind": "p",
+          "text": "Certain doorways lead into **first-person 3D building mazes** instead of living rooms. Navigate the winding corridors carefully—the acoustics in there sound like a haunted waltz."
+        },
+        {
+          "kind": "p",
+          "text": "At the end of major sectors, massive **alien bosses** await. Keep your distance, watch their firing cadence, and use **TNT** or **Missiles** if your Gun needs backup."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "text": "Boss rooms are cramped. Keep moving laterally and save a **Potion** for emergencies."
+        }
+      ]
+    },
+    {
+      "title": "Soundtrack & Audio",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "All six main gameplay themes feature original **4-channel Sunsoft-engine** arrangements—zero DPCM samples, 100% pure 2A03 pulse, triangle, and noise."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Location",
+            "Track Title"
+          ],
+          "rows": [
+            ["Title & Intro", "You're Dead"],
+            ["Overworld Streets", "Staten Island Nocturne"],
+            ["3D Building Maze", "Hallway of Endless Small Talk"],
+            ["Underground / Sewer", "Sewer Stalker"],
+            ["Boss Battle", "Vampiric Council Showdown"],
+            ["Game Over", "Emotionally Drained"]
+          ]
+        },
+        {
+          "kind": "img",
+          "src": "img/firing.png",
+          "caption": "Colin firing downrange in crisp beige-suit attire.",
+          "frame": "screenshot"
+        }
+      ]
+    },
+    {
+      "title": "Energy Vampire Tips",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "art",
+          "id": "tips_colin",
+          "caption": "A well-organized spreadsheet is half the battle.",
+          "float": "right"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Shoot Through Curbs:** Use **Bullet Wall-Pass** to snipe enemies safely from behind hedges and stone walls.",
+            "**Ignore Blue Curse Orbs:** You have **Weapon Immunity**, so don't panic if a blue GUN or WHIP orb clips you.",
+            "**Visit Every House:** Collect **Keys** and check in with Nadja, Guillermo, Laszlo, Nandor, and the Nadja Doll early.",
+            "**Pace Yourself:** With **4 starting HEALTH bars**, you have breathing room—retreat and farm pickups when low."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Colin's Quest Credits"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**ROM Hack, Sprites, Portraits & Music:** Ian Lintner (MIT License, 2026)",
+            "**Base Engine:** Parody patch for *Fester's Quest (USA)* (Sunsoft sound driver preserved; patch-only distribution)",
+            "**Booklet:** Lintner Lab Games"
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Energy Warranty"
+        },
+        {
+          "kind": "p",
+          "text": "Lintner Lab Games warrants this **COLIN'S QUEST** manual for **90 days** against paper jams and fluorescent-light glare. Warranty is void if you fall asleep during Colin's explanation of municipal tax brackets or attempt to feed on coworkers without HR approval."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "80s NES manual cover illustration: Colin Robinson, a bald middle-aged energy vampire in black square-framed glasses, beige cardigan suit jacket, white shirt, and crimson tie, standing calmly on a 1980s Staten Island suburban sidewalk at dusk holding a retro NES-style blaster in one hand and a beige manila folder in the other, while comical green UFO saucers hover over suburban houses behind him; deadpan unbothered expression, warm crimson and beige palette",
+      "aspect": "portrait"
+    },
+    {
+      "id": "story_ufo",
+      "subject": "Cartoon scene: bald bespectacled man in a beige suit and red tie sitting at a cluttered office desk with a lukewarm coffee mug, looking mildly annoyed out a suburban window as miniature green flying saucers beam up a neighborhood mailbox",
+      "aspect": "square"
+    },
+    {
+      "id": "items_desk",
+      "subject": "Cartoon flat-lay of an energy vampire's field kit on a beige desk: a coiled whip, heavy metal vice grips, a bundle of red TNT sticks with a sticky note, a glowing glass potion bottle, and a brass house key, neatly organized with manila labels",
+      "aspect": "square"
+    },
+    {
+      "id": "aliens_suburb",
+      "subject": "Cartoon scene: goofy 1980s B-movie green slime blobs, bug-eyed alien scouts, and hovering mini-saucers invading a quiet suburban sidewalk with trimmed hedges while a bald man in a beige suit and glasses calmly takes notes on a clipboard",
+      "aspect": "square"
+    },
+    {
+      "id": "boss_boardroom",
+      "subject": "Cartoon scene: a giant bug-eyed alien overlord bursting into the far end of a long dimly lit 1980s office hallway as a calm bald man in a beige suit and crimson tie raises a retro blaster",
+      "aspect": "landscape"
+    },
+    {
+      "id": "tips_colin",
+      "subject": "Cartoon portrait of a bald middle-aged man in a beige cardigan and black square glasses squinting thoughtfully while pointing a ballpoint pen at a dry-erase board covered in boring zoning charts and arrows",
+      "aspect": "square"
+    }
+  ]
+}
