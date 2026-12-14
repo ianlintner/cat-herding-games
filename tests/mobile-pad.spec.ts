@@ -99,7 +99,12 @@ for (const orientation of ['portrait', 'landscape'] as const) {
 test('football cabinet maps the stick to WASD and A/B/C/Start to J/K/L/P', async ({ page }) => {
   await page.goto('/cabinet/?game=monster-league-arcade');
   await expect(page.locator('#pad-buttons [data-code]')).toHaveCount(3);
-  await page.waitForLoadState('load');
+  // The cabinet loads its metadata asynchronously. A listener on the initial
+  // about:blank window disappears when the game document replaces it.
+  await page.waitForFunction(() => {
+    const game = document.querySelector<HTMLIFrameElement>('#game-frame')?.contentDocument;
+    return game?.location.pathname === '/monster-league-arcade/' && game.readyState === 'complete';
+  }, null, { timeout: 30_000 });
   await recordKeys(page);
   const stick = await box(page, '#pad-stick');
   await touch(page, stick.x + stick.width * 0.1, stick.y + stick.height / 2); // left

@@ -159,6 +159,8 @@ for (const game of games.filter((g: { kind?: string }) => g.kind === 'nes-rom'))
 test('8bitspace: MMC3 scanline-IRQ HUD split renders in jsnes', async ({ page }) => {
   const failures = track(page);
   await page.goto('/8bitspace/', { waitUntil: 'load' });
+  // The player ignores Start until the asynchronous ROM fetch and load finish.
+  await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'ready', null, { timeout: 30_000 });
   await page.locator('#start').click();
   await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'running', null, { timeout: 30_000 });
 
