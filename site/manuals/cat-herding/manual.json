@@ -220,7 +220,7 @@
           "items": [
             {
               "name": "Park Rat",
-              "img": "img/park_start.png",
+              "art": "park_rat",
               "text": "Long, low brown rodent with a hunched back and big round ear. Patrols steadily back and forth, turning around at walls and ledges."
             },
             {
