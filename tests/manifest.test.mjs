@@ -114,8 +114,28 @@ test('godot-prebuilt games commit a verified web export and never the private so
       assert.ok(!/street[ -_]?shark/i.test(text), `${name} must not mention the Street Sharks prototype`);
     }
     assert.ok(!/street[ -_]?shark/i.test(JSON.stringify(game)), 'manifest entry must not mention it either');
-    assert.ok(readFileSync(join(ROOT, game.webDir, 'index.pck')).indexOf('street shark') < 0, 'pck has no Street Sharks text');
+    const pck = readFileSync(join(ROOT, game.webDir, 'index.pck')).toString('latin1');
+    assert.ok(!/street[ _\-]?shark/i.test(pck), 'pck has no Street Sharks text');
   }
+});
+
+test('shark-city-showdown runs under a route-scoped CSP without unsafe-eval or unsafe-inline scripts', () => {
+  const config = JSON.parse(readFileSync(join(ROOT, 'staticwebapp.config.json'), 'utf8'));
+  const rule = config.routes.find((r) => r.route === '/shark-city-showdown/*');
+  assert.ok(rule, 'route-scoped headers for the game');
+  const csp = rule.headers['Content-Security-Policy'];
+  const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'));
+  assert.ok(script && !script.includes("'unsafe-eval'") && !script.includes("'unsafe-inline'"), script);
+  assert.ok(script.includes("'wasm-unsafe-eval'"), 'wasm needs wasm-unsafe-eval');
+  assert.ok(csp.includes("frame-ancestors 'self'"), 'cabinet iframe still allowed');
+  // Every inline <script> in the committed export must be allowed by hash, nothing else.
+  const html = readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8');
+  const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+    (m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`,
+  );
+  assert.ok(inline.length > 0);
+  const hashes = script.match(/'sha256-[^']+'/g) ?? [];
+  assert.deepEqual(hashes.sort(), inline.sort(), 'CSP hashes match the export inline scripts');
 });
 
 test('featured game exists in the manifest', () => {

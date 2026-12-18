@@ -23,6 +23,17 @@ if (!slug || !/^[a-z0-9-]+$/.test(slug) || !/^[0-9a-f]{40}$/.test(commit ?? ''))
   console.error('usage: godot-provenance.mjs <slug> --source-commit <40-hex> [--build-date YYYY-MM-DD]');
   process.exit(2);
 }
+// Guard against describing an unrelated export: the manifest `ref` must already
+// name this source commit (update games.json first, then run this script).
+const entry = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8')).games.find((g) => g.slug === slug);
+if (!entry || entry.kind !== 'godot-prebuilt') {
+  console.error(`${slug} is not a godot-prebuilt game in games.json`);
+  process.exit(2);
+}
+if (entry.ref !== commit) {
+  console.error(`games.json ref (${entry.ref}) != --source-commit (${commit}); update games.json first`);
+  process.exit(2);
+}
 const dir = join(ROOT, 'games', slug);
 const web = join(dir, 'web');
 const provPath = join(dir, 'PROVENANCE.json');

@@ -1,7 +1,7 @@
 #!/usr/bin/env npx tsx
 /** Tiny static server for local smoke tests: serves dist/ at a configurable prefix. */
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname, process.argv[2] ?? 'dist');
@@ -27,6 +27,25 @@ const MIME: Record<string, string> = {
   '.pck': 'application/octet-stream',
 };
 
+/**
+ * Mirror SWA per-route headers that scope to a path prefix ("/slug/*"), so smoke
+ * tests run a game under the same Content-Security-Policy production serves.
+ * Extension-filtered and cache-only routes are ignored here.
+ */
+type SwaRoute = { route: string; headers?: Record<string, string> };
+const PREFIX_ROUTES: { prefix: string; headers: Record<string, string> }[] = (() => {
+  const cfg = join(ROOT, 'staticwebapp.config.json');
+  if (!existsSync(cfg)) return [];
+  const routes = (JSON.parse(readFileSync(cfg, 'utf8')).routes ?? []) as SwaRoute[];
+  return routes
+    .filter((r) => r.route.endsWith('/*') && r.headers && r.headers['Content-Security-Policy'])
+    .map((r) => ({ prefix: r.route.slice(0, -1), headers: r.headers as Record<string, string> }));
+})();
+
+function routeHeaders(pathname: string): Record<string, string> {
+  return Object.assign({}, ...PREFIX_ROUTES.filter((r) => pathname.startsWith(r.prefix)).map((r) => r.headers));
+}
+
 createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
   let decoded: string;
@@ -51,7 +70,10 @@ createServer((req, res) => {
       return;
     }
   }
-  res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+  res.writeHead(200, {
+    ...routeHeaders(url.pathname),
+    'content-type': MIME[extname(file)] ?? 'application/octet-stream',
+  });
   createReadStream(file).pipe(res);
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`serving ${ROOT} on http://127.0.0.1:${PORT}`);

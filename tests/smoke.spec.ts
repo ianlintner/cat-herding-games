@@ -165,6 +165,13 @@ test('shark-city-showdown: Godot web export boots and reaches gameplay', async (
   });
   const res = await page.goto('/shark-city-showdown/', { waitUntil: 'load' });
   expect(res?.status()).toBe(200);
+  const csp = res?.headers()['content-security-policy'] ?? '';
+  expect(csp, 'route-scoped CSP is served').toContain("'wasm-unsafe-eval'");
+  expect(csp).not.toContain("'unsafe-eval'");
+  const violations: string[] = [];
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+  });
   await page.waitForFunction(() => (window as any).__godotReady === true, null, { timeout: 150_000 });
   const mode = () => page.evaluate(() => (window as any).__fcb?.mode ?? null);
   await expect.poll(mode, { timeout: 30_000 }).toBe('title');
@@ -182,6 +189,33 @@ test('shark-city-showdown: Godot web export boots and reaches gameplay', async (
   await page.waitForTimeout(1500);
   await page.keyboard.up('d');
   expect((await px()) - before, 'P1 moved right').toBeGreaterThan(10);
+  expect(violations, 'no CSP violations').toEqual([]);
+  expect(failures.map((f) => f.message)).toEqual([]);
+});
+
+test('shark-city-showdown: Cabinet Mode embeds the game and keyboard reaches it through the iframe', async ({ page }) => {
+  test.setTimeout(240_000);
+  const failures = track(page);
+  await page.addInitScript(() => {
+    (window as any).__fcbTelemetry = true; // also applies inside the iframe
+  });
+  const res = await page.goto('/cabinet/?game=shark-city-showdown', { waitUntil: 'load' });
+  expect(res?.status()).toBe(200);
+  await expect(page.locator('#cab-title')).toContainText('Shark City Showdown');
+  await expect(page.locator('#cabinet-img')).toHaveAttribute('src', '/cabinets/shark-city-showdown.webp');
+  await expect(page.locator('#game-frame')).toHaveAttribute('src', '/shark-city-showdown/');
+  const frame = page.frameLocator('#game-frame');
+  await expect(frame.locator('canvas#canvas')).toBeVisible({ timeout: 60_000 });
+  const mode = () =>
+    page.evaluate(
+      () => ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__fcb?.mode ?? null,
+    );
+  await expect.poll(mode, { timeout: 150_000 }).toBe('title');
+  await frame.locator('canvas#canvas').click(); // frame click re-grabs canvas focus
+  await page.keyboard.press('Enter');
+  await expect.poll(mode, { timeout: 20_000 }).toBe('select');
+  await page.keyboard.press('Enter');
+  await expect.poll(mode, { timeout: 20_000 }).toBe('play');
   expect(failures.map((f) => f.message)).toEqual([]);
 });
 
