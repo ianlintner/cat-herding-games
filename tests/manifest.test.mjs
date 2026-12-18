@@ -8,7 +8,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
 const kindOf = (g) => g.kind ?? 'vite';
 
-test('manifest has all eight expected games with unique slugs', () => {
+test('manifest has all nine expected games with unique slugs', () => {
   const slugs = manifest.games.map((g) => g.slug);
   assert.deepEqual(slugs.sort(), [
     '8bitspace',
@@ -17,6 +17,7 @@ test('manifest has all eight expected games with unique slugs', () => {
     'guild-and-greed',
     'monster-league-arcade',
     'nyan-noodle',
+    'pawfall',
     'primordial-swamp',
     'space-tycoon',
   ]);
@@ -52,7 +53,7 @@ test('nes-rom games use the shared player and trustworthy provenance', () => {
     assert.ok(existsSync(join(shared, name)), `shared player is missing ${name}`);
   }
   const nesGames = manifest.games.filter((g) => kindOf(g) === 'nes-rom');
-  assert.deepEqual(nesGames.map((g) => g.slug), ['cat-herding', '8bitspace', 'guild-and-greed']);
+  assert.deepEqual(nesGames.map((g) => g.slug), ['cat-herding', '8bitspace', 'pawfall', 'guild-and-greed']);
 
   for (const game of nesGames) {
     assert.equal(game.private, true, `${game.slug} must stay private`);

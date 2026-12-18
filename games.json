@@ -159,6 +159,28 @@
       ]
     },
     {
+      "slug": "pawfall",
+      "title": "PAWFALL",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "repo": "ianlintner/nes-tetris-spike",
+      "private": true,
+      "ref": "86b80f27501f657b1868a12ffb30997ff79639fe",
+      "workdir": ".",
+      "output": "dist/pawfall",
+      "rom": "games/pawfall/pawfall.nes",
+      "provenance": "games/pawfall/PROVENANCE.json",
+      "playerConfig": "games/pawfall/player.json",
+      "thumbnail": "/thumbnails/pawfall.png",
+      "blurb": "A clean-room falling-block game for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
+      "status": "wip",
+      "tags": [
+        "nes",
+        "falling-blocks",
+        "homebrew"
+      ]
+    },
+    {
       "slug": "guild-and-greed",
       "title": "Guild & Greed",
       "kind": "nes-rom",

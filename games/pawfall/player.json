@@ -1,0 +1,17 @@
+{
+  "slug": "pawfall",
+  "title": "PAWFALL",
+  "label": "NES homebrew (WIP)",
+  "rom": "pawfall.nes",
+  "canvasLabel": "PAWFALL NES game screen",
+  "debugGlobal": "__pawfall",
+  "legend": [
+    ["D-pad", "Arrow keys", "Move / soft drop"],
+    ["A", "X", "B / East face button — rotate"],
+    ["B", "Z", "A / South face button — rotate"],
+    ["Start", "Enter", "Start / pause"],
+    ["Select", "Shift", "Back / Select — sound"]
+  ],
+  "legendNote": "Press Start on the title screen. The battery-backed high score is session-only in the browser: it is kept in memory while this page is open and resets on reload.",
+  "credits": "<strong>PAWFALL</strong> is a clean-room falling-block game for the original NES, written in 6502 assembly. Runs on <a href=\"https://github.com/bfirsh/jsnes\" rel=\"noopener noreferrer\">jsnes</a> (Apache-2.0, see <a href=\"LICENSE-jsnes.txt\">license</a>). ROM provenance: <a href=\"PROVENANCE.json\">PROVENANCE.json</a>."
+}
