@@ -156,6 +156,35 @@ for (const game of games.filter((g: { kind?: string }) => g.kind === 'nes-rom'))
   });
 }
 
+test('shark-city-showdown: Godot web export boots and reaches gameplay', async ({ page }) => {
+  test.setTimeout(240_000);
+  const failures = track(page);
+  // Opt in to the game's {mode, px, py, score} state hook (web builds only).
+  await page.addInitScript(() => {
+    (window as any).__fcbTelemetry = true;
+  });
+  const res = await page.goto('/shark-city-showdown/', { waitUntil: 'load' });
+  expect(res?.status()).toBe(200);
+  await page.waitForFunction(() => (window as any).__godotReady === true, null, { timeout: 150_000 });
+  const mode = () => page.evaluate(() => (window as any).__fcb?.mode ?? null);
+  await expect.poll(mode, { timeout: 30_000 }).toBe('title');
+  await page.mouse.click(640, 360); // focus the canvas and unlock audio
+  await page.keyboard.press('Enter');
+  await expect.poll(mode, { timeout: 20_000 }).toBe('select');
+  await page.keyboard.press('Enter');
+  await expect.poll(mode, { timeout: 20_000 }).toBe('play');
+  await page.waitForTimeout(2000);
+
+  // Gameplay answers input: holding D moves player 1 right.
+  const px = () => page.evaluate(() => (window as any).__fcb.px as number);
+  const before = await px();
+  await page.keyboard.down('d');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('d');
+  expect((await px()) - before, 'P1 moved right').toBeGreaterThan(10);
+  expect(failures.map((f) => f.message)).toEqual([]);
+});
+
 test('8bitspace: MMC3 scanline-IRQ HUD split renders in jsnes', async ({ page }) => {
   const failures = track(page);
   await page.goto('/8bitspace/', { waitUntil: 'load' });

@@ -1,6 +1,6 @@
 # Cat Herding Games
 
-One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus eight games, each under its own subpath:
+One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus nine games, each under its own subpath:
 
 | Path | Game repo |
 |---|---|
@@ -12,6 +12,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/cat-herding/` | NES homebrew (WIP), private repo `ianlintner/cat-herding`; ROM committed here and played with [jsnes](https://github.com/bfirsh/jsnes) |
 | `/8bitspace/` | NES roguelike RPG (WIP), private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
 | `/guild-and-greed/` | NES push-your-luck guild deckbuilder (WIP), private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
+| `/shark-city-showdown/` | Godot beat-'em-up, private repo `ianlintner/fission-city-brawl`; prebuilt web export committed here |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
@@ -36,6 +37,8 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
 - `vite`: clone, `install`, `build` with `--base=/<slug>/`, copy `output`.
 - `static`: clone, no install/build; copy only the paths in `include` (relative to `workdir`) to `dist/<slug>/`. Used by **astrolog** (`index.html`, `game.js`, `src/`). Its page loads `src/game.js` and ES modules by relative URL and has no root-absolute references, so it works under `/astrolog/` with no source changes.
 - `nes-rom`: the ROM and its `PROVENANCE.json` are **committed in this repo**; the build never clones the source repo (private). The **shared player** lives at `games/_nes-player/` — one copy of `index.html`, `player.js` and `player.css` for every NES game. Each game supplies `playerConfig` (e.g. `games/cat-herding/player.json`) with its ROM filename, title, badge text, controls legend and credits; the build writes that as `config.js` into `dist/<slug>/` and copies the shared player, ROM, provenance and `node_modules/jsnes/dist/jsnes.min.js` (+ its Apache-2.0 licence) alongside it. The build fails if the ROM's sha256 or size differs from `PROVENANCE.json`, or if the config's `slug`/`rom` disagree with the manifest. Cards may set `label` (shown as a badge) and `private: true` (hides the Source link).
+
+- `godot-prebuilt`: a Godot 4.7.2 single-threaded web export committed under `games/<slug>/web/` (the source repo is private and never cloned from CI). `games/<slug>/PROVENANCE.json` records the source commit and the size and sha256 of every exported file; the build and `npm test` fail if any file differs or is unlisted. Used by **shark-city-showdown** (source `ianlintner/fission-city-brawl@fb34f90`). To update: run `tools/export_web.sh` in the source repo at the new commit, replace `games/<slug>/web/`, run `node scripts/godot-provenance.mjs <slug> --source-commit <sha>`, update `ref` in `games.json`, refresh the thumbnail with `npm run capture:thumbs -- <slug>`, and open a PR. The bundle is about 88 MiB (the `.pck` alone is ~52 MiB), so every update adds roughly that much to the git history and the total dist must stay under the 250 MiB SWA limit. The smoke test boots the export, presses Enter through Title and Character Select into gameplay, and checks that holding D moves player 1 (it opts into the game's `window.__fcb` state hook via `window.__fcbTelemetry`).
 
 ## Touch controls (phones and tablets)
 

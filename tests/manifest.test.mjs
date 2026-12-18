@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
 const kindOf = (g) => g.kind ?? 'vite';
 
-test('manifest has all eight expected games with unique slugs', () => {
+test('manifest has all nine expected games with unique slugs', () => {
   const slugs = manifest.games.map((g) => g.slug);
   assert.deepEqual(slugs.sort(), [
     '8bitspace',
@@ -18,6 +18,7 @@ test('manifest has all eight expected games with unique slugs', () => {
     'monster-league-arcade',
     'nyan-noodle',
     'primordial-swamp',
+    'shark-city-showdown',
     'space-tycoon',
   ]);
 });
@@ -27,7 +28,7 @@ test('each game has the fields required by the builder for its kind', () => {
     assert.match(game.slug, /^[a-z0-9-]+$/, `${game.slug}: slug must be URL-safe`);
     assert.match(game.repo, /^ianlintner\/[A-Za-z0-9._-]+$/, `${game.slug}: repo`);
     assert.ok(game.ref, `${game.slug}: ref`);
-    assert.ok(['vite', 'static', 'nes-rom'].includes(kindOf(game)), `${game.slug}: kind`);
+    assert.ok(['vite', 'static', 'nes-rom', 'godot-prebuilt'].includes(kindOf(game)), `${game.slug}: kind`);
     assert.ok(game.thumbnail?.startsWith('/thumbnails/'), `${game.slug}: thumbnail`);
     assert.ok(game.blurb, `${game.slug}: blurb`);
     assert.ok(Array.isArray(game.tags) && game.tags.length > 0, `${game.slug}: tags`);
@@ -82,6 +83,39 @@ test('nes-rom games use the shared player and trustworthy provenance', () => {
   assert.match(playerHtml, /jsnes\.min\.js/);
   assert.match(playerJs, /__NES_PLAYER_CONFIG/);
   assert.ok(!playerJs.includes('catherding.nes'), 'player must not hardcode a ROM');
+});
+
+test('godot-prebuilt games commit a verified web export and never the private source', () => {
+  const games = manifest.games.filter((g) => kindOf(g) === 'godot-prebuilt');
+  assert.deepEqual(games.map((g) => g.slug), ['shark-city-showdown']);
+  for (const game of games) {
+    assert.equal(game.private, true, `${game.slug} must stay private`);
+    assert.equal(game.webDir, `games/${game.slug}/web`);
+    const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
+    assert.equal(prov.sourceRepo, game.repo);
+    assert.equal(prov.sourceRepoVisibility, 'private');
+    assert.equal(prov.sourceCommit, game.ref);
+    assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
+    assert.match(prov.godotVersion, /^4\.7\.2/);
+    assert.match(prov.publicationApproval, /\S/);
+    const names = prov.files.map((f) => f.name).sort();
+    assert.deepEqual(names, readdirSync(join(ROOT, game.webDir)).sort(), 'provenance lists every exported file');
+    for (const required of ['index.html', 'index.js', 'index.wasm', 'index.pck']) {
+      assert.ok(names.includes(required), `${game.slug}: ${required} listed`);
+    }
+    for (const f of prov.files) {
+      const buf = readFileSync(join(ROOT, game.webDir, f.name));
+      assert.equal(buf.length, f.bytes, `${f.name} bytes`);
+      assert.equal(createHash('sha256').update(buf).digest('hex'), f.sha256, `${f.name} sha256`);
+    }
+    // The prototype build must never ship, in the manifest or the export's text files.
+    for (const name of ['index.html', 'index.js']) {
+      const text = readFileSync(join(ROOT, game.webDir, name), 'utf8');
+      assert.ok(!/street[ -_]?shark/i.test(text), `${name} must not mention the Street Sharks prototype`);
+    }
+    assert.ok(!/street[ -_]?shark/i.test(JSON.stringify(game)), 'manifest entry must not mention it either');
+    assert.ok(readFileSync(join(ROOT, game.webDir, 'index.pck')).indexOf('street shark') < 0, 'pck has no Street Sharks text');
+  }
 });
 
 test('featured game exists in the manifest', () => {

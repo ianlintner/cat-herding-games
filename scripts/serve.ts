@@ -23,6 +23,8 @@ const MIME: Record<string, string> = {
   '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.nes': 'application/octet-stream',
+  '.wasm': 'application/wasm',
+  '.pck': 'application/octet-stream',
 };
 
 createServer((req, res) => {

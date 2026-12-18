@@ -93,6 +93,8 @@
   },
   "mimeTypes": {
     ".json": "application/json",
-    ".nes": "application/octet-stream"
+    ".nes": "application/octet-stream",
+    ".wasm": "application/wasm",
+    ".pck": "application/octet-stream"
   }
 }

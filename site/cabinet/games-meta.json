@@ -233,6 +233,58 @@
         "preset": "nes"
       },
       "number": "08"
+    },
+    {
+      "slug": "shark-city-showdown",
+      "title": "Shark City Showdown",
+      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew and brawl through Chum Harbor. Stick to move, punch, jump and unleash a special.",
+      "kind": "godot-prebuilt",
+      "label": "Godot web build",
+      "tags": [
+        "beat-em-up",
+        "arcade",
+        "godot"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/shark-city-showdown.png",
+      "cabinetArt": "/cabinets/shark-city-showdown.webp",
+      "accent": "#00E5FF",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
+      "controls": {
+        "stick": {
+          "up": "KeyW",
+          "down": "KeyS",
+          "left": "KeyA",
+          "right": "KeyD"
+        },
+        "buttons": [
+          {
+            "label": "Attack",
+            "code": "KeyJ"
+          },
+          {
+            "label": "Jump",
+            "code": "KeyK"
+          },
+          {
+            "label": "Special",
+            "code": "KeyL"
+          }
+        ],
+        "meta": [
+          {
+            "label": "Start",
+            "code": "Enter"
+          }
+        ]
+      },
+      "number": "09"
     }
   ]
 }
