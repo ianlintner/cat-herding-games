@@ -17,6 +17,7 @@ test('manifest has all nine expected games with unique slugs', () => {
     'guild-and-greed',
     'monster-league-arcade',
     'nyan-noodle',
+    'pawfall',
     'primordial-swamp',
     'shark-city-showdown',
     'space-tycoon',
@@ -53,7 +54,7 @@ test('nes-rom games use the shared player and trustworthy provenance', () => {
     assert.ok(existsSync(join(shared, name)), `shared player is missing ${name}`);
   }
   const nesGames = manifest.games.filter((g) => kindOf(g) === 'nes-rom');
-  assert.deepEqual(nesGames.map((g) => g.slug), ['cat-herding', '8bitspace', 'guild-and-greed']);
+  assert.deepEqual(nesGames.map((g) => g.slug), ['cat-herding', '8bitspace', 'pawfall', 'guild-and-greed']);
 
   for (const game of nesGames) {
     assert.equal(game.private, true, `${game.slug} must stay private`);

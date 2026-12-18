@@ -208,6 +208,33 @@
       "number": "07"
     },
     {
+      "slug": "pawfall",
+      "title": "PAWFALL",
+      "blurb": "A clean-room falling-block game for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
+      "kind": "nes-rom",
+      "label": "NES homebrew (WIP)",
+      "tags": [
+        "nes",
+        "falling-blocks",
+        "homebrew"
+      ],
+      "private": true,
+      "repo": null,
+      "thumbnail": "/thumbnails/pawfall.png",
+      "cabinetArt": "/cabinets/pawfall.webp",
+      "accent": "#00E5FF",
+      "screenRect": {
+        "left": 22.5,
+        "top": 30.5,
+        "width": 55,
+        "height": 22
+      },
+      "controls": {
+        "preset": "nes"
+      },
+      "number": "08"
+    },
+    {
       "slug": "guild-and-greed",
       "title": "Guild & Greed",
       "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
@@ -232,7 +259,7 @@
       "controls": {
         "preset": "nes"
       },
-      "number": "08"
+      "number": "09"
     },
     {
       "slug": "shark-city-showdown",
@@ -284,7 +311,7 @@
           }
         ]
       },
-      "number": "09"
+      "number": "10"
     }
   ]
 }

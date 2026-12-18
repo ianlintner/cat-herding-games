@@ -2,11 +2,11 @@
   "name": "Cat Herding (NES)",
   "sourceRepo": "ianlintner/cat-herding",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "e9dfd60bea9b8387c593e5d0c5249093f29c0900",
+  "sourceCommit": "55ed0cde4c0cdeb9919f434862a32ba71bd561d4",
   "sourcePath": "build/catherding.nes",
   "file": "catherding.nes",
   "bytes": 49168,
-  "sha256": "b4cdef23e8b2137ff3a99af65ea38c37119fd047939ea10e8207ea9a8cef6435",
-  "buildDate": "2026-11-15",
-  "publicationApproval": "Ian approved publishing this ROM for in-browser play (kanban t_76680552)"
+  "sha256": "73891a610394c6f8f32ad35a3e498f42862ca236e600af7d17b233a67f40ade1",
+  "buildDate": "2026-12-08",
+  "publicationApproval": "Ian approved promoting the drifted NES ROMs on 2026-12-18 ('1 PROMOTE YES ALL') for kanban t_acfd5944 (CAB-06)"
 }

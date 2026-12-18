@@ -13,6 +13,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/8bitspace/` | NES roguelike RPG (WIP), private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
 | `/guild-and-greed/` | NES push-your-luck guild deckbuilder (WIP), private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
 | `/shark-city-showdown/` | Godot beat-'em-up, private repo `ianlintner/fission-city-brawl`; prebuilt web export committed here |
+| `/pawfall/` | PAWFALL, a clean-room NES falling-block game (WIP), private repo `ianlintner/nes-tetris-spike`; ROM committed here, shared jsnes player |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
@@ -56,7 +57,7 @@ The direct NES player page (`/<slug>/`) also scales to fill a phone screen and u
 
 ## Adding or updating an NES ROM
 
-The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`, `ianlintner/guild-and-greed` → `guild-and-greed.nes`). To publish a new build:
+The ROMs are build artifacts of private source repos (`ianlintner/cat-herding` → `catherding.nes`, `ianlintner/8bitspace` → `8bitspace.nes`, `ianlintner/guild-and-greed` → `guild-and-greed.nes`, `ianlintner/nes-tetris-spike` → `pawfall.nes`). To publish a new build:
 
 1. Build it in the source repo and note the commit (`git rev-parse HEAD`).
 2. Replace the committed ROM under `games/<slug>/`.
