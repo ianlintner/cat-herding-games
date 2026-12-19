@@ -28,6 +28,17 @@ for (const game of games) {
       await page.locator('#start').click(); // start the emulator so the shot shows gameplay
       await page.waitForTimeout(2500);
     }
+    if (game.kind === 'godot-prebuilt') {
+      // Wait for the engine, then step Title -> Character Select -> Play for a gameplay shot.
+      await page.waitForFunction(() => (window as any).__godotReady === true, null, { timeout: 150_000 });
+      await page.waitForTimeout(4000);
+      await page.mouse.click(640, 360);
+      for (let i = 0; i < 2; i++) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(2500);
+      }
+      await page.waitForTimeout(3000);
+    }
     await page.waitForTimeout(1500); // let the first frame render
     await page.screenshot({ path: join(OUT, `${game.slug}.png`), type: 'png' });
     console.log(`✓ captured ${game.slug}`);

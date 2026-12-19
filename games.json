@@ -201,6 +201,36 @@
         "deckbuilder",
         "push-your-luck"
       ]
+    },
+    {
+      "slug": "shark-city-showdown",
+      "title": "Shark City Showdown",
+      "kind": "godot-prebuilt",
+      "label": "Godot web build",
+      "repo": "ianlintner/fission-city-brawl",
+      "private": true,
+      "ref": "fb34f90530ff103d0dd2d5ef2ebe3330220e8e73",
+      "workdir": ".",
+      "output": "dist/shark-city-showdown",
+      "webDir": "games/shark-city-showdown/web",
+      "provenance": "games/shark-city-showdown/PROVENANCE.json",
+      "thumbnail": "/thumbnails/shark-city-showdown.png",
+      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew and brawl through Chum Harbor. Stick to move, punch, jump and unleash a special.",
+      "status": "playable",
+      "tags": [
+        "beat-em-up",
+        "arcade",
+        "godot"
+      ],
+      "controls": {
+        "stick": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD" },
+        "buttons": [
+          { "label": "Attack", "code": "KeyJ" },
+          { "label": "Jump", "code": "KeyK" },
+          { "label": "Special", "code": "KeyL" }
+        ],
+        "meta": [{ "label": "Start", "code": "Enter" }]
+      }
     }
   ]
 }

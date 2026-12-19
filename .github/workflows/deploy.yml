@@ -63,9 +63,10 @@ jobs:
                 echo "Changed: $slug ($ref: $LIVE_SHA -> $REMOTE_SHA)"
                 CHANGED=1
               fi
-            # nes-rom games ship a committed ROM (private source repo, never cloned or
-            # queried from CI); they only change through a PR, which redeploys on merge.
-            done < <(jq -r '.games[] | select(.kind != "nes-rom") | [.slug, .repo, .ref] | @tsv' games.json)
+            # nes-rom and godot-prebuilt games ship a committed build (private source
+            # repo, never cloned or queried from CI); they only change through a PR,
+            # which redeploys on merge.
+            done < <(jq -r '.games[] | select(.kind != "nes-rom" and .kind != "godot-prebuilt") | [.slug, .repo, .ref] | @tsv' games.json)
           fi
           echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
 

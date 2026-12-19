@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>Brawler</title>
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #140f24; color: #eee; font-family: sans-serif; overflow: hidden; }
+#canvas { display: block; outline: none; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; display: flex; flex-direction: column;
+	align-items: center; justify-content: center; background: #140f24;
+}
+#status progress { width: 50%; max-width: 360px; }
+#notice { margin-top: 1em; color: #f88; max-width: 80%; text-align: center; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">HTML5 canvas appears to be unsupported in the current browser.</canvas>
+<div id="status">
+	<div>Loading&hellip;</div>
+	<progress id="progress" value="0" max="1"></progress>
+	<div id="notice"></div>
+</div>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":51912152,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const engine = new Engine(GODOT_CONFIG);
+const canvas = document.getElementById('canvas');
+const status = document.getElementById('status');
+const progress = document.getElementById('progress');
+const notice = document.getElementById('notice');
+
+// Embedded in an iframe (Cabinet Mode): keep keyboard focus on the canvas so
+// Enter/WASD reach the game, and re-grab it when the frame is clicked.
+const embedded = window.self !== window.top;
+function focusCanvas() {
+	canvas.focus({ preventScroll: true });
+}
+window.addEventListener('pointerdown', focusCanvas);
+window.addEventListener('touchstart', focusCanvas, { passive: true });
+window.addEventListener('focus', focusCanvas);
+
+// Browsers keep the AudioContext suspended until a user gesture. Godot creates
+// its context at boot, so resume it on the first key press / click.
+function unlockAudio() {
+	try {
+		const ctx = engine.rtenv && engine.rtenv.GodotAudio && engine.rtenv.GodotAudio.ctx;
+		if (ctx && ctx.state === 'suspended') {
+			ctx.resume();
+		}
+	} catch (e) { /* audio is optional */ }
+}
+['pointerdown', 'keydown', 'touchend'].forEach(function (name) {
+	window.addEventListener(name, unlockAudio, { capture: true });
+});
+
+// Arrow keys / space must not scroll the host page when embedded.
+window.addEventListener('keydown', function (ev) {
+	if (embedded && [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) {
+		ev.preventDefault();
+	}
+}, { capture: true });
+
+function fail(msg) {
+	status.style.display = 'flex';
+	progress.style.display = 'none';
+	notice.textContent = msg;
+}
+
+if (!Engine.isWebGLAvailable(2)) {
+	fail('WebGL 2 is required but not available in this browser.');
+} else {
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (total > 0) {
+				progress.max = total;
+				progress.value = current;
+			}
+		},
+	}).then(function () {
+		status.style.display = 'none';
+		focusCanvas();
+		window.__godotReady = true;
+	}, function (err) {
+		fail(String(err));
+	});
+}
+</script>
+</body>
+</html>
+

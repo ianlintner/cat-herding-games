@@ -21,6 +21,7 @@ const ACCENTS = {
   'cat-herding': '#FF4D4D',
   '8bitspace': '#9D4EFF',
   'guild-and-greed': '#FFB020',
+  'shark-city-showdown': '#00E5FF',
 };
 
 /**
@@ -38,6 +39,8 @@ const SCREEN_RECTS = {
   'cat-herding':           { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
   '8bitspace':             { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
   'guild-and-greed':       { left: 26.4, top: 29.2, width: 47.2, height: 21.2 },
+  // Derived from the 8bitspace cabinet frame (same CRT position).
+  'shark-city-showdown':   { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
 };
 
 const esc = (s) =>

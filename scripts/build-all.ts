@@ -42,7 +42,9 @@ type Game = {
   title: string;
   /** `vite` (default): clone, install, build. `static`: clone and copy files, no build.
    *  `nes-rom`: committed ROM + jsnes player, nothing is cloned. */
-  kind?: 'vite' | 'static' | 'nes-rom';
+  kind?: 'vite' | 'static' | 'nes-rom' | 'godot-prebuilt';
+  /** godot-prebuilt kind: committed Godot web export dir, verified against `provenance`. */
+  webDir?: string;
   repo: string;
   ref: string;
   workdir: string;
@@ -190,6 +192,40 @@ function buildNesRom(game: Game): { bytes: number; sha: string } {
   return { bytes, sha: prov.sourceCommit };
 }
 
+/**
+ * Godot web game: the exported bundle (index.html/js/wasm/pck) is committed under
+ * games/<slug>/web/ because the source repo is private and never cloned from CI.
+ * Every file must match PROVENANCE.json exactly, and nothing extra may be present.
+ */
+function buildGodotPrebuilt(game: Game): { bytes: number; sha: string } {
+  if (!game.webDir || !game.provenance) {
+    throw new Error(`${game.slug}: godot-prebuilt games need webDir and provenance`);
+  }
+  const webPath = join(ROOT, game.webDir);
+  const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8')) as {
+    sourceCommit: string;
+    files: { name: string; bytes: number; sha256: string }[];
+  };
+  const listed = new Set(prov.files.map((f) => f.name));
+  for (const name of readdirSync(webPath)) {
+    if (!listed.has(name)) throw new Error(`${game.slug}: ${game.webDir}/${name} is not listed in ${game.provenance}`);
+  }
+  for (const f of prov.files) {
+    const p = join(webPath, f.name);
+    if (!existsSync(p)) throw new Error(`${game.slug}: ${game.webDir}/${f.name} is missing`);
+    const buf = readFileSync(p);
+    const actual = createHash('sha256').update(buf).digest('hex');
+    if (actual !== f.sha256 || buf.length !== f.bytes) {
+      throw new Error(
+        `${game.slug}: ${game.webDir}/${f.name} does not match ${game.provenance} (sha256 ${actual}). ` +
+          `Re-run scripts/godot-provenance.mjs together with the export.`,
+      );
+    }
+  }
+  const bytes = finishStatic(game, (dest) => cpSync(webPath, dest, { recursive: true }));
+  return { bytes, sha: prov.sourceCommit };
+}
+
 function buildGame(game: Game): number {
   const repoRoot = join(BUILD_DIR, game.slug);
   const workdir = join(repoRoot, game.workdir);
@@ -247,6 +283,10 @@ function main() {
     let sha: string;
     if (game.kind === 'nes-rom') {
       const built = buildNesRom(game);
+      sha = built.sha;
+      total += built.bytes;
+    } else if (game.kind === 'godot-prebuilt') {
+      const built = buildGodotPrebuilt(game);
       sha = built.sha;
       total += built.bytes;
     } else if (game.kind === 'static') {

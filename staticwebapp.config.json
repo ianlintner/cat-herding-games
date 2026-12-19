@@ -1,6 +1,12 @@
 {
   "routes": [
     {
+      "route": "/shark-city-showdown/*",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-0r/+pu6YbXRE2HFc6S1c+Px0ARCLFwvphOEAoZxlVfA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'"
+      }
+    },
+    {
       "route": "/versions.json",
       "headers": { "cache-control": "no-cache" }
     },
@@ -93,6 +99,8 @@
   },
   "mimeTypes": {
     ".json": "application/json",
-    ".nes": "application/octet-stream"
+    ".nes": "application/octet-stream",
+    ".wasm": "application/wasm",
+    ".pck": "application/octet-stream"
   }
 }
