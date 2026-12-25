@@ -86,11 +86,10 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).toHaveClass(/play-view/);
   });
 
-  test('keyboard and gamepad events reach the game after switching views', async ({ page }) => {
+  test('keyboard events reach the game after switching views', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     await openGame(page, 'cat-herding');
-    // A synthetic Gamepad input is delivered through the pad's key dispatcher;
-    // verify a real keydown lands in the iframe after both view switches.
+    // Verify a real keydown lands in the iframe after both view switches.
     const probe = async () => {
       await page.evaluate(() => {
         const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
@@ -148,6 +147,24 @@ test.describe('cabinet Play view (desktop)', () => {
     }
     await openGame(page, 'space-tycoon');
     await expect(legend, 'pointer-driven games get guidance').toContainText('Mouse / touch');
+  });
+
+  test('opening the rail keeps the cabinet stage full height', async ({ page }) => {
+    for (const size of [{ width: 1366, height: 768 }, { width: 1000, height: 768 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => localStorage.setItem('chg-rail', 'closed'));
+      await openGame(page, 'cat-herding');
+      const stageBefore = await page.locator('.cabinet-viewport').boundingBox();
+      await page.locator('#rail-toggle').click();
+      await expect(page.locator('#cab-info')).toBeVisible();
+      await expect(page.locator('#rail-toggle')).toBeHidden();
+      const stageAfter = await page.locator('.cabinet-viewport').boundingBox();
+      const info = await page.locator('#cab-info').boundingBox();
+      expect(stageAfter!.height, 'stage does not collapse when the rail opens').toBeGreaterThan(stageBefore!.height - 4);
+      expect(info!.width, 'info stays a narrow right-hand rail').toBeLessThanOrEqual(300);
+      expect(info!.x, 'info sits beside the stage, not below it').toBeGreaterThanOrEqual(stageAfter!.x + stageAfter!.width - 4);
+    }
   });
 
   test('rail can be closed again and remembers the choice', async ({ page }) => {

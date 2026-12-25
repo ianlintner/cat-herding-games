@@ -23,8 +23,8 @@ const NES_LEGEND = [
   ['Shift', 'Select'],
 ];
 
-// Display the keys players actually press. Pad labels ("A", "Attack") are
-// included only when they differ from the keyboard key names.
+// Display the keys players actually press, with the game's action label beside
+// each key (e.g. J / Attack). Arrow keys use compact glyphs.
 function keyLabel(code) {
   if (!code) return '';
   const named = {
@@ -97,6 +97,7 @@ const pad = createPad({
 
 let currentLayout = null;
 let padWanted = localStorage.getItem('chg-pad') !== 'off';
+let pendingReadySlug = null; // set before navigating the iframe; cleared on load
 
 function applyPadVisibility() {
   const touch = touchUi();
@@ -155,10 +156,11 @@ function applyRail({ moveFocus = false } = {}) {
   const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
-  // Keep a control reachable in every desktop state: the toggle while the
-  // rail is collapsed, the close button while it is open (including a
-  // previously closed rail reopened on a wide desktop).
-  railToggle.hidden = !collapsed;
+  // Keep a control reachable in every desktop state: the edge toggle while
+  // the rail is collapsed, the close button inside the rail while it is open.
+  // Showing both at once at 961-1499px would wrap the info panel into a new
+  // grid row and collapse the stage, so the two are mutually exclusive.
+  railToggle.hidden = !collapsed || open;
   railClose.hidden = !desktop || !open;
   railToggle.setAttribute('aria-expanded', String(open));
   updatePlaySize();
@@ -279,6 +281,8 @@ function loadGame(game) {
 
   const gamePath = `/${game.slug}/`;
   pad.releaseAll(); // lift held keys in the old game before it unloads
+  window.__cabinetReady = false; // never report ready for the previous game
+  pendingReadySlug = game.slug;
   frameEl.src = gamePath;
   frameEl.title = `${game.title} playable arcade screen`;
   directLink.href = gamePath;
@@ -304,8 +308,8 @@ function loadGame(game) {
 }
 
 async function init() {
-  // Signals to tests that metadata has arrived and the requested game is
-  // installed in the iframe; the view classes alone are not sufficient.
+  // Signals to tests that metadata has arrived and the requested game's
+  // iframe has loaded; the view classes alone are not sufficient.
   window.__cabinetReady = false;
   applyView();
   applyRail();
@@ -329,14 +333,10 @@ async function init() {
     games[0];
 
   if (current) loadGame(current);
-  window.__cabinetReady = current?.slug ?? null;
 
   switcherEl.addEventListener('change', () => {
     const next = games.find((g) => g.slug === switcherEl.value);
-    if (next) {
-      loadGame(next);
-      window.__cabinetReady = next.slug;
-    }
+    if (next) loadGame(next);
   });
 }
 
@@ -362,6 +362,10 @@ fullBtn.addEventListener('click', () => {
 
 frameEl.addEventListener('load', () => {
   pad.releaseAll();
+  // The requested game's iframe is now loaded; only then is it safe to
+  // measure or capture its screen.
+  window.__cabinetReady = pendingReadySlug;
+  pendingReadySlug = null;
   try {
     frameEl.contentWindow?.focus();
   } catch {
