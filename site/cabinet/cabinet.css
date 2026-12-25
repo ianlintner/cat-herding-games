@@ -217,19 +217,19 @@ body {
   }
 }
 
-body.play-view .cabinet-rig {
+body.play-view:not(.touch-ui) .cabinet-rig {
   height: 100%;
   width: 100%;
   aspect-ratio: auto;
   transform: none;
 }
 
-body.play-view .cabinet-img {
+body.play-view:not(.touch-ui) .cabinet-img {
   opacity: 0.16;
   filter: blur(2px) saturate(0.7);
 }
 
-.cabinet-viewport::after {
+body:not(.touch-ui) .cabinet-viewport::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -238,7 +238,7 @@ body.play-view .cabinet-img {
   z-index: 1;
 }
 
-body.play-view .crt-screen {
+body.play-view:not(.touch-ui) .crt-screen {
   left: 50%;
   top: var(--play-top, 50%);
   width: var(--play-w, 60vw);
@@ -258,7 +258,7 @@ body.play-view .crt-screen {
   display: none;
 }
 
-body.play-view .play-marquee {
+body.play-view:not(.touch-ui) .play-marquee {
   position: absolute;
   z-index: 2;
   display: flex;
@@ -300,7 +300,7 @@ body.play-view .play-marquee {
   text-overflow: ellipsis;
 }
 
-body.play-view .play-deck {
+body.play-view:not(.touch-ui) .play-deck {
   position: absolute;
   z-index: 2;
   display: flex;

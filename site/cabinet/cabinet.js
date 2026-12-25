@@ -96,7 +96,12 @@ function applyView() {
   document.body.classList.toggle('full-cab', !play);
   viewBtn.textContent = play ? 'Full Cab' : 'Back to Play';
   viewBtn.setAttribute('aria-pressed', String(!play));
-  if (play) updatePlaySize();
+  updatePlaySize();
+  if (play) {
+    // Class changes and the rig transition settle after a frame; recompute so
+    // returning from Full Cab never leaves the old screen box behind.
+    requestAnimationFrame(updatePlaySize);
+  }
   focusGame(); // keep keyboard and gamepad focus in the game after a switch
 }
 
@@ -109,29 +114,31 @@ viewBtn.addEventListener('click', () => {
 /* ---------- Info rail: collapsed toggle on narrower desktops ---------- */
 let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
 
-function applyRail() {
+function applyRail({ moveFocus = false } = {}) {
   const narrow = window.innerWidth < 1500;
-  const collapsed = narrow;
+  // A closed preference is honoured even on wide screens: the toggle stays
+  // reachable so the rail can be reopened without a resize.
+  const collapsed = narrow || railPreference === 'closed';
   const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
   railToggle.hidden = !collapsed;
   railClose.hidden = !collapsed || !open;
   railToggle.setAttribute('aria-expanded', String(open));
-  if (playAspect !== undefined) updatePlaySize();
-  focusGame();
+  updatePlaySize();
+  if (moveFocus) focusGame();
 }
 
 railToggle.addEventListener('click', () => {
   railPreference = document.body.classList.contains('rail-open') ? 'closed' : 'open';
   localStorage.setItem('chg-rail', railPreference);
-  applyRail();
+  applyRail({ moveFocus: true });
 });
 
 railClose.addEventListener('click', () => {
   railPreference = 'closed';
   localStorage.setItem('chg-rail', railPreference);
-  applyRail();
+  applyRail({ moveFocus: true });
 });
 
 /* Size the Play screen from the window and the game's own shape.

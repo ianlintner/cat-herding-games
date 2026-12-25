@@ -100,10 +100,48 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).not.toHaveClass(/rail-open/);
   });
 
+  test('touch layout at desktop width uses the full viewport, not Play sizing', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: SIZES[0], hasTouch: true, isMobile: false });
+    const page = await ctx.newPage();
+    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toHaveClass(/touch-ui/);
+    const screen = await frameBox(page);
+    const viewport = await page.locator('.cabinet-viewport').boundingBox();
+    expect(screen.x, 'touch CRT starts at the viewport edge').toBeLessThanOrEqual(viewport!.x + 4);
+    expect(screen.width, 'touch CRT fills the viewport width').toBeGreaterThan(viewport!.width - 8);
+    await ctx.close();
+  });
+
+  test('full-cab round trip restores the Play screen geometry after reload', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('chg-view', 'full-cab'));
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/full-cab/);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/play-view/);
+    await expect.poll(async () => (await frameBox(page)).height).toBeGreaterThanOrEqual(SIZES[0].height * 0.78);
+    await expect(page.locator('#play-marquee')).toBeVisible();
+    await expect(page.locator('.play-deck')).toBeVisible();
+  });
+
+  test('closed rail can be reopened on a wide desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => localStorage.setItem('chg-rail', 'closed'));
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/rail-collapsed/);
+    await expect(page.locator('#rail-toggle')).toBeVisible();
+    await page.locator('#rail-toggle').click();
+    await expect(page.locator('body')).toHaveClass(/rail-open/);
+    await expect(page.locator('#cab-legend')).toBeVisible();
+  });
+
   test('screenshots of all 10 games at 1366x768', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     for (const game of games) {
       await page.goto(`/cabinet/?game=${game.slug}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('body')).toHaveClass(/play-view/);
       await page.waitForTimeout(900);
       await page.screenshot({ path: `test-results/cabinet-play-${game.slug}-1366x768.png` });
     }
