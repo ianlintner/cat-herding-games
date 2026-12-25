@@ -2,11 +2,12 @@
   "name": "PAWFALL",
   "sourceRepo": "ianlintner/nes-tetris-spike",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "86b80f27501f657b1868a12ffb30997ff79639fe",
+  "sourceCommit": "dd567eb703e0a78d05de9bfc35b4f76af9e05734",
   "sourcePath": "build/pawfall.nes",
   "file": "pawfall.nes",
   "bytes": 40976,
-  "sha256": "9b6687d1adb6d6ca5288f654ff410c39830ec48e00688b85702542060b5bb408",
-  "buildDate": "2026-12-18",
-  "publicationApproval": "Ian explicitly approved publishing the PAWFALL ROM on 2026-12-18 ('2 APPROVE') on kanban t_63e2aa01. Source base validated: PR #25 merge 77c3db6e4d1f32bbc44ca91cd9a53b70316734ea and required base 0564f5a22976f0f6df5bead93e0afc17deffc4ee are ancestors of source main 86b80f27501f657b1868a12ffb30997ff79639fe."
+  "sha256": "faa89194774f81bff60828c7389358f910d623c62c539d7555e1903a689a025a",
+  "buildDate": "2026-12-25",
+  "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
+  "buildNote": "CI artifact from the main run on this commit; an independent clean rebuild is byte-identical."
 }

@@ -2,11 +2,12 @@
   "name": "8bitspace (NES)",
   "sourceRepo": "ianlintner/8bitspace",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "84876a4f6d1c76b2605bd4f0637a7cb26609bc93",
+  "sourceCommit": "06a3d414cfdeefd75b8d3ea789c549af37b455c6",
   "sourcePath": "rom/8bitspace.nes",
   "file": "8bitspace.nes",
   "bytes": 524304,
-  "sha256": "e9446de7c4c31259cef997556c6917a2de23dde8f1ab6a63a78c28a47c83040b",
-  "buildDate": "2026-12-14",
-  "publicationApproval": "Ian approved promoting the drifted NES ROMs on 2026-12-18 ('1 PROMOTE YES ALL') for kanban t_acfd5944 (CAB-07)"
+  "sha256": "5c85a90b033e2d86e8b97b7e28889c9599543bed3fd3946ae6af77465b2cd52b",
+  "buildDate": "2026-12-25",
+  "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
+  "buildNote": "CI artifact 8bitspace-rom from the main run on this commit."
 }
