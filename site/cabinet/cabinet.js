@@ -1,6 +1,28 @@
 // Cat Herding Arcade — Squared-Up Cabinet Mode controller
 import { createPad, resolveControls } from './pad.js';
 
+// Small local aspect map for the cabinet Play view. Later cards should move
+// these `aspect` values into games-meta.json (per-game `aspect` field).
+const GAME_ASPECTS = {
+  'nyan-noodle': 16 / 9,
+  'monster-league-arcade': null, // page-style: fill the whole stage
+  'space-tycoon': null,
+  'primordial-swamp': 16 / 9,
+  astrolog: null,
+  'cat-herding': 256 / 240,
+  '8bitspace': 256 / 240,
+  pawfall: 256 / 240,
+  'guild-and-greed': 256 / 240,
+  'shark-city-showdown': 16 / 9,
+};
+const NES_LEGEND = [
+  ['Arrows', 'Move'],
+  ['X', 'A'],
+  ['Z', 'B'],
+  ['Enter', 'Start'],
+  ['Shift', 'Select'],
+];
+
 const titleEl = document.getElementById('cab-title');
 const unitEl = document.getElementById('cab-unit');
 const switcherEl = document.getElementById('cab-switcher');
@@ -13,6 +35,14 @@ const tagsEl = document.getElementById('cab-tags');
 const directLink = document.getElementById('direct-link');
 const sourceLink = document.getElementById('source-link');
 const viewBtn = document.getElementById('btn-view');
+const railToggle = document.getElementById('rail-toggle');
+const railClose = document.getElementById('rail-close');
+const legendEl = document.getElementById('cab-legend');
+const playTitle = document.getElementById('play-title');
+const playUnit = document.getElementById('play-unit');
+const playKeys = document.getElementById('play-deck-keys');
+const stageWrap = document.getElementById('stage-wrap');
+const viewportEl = document.getElementById('cabinet-viewport');
 const crtBtn = document.getElementById('btn-crt');
 const fullBtn = document.getElementById('btn-full');
 const padBtn = document.getElementById('btn-pad');
@@ -48,6 +78,106 @@ function applyPadVisibility() {
   if (!show) pad.releaseAll();
 }
 
+/* ---------- Desktop view: Play (default) vs Full Cab ---------- */
+let playAspect = null; // null = page-style game, fill the whole stage
+let viewMode = localStorage.getItem('chg-view') === 'full-cab' ? 'full-cab' : 'play';
+
+function focusGame() {
+  try {
+    frameEl.contentWindow?.focus();
+  } catch {
+    // Ignore cross-context focus errors
+  }
+}
+
+function applyView() {
+  const play = viewMode === 'play';
+  document.body.classList.toggle('play-view', play);
+  document.body.classList.toggle('full-cab', !play);
+  viewBtn.textContent = play ? 'Full Cab' : 'Back to Play';
+  viewBtn.setAttribute('aria-pressed', String(!play));
+  if (play) updatePlaySize();
+  focusGame(); // keep keyboard and gamepad focus in the game after a switch
+}
+
+viewBtn.addEventListener('click', () => {
+  viewMode = viewMode === 'play' ? 'full-cab' : 'play';
+  localStorage.setItem('chg-view', viewMode);
+  applyView();
+});
+
+/* ---------- Info rail: collapsed toggle on narrower desktops ---------- */
+let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
+
+function applyRail() {
+  const narrow = window.innerWidth < 1500;
+  const collapsed = narrow;
+  const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
+  document.body.classList.toggle('rail-collapsed', collapsed);
+  document.body.classList.toggle('rail-open', open);
+  railToggle.hidden = !collapsed;
+  railClose.hidden = !collapsed || !open;
+  railToggle.setAttribute('aria-expanded', String(open));
+  if (playAspect !== undefined) updatePlaySize();
+  focusGame();
+}
+
+railToggle.addEventListener('click', () => {
+  railPreference = document.body.classList.contains('rail-open') ? 'closed' : 'open';
+  localStorage.setItem('chg-rail', railPreference);
+  applyRail();
+});
+
+railClose.addEventListener('click', () => {
+  railPreference = 'closed';
+  localStorage.setItem('chg-rail', railPreference);
+  applyRail();
+});
+
+/* Size the Play screen from the window and the game's own shape.
+ * Page-style games use the whole stage. The artwork only bleeds behind. */
+function updatePlaySize() {
+  if (document.body.classList.contains('touch-ui') || !viewportEl) return;
+  const stageW = Math.max(320, viewportEl.clientWidth - 4);
+  const stageTop = stageWrap.getBoundingClientRect().top + 6;
+  const windowH = window.innerHeight;
+  // Marquee (~37px + 10px gap) + deck (34px + 6px gap) + stage padding (12px).
+  const chrome = 37 + 10 + 34 + 6 + 12;
+  const availH = Math.max(240, windowH - stageTop - chrome);
+  const centerY = 47 + availH / 2; // screen center relative to the rig/viewport
+  let w;
+  let h;
+  if (playAspect) {
+    // Widescreen/NES: at least 78% of window height and, for wide games,
+    // 85% of the stage width; never exceed the space left for the furniture.
+    const minH = windowH * 0.79;
+    h = Math.min(availH, Math.max(minH, 1));
+    w = h * playAspect;
+    const minW = playAspect >= 1.5 ? stageW * 0.89 : 0;
+    if (w < minW) {
+      w = Math.min(minW, availH * playAspect);
+      h = w / playAspect;
+    }
+    if (w > stageW) {
+      w = stageW;
+      h = w / playAspect;
+    }
+  } else {
+    w = stageW;
+    h = availH;
+  }
+  const root = viewportEl.style;
+  root.setProperty('--play-w', `${Math.ceil(w)}px`);
+  root.setProperty('--play-h', `${Math.ceil(h)}px`);
+  root.setProperty('--play-top', `${Math.round(centerY)}px`);
+  root.setProperty('--play-aspect', playAspect ? String(playAspect) : 'auto');
+}
+
+window.addEventListener('resize', () => {
+  applyRail();
+  if (viewMode === 'play') updatePlaySize();
+});
+
 function applyControls(game) {
   currentLayout = resolveControls(game);
   pad.configure(currentLayout);
@@ -77,8 +207,31 @@ function loadGame(game) {
   document.title = `${game.title} — Cat Herding Arcade`;
   titleEl.textContent = game.title;
   unitEl.textContent = `CAB-${game.number}`;
+  playTitle.textContent = game.title;
+  playUnit.textContent = `CAB-${game.number}`;
   labelEl.textContent = game.label || 'ARCADE CABINET';
   blurbEl.textContent = game.blurb;
+
+  playAspect = game.aspect ?? GAME_ASPECTS[game.slug] ?? (game.kind === 'nes-rom' ? 256 / 240 : null);
+  const controls = resolveControls(game);
+  const legend = game.controls?.preset === 'nes' || (game.kind === 'nes-rom' && !game.controls)
+    ? NES_LEGEND
+    : controls
+      ? [
+          ...(controls.stick ? [['Arrows / WASD', 'Move']] : []),
+          ...controls.buttons.map((b) => [b.label, 'Action']),
+          ...controls.meta.map((b) => [b.label, 'Menu']),
+        ]
+      : [];
+  legendEl.replaceChildren();
+  for (const [key, meaning] of legend) {
+    const dt = document.createElement('dt');
+    dt.textContent = key;
+    const dd = document.createElement('dd');
+    dd.textContent = meaning;
+    legendEl.append(dt, dd);
+  }
+  playKeys.textContent = legend.map(([key]) => key).join(' · ');
 
   tagsEl.innerHTML = '';
   for (const tag of game.tags || []) {
@@ -105,6 +258,9 @@ function loadGame(game) {
 
   switcherEl.value = game.slug;
   applyControls(game);
+  applyRail();
+  if (viewMode === 'play') updatePlaySize();
+  focusGame();
 
   const url = new URL(window.location.href);
   if (url.searchParams.get('game') !== game.slug) {
@@ -114,6 +270,8 @@ function loadGame(game) {
 }
 
 async function init() {
+  applyView();
+  applyRail();
   const res = await fetch('/cabinet/games-meta.json');
   if (!res.ok) throw new Error(`games-meta.json HTTP ${res.status}`);
   const meta = await res.json();
@@ -140,12 +298,6 @@ async function init() {
     if (next) loadGame(next);
   });
 }
-
-viewBtn.addEventListener('click', () => {
-  const fullCab = document.body.classList.toggle('full-cab');
-  viewBtn.setAttribute('aria-pressed', String(fullCab));
-  viewBtn.textContent = fullCab ? 'Zoom CRT' : 'Full Cab';
-});
 
 crtBtn.addEventListener('click', () => {
   const on = document.body.classList.toggle('crt-on');

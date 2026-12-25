@@ -189,18 +189,193 @@ body {
 
 .cabinet-rig {
   position: relative;
-  height: min(172%, 1460px);
-  aspect-ratio: 420 / 752;
-  transform: translateY(8%);
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  transform: none;
   transition: height 0.25s ease, transform 0.25s ease;
   flex-shrink: 0;
+}
+
+/* Default desktop view ("Play"): the screen is sized from the window and the
+ * game's own shape. Cabinet art bleeds behind but never limits the screen. */
+@media (min-width: 961px) {
+  body.play-view:not(.touch-ui) .cab-topbar {
+    padding-top: 0.22rem;
+    padding-bottom: 0.22rem;
+  }
+
+  body.play-view:not(.touch-ui) .cab-topbar .nav-btn,
+  body.play-view:not(.touch-ui) .cab-topbar .ctrl-btn,
+  body.play-view:not(.touch-ui) .cab-topbar .cab-select {
+    min-height: 30px;
+  }
+
+  body.play-view:not(.touch-ui) .cabinet-stage-wrap {
+    padding: 0.35rem 0.75rem;
+    max-width: none;
+  }
+}
+
+body.play-view .cabinet-rig {
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  transform: none;
+}
+
+body.play-view .cabinet-img {
+  opacity: 0.16;
+  filter: blur(2px) saturate(0.7);
+}
+
+.cabinet-viewport::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(70% 70% at 50% 45%, transparent 30%, rgba(4, 3, 8, 0.66) 100%);
+  z-index: 1;
+}
+
+body.play-view .crt-screen {
+  left: 50%;
+  top: var(--play-top, 50%);
+  width: var(--play-w, 60vw);
+  height: var(--play-h, 60vh);
+  aspect-ratio: var(--play-aspect, auto);
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 5px #05040b,
+    0 0 0 7px color-mix(in srgb, var(--cab-accent) 75%, #fff 10%),
+    0 0 34px color-mix(in srgb, var(--cab-accent) 50%, transparent),
+    0 22px 60px rgba(0, 0, 0, 0.85);
+}
+
+.play-marquee,
+.play-deck {
+  display: none;
+}
+
+body.play-view .play-marquee {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  left: 50%;
+  top: calc(var(--play-top, 50%) - var(--play-h, 60vh) / 2 - 48px);
+  transform: translateX(-50%);
+  max-width: min(92%, calc(var(--play-w, 60vw) + 40px));
+  padding: 0.34rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--cab-accent) 60%, var(--line));
+  border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cab-accent) 16%, var(--surface-raised)), var(--bezel));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--cab-accent) 30%, transparent);
+  white-space: nowrap;
+}
+
+.play-marquee-unit {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--void);
+  background: var(--tertiary);
+  border-radius: 3px;
+  padding: 0.14rem 0.4rem;
+}
+
+.play-marquee-title {
+  font-family: var(--font-display);
+  font-size: clamp(0.85rem, 1.5vw, 1.25rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--cab-accent) 75%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.play-view .play-deck {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  left: 50%;
+  top: calc(var(--play-top, 50%) + var(--play-h, 60vh) / 2 + 6px);
+  transform: translateX(-50%);
+  width: min(96%, calc(var(--play-w, 60vw) + 24px));
+  height: 34px;
+  padding: 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--surface-raised), var(--bezel));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.play-deck-stick {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 36% 30%, #ff7ab0, var(--primary) 55%, #600 100%);
+  box-shadow: 0 2px 0 #000, 0 0 10px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+.play-deck-keys {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.play-deck-keys strong {
+  color: var(--tertiary);
+}
+
+.play-deck-buttons {
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.play-deck-buttons i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8, var(--cab-accent) 55%, #000a);
+  box-shadow: 0 2px 0 #000, 0 0 8px color-mix(in srgb, var(--cab-accent) 60%, transparent);
+}
+
+.play-deck-buttons i:nth-child(3),
+.play-deck-buttons i:nth-child(4) {
+  background: radial-gradient(circle at 35% 30%, #fff8, var(--primary) 55%, #000a);
+  box-shadow: 0 2px 0 #000, 0 0 8px color-mix(in srgb, var(--primary) 60%, transparent);
 }
 
 /* "Full Cab" Toggle: Step back to see the entire upright machine floor-to-marquee */
 body.full-cab .cabinet-rig {
   height: calc(100% - 16px);
   max-height: 820px;
+  aspect-ratio: 420 / 752;
+  width: auto;
   transform: translateY(0);
+}
+
+body.full-cab .cabinet-img {
+  opacity: 1;
+  filter: none;
 }
 
 .cabinet-img {
@@ -260,6 +435,79 @@ body.crt-on .crt-scanlines {
 }
 
 /* Side Info Rail (Desktop) */
+.rail-close {
+  align-self: flex-end;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cab-accent);
+  background: var(--bezel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.25rem 0.45rem;
+  cursor: pointer;
+}
+
+@media (min-width: 961px) {
+  body:not(.touch-ui).rail-collapsed.rail-open .rail-close:not([hidden]) {
+    display: block;
+  }
+}
+
+.rail-toggle {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cab-accent);
+  background: var(--bezel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--cab-accent);
+  border-radius: 10px;
+  padding: 0.5rem 0.35rem;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+@media (min-width: 961px) {
+  body:not(.touch-ui).rail-collapsed:not(.rail-open) .cabinet-stage-wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body:not(.touch-ui).rail-collapsed:not(.rail-open) .cab-info {
+    display: none;
+  }
+
+  body:not(.touch-ui).rail-collapsed:not(.rail-open) .rail-toggle {
+    display: block;
+  }
+}
+
+.cab-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.6rem;
+  margin: 0.2rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.cab-legend dt {
+  color: var(--tertiary);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cab-legend dd {
+  margin: 0;
+  color: var(--muted);
+}
+
 .cab-info {
   background: rgba(18, 15, 36, 0.92);
   border: 1px solid var(--line);
@@ -382,6 +630,17 @@ body.crt-on .crt-scanlines {
     border-radius: 10px;
   }
 
+  body .play-marquee,
+  body .play-deck,
+  body .rail-toggle,
+  body .rail-close {
+    display: none !important;
+  }
+
+  .cabinet-viewport::after {
+    display: none;
+  }
+
   .cabinet-rig {
     width: 100%;
     height: 100%;
@@ -393,6 +652,8 @@ body.crt-on .crt-scanlines {
     display: none;
   }
 
+  body.play-view .crt-screen,
+  body.full-cab .crt-screen,
   .crt-screen {
     position: absolute;
     inset: 0;
@@ -400,6 +661,8 @@ body.crt-on .crt-scanlines {
     top: 0;
     width: 100%;
     height: 100%;
+    aspect-ratio: auto;
+    transform: none;
     border-radius: 8px;
   }
 }
@@ -490,12 +753,16 @@ body.touch-ui .cabinet-img {
   display: none;
 }
 
+body.touch-ui.play-view .crt-screen,
+body.touch-ui.full-cab .crt-screen,
 body.touch-ui .crt-screen {
   inset: 0;
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
+  aspect-ratio: auto;
+  transform: none;
   border-radius: 8px;
 }
 
