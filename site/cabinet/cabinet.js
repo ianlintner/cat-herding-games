@@ -23,6 +23,38 @@ const NES_LEGEND = [
   ['Shift', 'Select'],
 ];
 
+// Display the keys players actually press. Pad labels ("A", "Attack") are
+// included only when they differ from the keyboard key names.
+function keyLabel(code) {
+  if (!code) return '';
+  const named = {
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Enter: 'Enter', Space: 'Space', Escape: 'Esc', ShiftRight: 'Shift',
+    ShiftLeft: 'Shift', ControlLeft: 'Ctrl',
+  };
+  if (named[code]) return named[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  return code;
+}
+
+function controlsLegend(_game, controls) {
+  if (!controls) {
+    return [['Mouse / touch', 'Play']];
+  }
+  const legend = [];
+  if (controls.stick) {
+    const dirs = ['up', 'down', 'left', 'right'].map((d) => keyLabel(controls.stick[d])).join(' ');
+    legend.push([dirs, 'Move']);
+  }
+  for (const b of [...controls.buttons, ...controls.meta]) {
+    const key = keyLabel(b.code);
+    const action = b.label || b.aria || 'Action';
+    legend.push([key, action !== key ? action : 'Action']);
+  }
+  return legend;
+}
+
 const titleEl = document.getElementById('cab-title');
 const unitEl = document.getElementById('cab-unit');
 const switcherEl = document.getElementById('cab-switcher');
@@ -115,15 +147,19 @@ viewBtn.addEventListener('click', () => {
 let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
 
 function applyRail({ moveFocus = false } = {}) {
+  const desktop = window.innerWidth >= 961 && !touchUi();
   const narrow = window.innerWidth < 1500;
-  // A closed preference is honoured even on wide screens: the toggle stays
-  // reachable so the rail can be reopened without a resize.
-  const collapsed = narrow || railPreference === 'closed';
+  // The rail only collapses on narrow desktop layouts; touch and small
+  // layouts keep the original markup untouched (pixel-identical phones).
+  const collapsed = desktop && (narrow || railPreference === 'closed');
   const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
+  // Keep a control reachable in every desktop state: the toggle while the
+  // rail is collapsed, the close button while it is open (including a
+  // previously closed rail reopened on a wide desktop).
   railToggle.hidden = !collapsed;
-  railClose.hidden = !collapsed || !open;
+  railClose.hidden = !desktop || !open;
   railToggle.setAttribute('aria-expanded', String(open));
   updatePlaySize();
   if (moveFocus) focusGame();
@@ -144,27 +180,22 @@ railClose.addEventListener('click', () => {
 /* Size the Play screen from the window and the game's own shape.
  * Page-style games use the whole stage. The artwork only bleeds behind. */
 function updatePlaySize() {
-  if (document.body.classList.contains('touch-ui') || !viewportEl) return;
-  const stageW = Math.max(320, viewportEl.clientWidth - 4);
+  // Play sizing belongs to the desktop step-up layout only. Touch UI and
+  // narrow layouts keep their edge-to-edge screen untouched.
+  if (window.innerWidth < 961 || touchUi() || !viewportEl || !stageWrap) return;
+  const stageW = Math.max(1, viewportEl.clientWidth - 8);
   const stageTop = stageWrap.getBoundingClientRect().top + 6;
   const windowH = window.innerHeight;
   // Marquee (~37px + 10px gap) + deck (34px + 6px gap) + stage padding (12px).
   const chrome = 37 + 10 + 34 + 6 + 12;
-  const availH = Math.max(240, windowH - stageTop - chrome);
+  const availH = Math.max(1, windowH - stageTop - chrome);
   const centerY = 47 + availH / 2; // screen center relative to the rig/viewport
   let w;
   let h;
   if (playAspect) {
-    // Widescreen/NES: at least 78% of window height and, for wide games,
-    // 85% of the stage width; never exceed the space left for the furniture.
-    const minH = windowH * 0.79;
-    h = Math.min(availH, Math.max(minH, 1));
+    // Big as the game's shape allows, but always inside the available box.
+    h = availH;
     w = h * playAspect;
-    const minW = playAspect >= 1.5 ? stageW * 0.89 : 0;
-    if (w < minW) {
-      w = Math.min(minW, availH * playAspect);
-      h = w / playAspect;
-    }
     if (w > stageW) {
       w = stageW;
       h = w / playAspect;
@@ -174,10 +205,11 @@ function updatePlaySize() {
     h = availH;
   }
   const root = viewportEl.style;
-  root.setProperty('--play-w', `${Math.ceil(w)}px`);
-  root.setProperty('--play-h', `${Math.ceil(h)}px`);
+  root.setProperty('--play-w', `${Math.floor(w)}px`);
+  root.setProperty('--play-h', `${Math.floor(h)}px`);
   root.setProperty('--play-top', `${Math.round(centerY)}px`);
   root.setProperty('--play-aspect', playAspect ? String(playAspect) : 'auto');
+  viewportEl.dataset.playSized = '1';
 }
 
 window.addEventListener('resize', () => {
@@ -221,15 +253,10 @@ function loadGame(game) {
 
   playAspect = game.aspect ?? GAME_ASPECTS[game.slug] ?? (game.kind === 'nes-rom' ? 256 / 240 : null);
   const controls = resolveControls(game);
-  const legend = game.controls?.preset === 'nes' || (game.kind === 'nes-rom' && !game.controls)
-    ? NES_LEGEND
-    : controls
-      ? [
-          ...(controls.stick ? [['Arrows / WASD', 'Move']] : []),
-          ...controls.buttons.map((b) => [b.label, 'Action']),
-          ...controls.meta.map((b) => [b.label, 'Menu']),
-        ]
-      : [];
+  const legend =
+    game.controls?.preset === 'nes' || (game.kind === 'nes-rom' && !game.controls)
+      ? NES_LEGEND
+      : controlsLegend(game, controls);
   legendEl.replaceChildren();
   for (const [key, meaning] of legend) {
     const dt = document.createElement('dt');
@@ -277,6 +304,9 @@ function loadGame(game) {
 }
 
 async function init() {
+  // Signals to tests that metadata has arrived and the requested game is
+  // installed in the iframe; the view classes alone are not sufficient.
+  window.__cabinetReady = false;
   applyView();
   applyRail();
   const res = await fetch('/cabinet/games-meta.json');
@@ -299,10 +329,14 @@ async function init() {
     games[0];
 
   if (current) loadGame(current);
+  window.__cabinetReady = current?.slug ?? null;
 
   switcherEl.addEventListener('change', () => {
     const next = games.find((g) => g.slug === switcherEl.value);
-    if (next) loadGame(next);
+    if (next) {
+      loadGame(next);
+      window.__cabinetReady = next.slug;
+    }
   });
 }
 

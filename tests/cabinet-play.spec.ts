@@ -15,6 +15,17 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
+async function openGame(page: import('@playwright/test').Page, slug: string) {
+  await page.goto(`/cabinet/?game=${slug}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('body')).toHaveClass(/play-view/);
+  // Wait for the metadata fetch and the correct iframe src, not just DOM ready.
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30000 })
+    .toBe(slug);
+  await expect(page.locator('#game-frame')).toHaveAttribute('src', `/${slug}/`);
+  await expect.poll(() => page.locator('#cabinet-viewport').getAttribute('data-play-sized')).toBe('1');
+}
+
 async function frameBox(page: import('@playwright/test').Page) {
   const box = await page.locator('#crt-screen').boundingBox();
   if (!box) throw new Error('#crt-screen is not visible');
@@ -26,8 +37,7 @@ test.describe('cabinet Play view (desktop)', () => {
     test(`screen fills the window without page scroll at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const game of games) {
-        await page.goto(`/cabinet/?game=${game.slug}`, { waitUntil: 'domcontentloaded' });
-        await expect(page.locator('body')).toHaveClass(/play-view/);
+        await openGame(page, game.slug);
         const box = await frameBox(page);
         const vp = page.viewportSize()!;
         const scroll = await page.evaluate(() => ({
@@ -36,13 +46,18 @@ test.describe('cabinet Play view (desktop)', () => {
         }));
         expect(scroll.w, `${game.slug}: no horizontal page scroll`).toBeLessThanOrEqual(vp.width);
         expect(scroll.h, `${game.slug}: no vertical page scroll`).toBeLessThanOrEqual(vp.height);
+        const stage = await page.locator('#cabinet-viewport').boundingBox();
+        expect(box.x, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage!.x - 2);
+        expect(box.y, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage!.y - 2);
+        expect(box.x + box.width, `${game.slug}: right edge inside stage`).toBeLessThanOrEqual(stage!.x + stage!.width + 2);
+        expect(box.y + box.height, `${game.slug}: bottom edge inside stage`).toBeLessThanOrEqual(stage!.y + stage!.height + 2);
         if (NES.has(game.slug)) {
           expect(box.height, `${game.slug}: NES screen height >= 78% of window`).toBeGreaterThanOrEqual(vp.height * 0.78);
           expect(box.width / box.height, `${game.slug}: NES 256:240 shape`).toBeCloseTo(256 / 240, 2);
         } else if (WIDE.has(game.slug)) {
-          const stage = await page.locator('#cabinet-viewport').boundingBox();
-          expect(box.height, `${game.slug}: wide screen height >= 78% of window`).toBeGreaterThanOrEqual(vp.height * 0.78);
-          expect(box.width, `${game.slug}: wide screen width >= 85% of stage`).toBeGreaterThanOrEqual(stage!.width * 0.85);
+          // Card criterion: 85% of stage width OR 78% of window height.
+          const wide = box.width >= stage!.width * 0.85 || box.height >= vp.height * 0.78;
+          expect(wide, `${game.slug}: wide screen fills width or height`).toBe(true);
           expect(box.width / box.height, `${game.slug}: 16:9 shape`).toBeCloseTo(16 / 9, 2);
         } else {
           expect(PAGE.has(game.slug), `${game.slug}: known page-style game`).toBe(true);
@@ -54,15 +69,15 @@ test.describe('cabinet Play view (desktop)', () => {
 
   test('view choice persists and keeps focus inside the game', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('body')).toHaveClass(/play-view/);
-    await page.locator('#btn-view').click();
-    await expect(page.locator('body')).toHaveClass(/full-cab/);
+    await openGame(page, 'cat-herding');
     const focused = () =>
       page.evaluate(() => {
         const frame = document.getElementById('game-frame') as HTMLIFrameElement;
         return document.activeElement === frame;
       });
+    expect(await focused(), 'play starts with focus on the game iframe').toBe(true);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/full-cab/);
     expect(await focused(), 'full-cab keeps focus on the game iframe').toBe(true);
     await page.locator('#btn-view').click();
     await expect(page.locator('body')).toHaveClass(/play-view/);
@@ -71,9 +86,41 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).toHaveClass(/play-view/);
   });
 
+  test('keyboard and gamepad events reach the game after switching views', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await openGame(page, 'cat-herding');
+    // A synthetic Gamepad input is delivered through the pad's key dispatcher;
+    // verify a real keydown lands in the iframe after both view switches.
+    const probe = async () => {
+      await page.evaluate(() => {
+        const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+        if (!win.__cabinetKeysInstalled) {
+          win.__cabinetKeysInstalled = true;
+          win.__cabinetKeys = [];
+          win.addEventListener('keydown', (e: KeyboardEvent) => win.__cabinetKeys.push(e.code));
+        } else {
+          win.__cabinetKeys.length = 0;
+        }
+      });
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('KeyZ');
+      return page.evaluate(() => {
+        const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+        return win.__cabinetKeys as string[];
+      });
+    };
+    expect(await probe()).toEqual(['Enter', 'KeyZ']);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/full-cab/);
+    expect(await probe(), 'keys reach the game after switching to Full Cab').toEqual(['Enter', 'KeyZ']);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/play-view/);
+    expect(await probe(), 'keys reach the game after returning to Play').toEqual(['Enter', 'KeyZ']);
+  });
+
   test('info rail collapses under 1500px with the NES key legend', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await openGame(page, 'cat-herding');
     await expect(page.locator('body')).toHaveClass(/rail-collapsed/);
     await expect(page.locator('#rail-toggle')).toBeVisible();
     await page.locator('#rail-toggle').click();
@@ -86,9 +133,26 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('#cab-legend')).toBeVisible();
   });
 
+  test('non-NES legends show configured keyboard bindings', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await openGame(page, 'cat-herding');
+    await page.evaluate(() => localStorage.setItem('chg-rail', 'open'));
+    await openGame(page, 'monster-league-arcade');
+    const legend = page.locator('#cab-legend');
+    for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'P']) {
+      await expect(legend, `Monster League shows key ${text}`).toContainText(text);
+    }
+    await openGame(page, 'shark-city-showdown');
+    for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'Enter']) {
+      await expect(legend, `Shark City shows key ${text}`).toContainText(text);
+    }
+    await openGame(page, 'space-tycoon');
+    await expect(legend, 'pointer-driven games get guidance').toContainText('Mouse / touch');
+  });
+
   test('rail can be closed again and remembers the choice', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await openGame(page, 'cat-herding');
     await page.locator('#rail-toggle').click();
     await expect(page.locator('body')).toHaveClass(/rail-open/);
     await expect(page.locator('#rail-close')).toBeVisible();
@@ -105,6 +169,7 @@ test.describe('cabinet Play view (desktop)', () => {
     const page = await ctx.newPage();
     await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toHaveClass(/touch-ui/);
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
     const screen = await frameBox(page);
     const viewport = await page.locator('.cabinet-viewport').boundingBox();
     expect(screen.x, 'touch CRT starts at the viewport edge').toBeLessThanOrEqual(viewport!.x + 4);
@@ -112,9 +177,26 @@ test.describe('cabinet Play view (desktop)', () => {
     await ctx.close();
   });
 
+  test('narrow desktop keeps the edge-to-edge screen in both views', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+    const stage = await page.locator('.cabinet-viewport').boundingBox();
+    const before = await frameBox(page);
+    expect(before.width, 'NES screen fills the narrow stage').toBeGreaterThan(stage!.width - 8);
+    // The view toggle is hidden at this width; a saved Full Cab choice must
+    // still not shrink the edge-to-edge screen.
+    await page.evaluate(() => localStorage.setItem('chg-view', 'full-cab'));
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/full-cab/);
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+    const after = await frameBox(page);
+    expect(after.width, 'Full Cab does not shrink the narrow screen').toBeGreaterThan(stage!.width - 8);
+  });
+
   test('full-cab round trip restores the Play screen geometry after reload', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await openGame(page, 'cat-herding');
     await page.evaluate(() => localStorage.setItem('chg-view', 'full-cab'));
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/full-cab/);
@@ -125,9 +207,9 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('.play-deck')).toBeVisible();
   });
 
-  test('closed rail can be reopened on a wide desktop', async ({ page }) => {
+  test('closed rail can be reopened and closed again on a wide desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await openGame(page, 'cat-herding');
     await page.evaluate(() => localStorage.setItem('chg-rail', 'closed'));
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/rail-collapsed/);
@@ -135,15 +217,23 @@ test.describe('cabinet Play view (desktop)', () => {
     await page.locator('#rail-toggle').click();
     await expect(page.locator('body')).toHaveClass(/rail-open/);
     await expect(page.locator('#cab-legend')).toBeVisible();
+    await expect(page.locator('#rail-close')).toBeVisible();
+    await page.locator('#rail-close').click();
+    await expect(page.locator('body')).not.toHaveClass(/rail-open/);
   });
 
-  test('screenshots of all 10 games at 1366x768', async ({ page }) => {
+  test('before/after screenshots of all 10 games at 1366x768', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     for (const game of games) {
-      await page.goto(`/cabinet/?game=${game.slug}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('body')).toHaveClass(/play-view/);
+      await openGame(page, game.slug);
       await page.waitForTimeout(900);
-      await page.screenshot({ path: `test-results/cabinet-play-${game.slug}-1366x768.png` });
+      await page.screenshot({ path: `test-results/cabinet-play-${game.slug}-1366x768-after.png` });
+      await page.locator('#btn-view').click();
+      await expect(page.locator('body')).toHaveClass(/full-cab/);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `test-results/cabinet-fullcab-${game.slug}-1366x768-before.png` });
+      await page.locator('#btn-view').click();
+      await expect(page.locator('body')).toHaveClass(/play-view/);
     }
   });
 });

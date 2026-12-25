@@ -217,6 +217,7 @@ body {
   }
 }
 
+@media (min-width: 961px) {
 body.play-view:not(.touch-ui) .cabinet-rig {
   height: 100%;
   width: 100%;
@@ -451,7 +452,7 @@ body.crt-on .crt-scanlines {
 }
 
 @media (min-width: 961px) {
-  body:not(.touch-ui).rail-collapsed.rail-open .rail-close:not([hidden]) {
+  body:not(.touch-ui) .rail-close:not([hidden]) {
     display: block;
   }
 }
@@ -482,7 +483,7 @@ body.crt-on .crt-scanlines {
     display: none;
   }
 
-  body:not(.touch-ui).rail-collapsed:not(.rail-open) .rail-toggle {
+  body:not(.touch-ui).rail-collapsed .rail-toggle {
     display: block;
   }
 }
@@ -594,6 +595,7 @@ body.crt-on .crt-scanlines {
 .deck-link:hover {
   color: var(--tertiary);
   text-decoration: underline;
+}
 }
 
 /* Mobile (< 960px): Edge-to-Edge Playable CRT Viewport + Compact Top Bar */
