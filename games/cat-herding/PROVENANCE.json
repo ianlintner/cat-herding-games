@@ -2,11 +2,12 @@
   "name": "Cat Herding (NES)",
   "sourceRepo": "ianlintner/cat-herding",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "55ed0cde4c0cdeb9919f434862a32ba71bd561d4",
+  "sourceCommit": "9887e96009520899566bf7c27f14f8aa265015a1",
   "sourcePath": "build/catherding.nes",
   "file": "catherding.nes",
   "bytes": 49168,
-  "sha256": "73891a610394c6f8f32ad35a3e498f42862ca236e600af7d17b233a67f40ade1",
-  "buildDate": "2026-12-08",
-  "publicationApproval": "Ian approved promoting the drifted NES ROMs on 2026-12-18 ('1 PROMOTE YES ALL') for kanban t_acfd5944 (CAB-06)"
+  "sha256": "9776038de7e46016a4f005a3007065075d8f6ccc306ae03806f48a064a10fbfd",
+  "buildDate": "2026-12-25",
+  "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
+  "buildNote": "Built off-box from the pinned commit with the vendored art kit, cc65 and FamiStudio 4.5.3; make validate passes."
 }

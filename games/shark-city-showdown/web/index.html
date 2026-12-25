@@ -2,12 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-<title>Brawler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Shark City Showdown</title>
 <style>
-html, body, #canvas { margin: 0; padding: 0; border: 0; }
-body { background: #140f24; color: #eee; font-family: sans-serif; overflow: hidden; }
-#canvas { display: block; outline: none; }
+html, body { margin: 0; padding: 0; border: 0; height: 100%; }
+body {
+	background: #140f24; color: #eee; font-family: sans-serif; overflow: hidden;
+	touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+	-webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+	--cw: min(100vw, calc(100dvh * 16 / 9)); /* 16:9 playfield width, never cropped */
+}
+/* The canvas keeps Godot's 1280x720 backing store; CSS only scales it. */
+#canvas {
+	display: block; outline: none; position: absolute; top: 0; left: 50%;
+	transform: translateX(-50%); touch-action: none;
+	width: var(--cw) !important; height: calc(var(--cw) * 9 / 16) !important;
+}
 #canvas:focus { outline: none; }
 #status {
 	position: absolute; inset: 0; display: flex; flex-direction: column;
@@ -15,6 +25,85 @@ body { background: #140f24; color: #eee; font-family: sans-serif; overflow: hidd
 }
 #status progress { width: 50%; max-width: 360px; }
 #notice { margin-top: 1em; color: #f88; max-width: 80%; text-align: center; }
+
+/* ---- Touch deck (virtual gamepad) ---- */
+#deck { display: none; position: absolute; z-index: 5; font-family: Impact, 'Arial Black', sans-serif; }
+body.touch #deck { display: block; }
+#deck * { touch-action: none; box-sizing: border-box; }
+#pad {
+	position: absolute; width: var(--pad); height: var(--pad); border-radius: 50%;
+	background: radial-gradient(circle, rgba(91, 143, 201, .25) 0%, rgba(20, 15, 36, .55) 100%);
+	border: 4px solid #5b8fc9;
+}
+#pad::before, #pad::after {
+	content: ''; position: absolute; background: rgba(255, 255, 255, .18); border-radius: 4px;
+}
+#pad::before { left: 50%; top: 12%; bottom: 12%; width: 6px; margin-left: -3px; }
+#pad::after { top: 50%; left: 12%; right: 12%; height: 6px; margin-top: -3px; }
+#knob {
+	position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%;
+	border-radius: 50%; background: #ffe14f; border: 4px solid #14131f; opacity: .9;
+}
+#pad.on { border-color: #ffe14f; }
+#btns {
+	position: absolute; width: calc(var(--btn) * 2 + 12px); height: calc(var(--btn) * 2 + 12px);
+	display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.btn {
+	width: var(--btn); height: var(--btn); border-radius: 50%; border: 4px solid #14131f;
+	color: #fff; font-size: calc(var(--btn) * .3); letter-spacing: 1px; display: flex;
+	align-items: center; justify-content: center; cursor: pointer;
+	text-shadow: 0 2px 0 #14131f; box-shadow: 0 5px 0 #14131f;
+}
+.btn.on { transform: translateY(4px); box-shadow: 0 1px 0 #14131f; filter: brightness(1.35); }
+.btn[data-btn=atk] { background: #ff4f5e; }
+.btn[data-btn=jump] { background: #e8a900; }
+.btn[data-btn=spc] { background: #3d7de0; }
+.btn[data-btn=back] { background: #2fa86b; }
+#sys { position: absolute; display: flex; gap: 10px; }
+.pill {
+	min-width: 72px; height: 40px; padding: 0 14px; border-radius: 20px; border: 3px solid #14131f;
+	background: #ffe14f; color: #14131f; font-size: 17px; letter-spacing: 1px; display: flex;
+	align-items: center; justify-content: center; cursor: pointer;
+}
+.pill.on { filter: brightness(1.3); transform: translateY(2px); }
+#hint { display: none; position: absolute; color: #9fb0e8; font-size: 13px; letter-spacing: 1px; }
+
+/* Portrait: handheld layout. 16:9 canvas flush to the top, arcade deck fills the rest. */
+@media (orientation: portrait) {
+	body { --pad: min(46vw, 200px); --btn: min(20vw, 84px); }
+	#deck {
+		left: 0; right: 0; bottom: 0; top: calc(100vw * 9 / 16);
+		background: linear-gradient(180deg, #1d1650 0%, #140f24 100%);
+		border-top: 4px solid #ffe14f; padding-bottom: env(safe-area-inset-bottom);
+	}
+	#canvas { left: 0; transform: none; }
+	#sys { top: 16px; left: 0; right: 0; justify-content: center; }
+	.pill { height: 48px; min-width: 88px; font-size: 20px; }
+	#hint { display: block; top: 76px; left: 0; right: 0; text-align: center; }
+	#pad { left: max(14px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom) + 36px); }
+	#btns { right: max(14px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 36px); }
+}
+/* Landscape: full-height canvas, translucent thumb overlay clear of the notch. */
+@media (orientation: landscape) {
+	body { --pad: min(150px, 38dvh); --btn: min(68px, 17dvh); }
+	#deck { inset: 0; pointer-events: none; }
+	#deck > * { pointer-events: auto; opacity: .7; }
+	#pad {
+		left: calc(env(safe-area-inset-left) + 20px);
+		bottom: calc(env(safe-area-inset-bottom) + 14px);
+	}
+	#btns {
+		right: calc(env(safe-area-inset-right) + 20px);
+		bottom: calc(env(safe-area-inset-bottom) + 14px);
+	}
+	/* Column under the HUD's own pause/mute icons (top ~8% of the canvas). */
+	#sys {
+		top: calc(env(safe-area-inset-top) + 13dvh); right: calc(env(safe-area-inset-right) + 12px);
+		flex-direction: column; align-items: flex-end;
+	}
+	.pill { height: 34px; min-width: 60px; font-size: 15px; }
+}
 </style>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -22,6 +111,21 @@ body { background: #140f24; color: #eee; font-family: sans-serif; overflow: hidd
 </head>
 <body>
 <canvas id="canvas" tabindex="0">HTML5 canvas appears to be unsupported in the current browser.</canvas>
+<div id="deck">
+	<div id="sys">
+		<div class="pill" data-btn="start">START</div>
+		<div class="pill" data-btn="pause">PAUSE</div>
+		<div class="pill" data-btn="mute">MUTE</div>
+	</div>
+	<div id="hint">ROTATE FOR WIDE VIEW</div>
+	<div id="pad"><div id="knob"></div></div>
+	<div id="btns">
+		<div class="btn" data-btn="spc">SPC</div>
+		<div class="btn" data-btn="jump">JMP</div>
+		<div class="btn" data-btn="back">BCK</div>
+		<div class="btn" data-btn="atk">ATK</div>
+	</div>
+</div>
 <div id="status">
 	<div>Loading&hellip;</div>
 	<progress id="progress" value="0" max="1"></progress>
@@ -29,7 +133,10 @@ body { background: #140f24; color: #eee; font-family: sans-serif; overflow: hidd
 </div>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":51912152,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22636916,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// Keep the 1280x720 backing store and let CSS scale it: the portrait layout needs a
+// 16:9 canvas flush to the top, which the adaptive (full-window) policy cannot give.
+GODOT_CONFIG.canvasResizePolicy = 1;
 const engine = new Engine(GODOT_CONFIG);
 const canvas = document.getElementById('canvas');
 const status = document.getElementById('status');
@@ -56,8 +163,8 @@ function unlockAudio() {
 		}
 	} catch (e) { /* audio is optional */ }
 }
-['pointerdown', 'keydown', 'touchend'].forEach(function (name) {
-	window.addEventListener(name, unlockAudio, { capture: true });
+['pointerdown', 'keydown', 'touchstart', 'touchend'].forEach(function (name) {
+	window.addEventListener(name, unlockAudio, { capture: true, passive: true });
 });
 
 // Arrow keys / space must not scroll the host page when embedded.
@@ -66,6 +173,130 @@ window.addEventListener('keydown', function (ev) {
 		ev.preventDefault();
 	}
 }, { capture: true });
+
+// ---- Virtual gamepad -------------------------------------------------------
+// Publishes plain properties on window.__fcbTouch every change; the game polls them
+// (scripts/touch_bridge.gd). Quick taps are held for MIN_HOLD ms so they survive
+// until the next engine frame. CSP-safe: addEventListener only, script-src hash stays valid.
+(function () {
+	const MIN_HOLD = 80;
+	const deck = document.getElementById('deck');
+	const pad = document.getElementById('pad');
+	const knob = document.getElementById('knob');
+	const T = { active: false, dx: 0, dy: 0, atk: false, jump: false, spc: false,
+		back: false, start: false, pause: false, mute: false };
+	window.__fcbTouch = T;
+	const names = ['atk', 'jump', 'spc', 'back', 'start', 'pause', 'mute'];
+	const down = {};      // name -> Set of pointerIds holding it
+	const until = {};     // name -> release-linger deadline
+	let padId = null;
+	let pdx = 0;
+	let pdy = 0;
+	let dirUntil = 0;
+	let ldx = 0;
+	let ldy = 0;
+
+	function publish() {
+		const now = performance.now();
+		names.forEach(function (n) {
+			T[n] = (down[n] && down[n].size > 0) || now < (until[n] || 0);
+		});
+		const held = padId !== null || now < dirUntil;
+		T.dx = padId !== null ? pdx : (held ? ldx : 0);
+		T.dy = padId !== null ? pdy : (held ? ldy : 0);
+	}
+	function later() { setTimeout(publish, MIN_HOLD + 10); }
+
+	function setActive(on) {
+		if (T.active === on) { return; }
+		T.active = on;
+		document.body.classList.toggle('touch', on);
+		if (!on) { releaseAll(); }
+	}
+	function releaseAll() {
+		names.forEach(function (n) { down[n] = new Set(); until[n] = 0; });
+		document.querySelectorAll('[data-btn].on').forEach(function (e) { e.classList.remove('on'); });
+		padId = null; pdx = 0; pdy = 0; dirUntil = 0;
+		knob.style.transform = '';
+		pad.classList.remove('on');
+		publish();
+	}
+
+	// Buttons: each pointer id tracked separately so multi-touch never sticks.
+	deck.querySelectorAll('[data-btn]').forEach(function (el) {
+		const n = el.dataset.btn;
+		down[n] = new Set();
+		el.addEventListener('pointerdown', function (ev) {
+			ev.preventDefault();
+			try { el.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
+			down[n].add(ev.pointerId);
+			el.classList.add('on');
+			publish();
+		});
+		function release(ev) {
+			if (!down[n].delete(ev.pointerId)) { return; }
+			if (down[n].size === 0) { el.classList.remove('on'); }
+			until[n] = performance.now() + MIN_HOLD;
+			publish();
+			later();
+		}
+		['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+			el.addEventListener(t, release);
+		});
+	});
+
+	// D-pad / thumb stick: 8-way from the pointer offset against the pad centre.
+	function padMove(ev) {
+		const r = pad.getBoundingClientRect();
+		const rad = r.width / 2;
+		const vx = (ev.clientX - (r.left + rad)) / rad;
+		const vy = (ev.clientY - (r.top + rad)) / rad;
+		pdx = vx > 0.3 ? 1 : (vx < -0.3 ? -1 : 0);
+		pdy = vy > 0.3 ? 1 : (vy < -0.3 ? -1 : 0);
+		const k = Math.min(1, Math.hypot(vx, vy));
+		const a = Math.atan2(vy, vx);
+		knob.style.transform = 'translate(' + (Math.cos(a) * k * rad * 0.55) + 'px,' +
+			(Math.sin(a) * k * rad * 0.55) + 'px)';
+		publish();
+	}
+	pad.addEventListener('pointerdown', function (ev) {
+		ev.preventDefault();
+		if (padId !== null) { return; }
+		padId = ev.pointerId;
+		try { pad.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
+		pad.classList.add('on');
+		padMove(ev);
+	});
+	pad.addEventListener('pointermove', function (ev) {
+		if (ev.pointerId === padId) { ev.preventDefault(); padMove(ev); }
+	});
+	function padRelease(ev) {
+		if (ev.pointerId !== padId) { return; }
+		ldx = pdx; ldy = pdy;
+		padId = null; pdx = 0; pdy = 0;
+		dirUntil = performance.now() + MIN_HOLD;
+		knob.style.transform = '';
+		pad.classList.remove('on');
+		publish();
+		later();
+	}
+	['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+		pad.addEventListener(t, padRelease);
+	});
+	window.addEventListener('blur', releaseAll);
+	deck.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+
+	// Auto show on a coarse pointer or the first real touch; hide for a physical
+	// keyboard or gamepad (the next touch brings the deck back).
+	if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { setActive(true); }
+	window.addEventListener('pointerdown', function (ev) {
+		if (ev.pointerType === 'touch') { setActive(true); }
+	}, { capture: true, passive: true });
+	window.addEventListener('keydown', function (ev) {
+		if (ev.isTrusted && T.active) { setActive(false); }
+	}, { capture: true, passive: true });
+	window.addEventListener('gamepadconnected', function () { setActive(false); });
+})();
 
 function fail(msg) {
 	status.style.display = 'flex';

@@ -3,7 +3,7 @@
     {
       "route": "/shark-city-showdown/*",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-0r/+pu6YbXRE2HFc6S1c+Px0ARCLFwvphOEAoZxlVfA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'"
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-ZPg98uf1WSH4DpPEdQtV6C5nbvAW314VBC+u42zg0YA=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'"
       }
     },
     {

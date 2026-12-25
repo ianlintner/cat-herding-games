@@ -121,7 +121,7 @@
       "label": "NES homebrew (WIP)",
       "repo": "ianlintner/cat-herding",
       "private": true,
-      "ref": "55ed0cde4c0cdeb9919f434862a32ba71bd561d4",
+      "ref": "9887e96009520899566bf7c27f14f8aa265015a1",
       "workdir": ".",
       "output": "dist/cat-herding",
       "rom": "games/cat-herding/catherding.nes",
@@ -143,7 +143,7 @@
       "label": "NES homebrew (WIP)",
       "repo": "ianlintner/8bitspace",
       "private": true,
-      "ref": "84876a4f6d1c76b2605bd4f0637a7cb26609bc93",
+      "ref": "06a3d414cfdeefd75b8d3ea789c549af37b455c6",
       "workdir": ".",
       "output": "dist/8bitspace",
       "rom": "games/8bitspace/8bitspace.nes",
@@ -165,7 +165,7 @@
       "label": "NES homebrew (WIP)",
       "repo": "ianlintner/nes-tetris-spike",
       "private": true,
-      "ref": "86b80f27501f657b1868a12ffb30997ff79639fe",
+      "ref": "dd567eb703e0a78d05de9bfc35b4f76af9e05734",
       "workdir": ".",
       "output": "dist/pawfall",
       "rom": "games/pawfall/pawfall.nes",
@@ -187,7 +187,7 @@
       "label": "NES homebrew (WIP)",
       "repo": "ianlintner/guild-and-greed",
       "private": true,
-      "ref": "42ca4b5eecd5247bcb9660c0208a7977ddc14436",
+      "ref": "b9cf08e8d6e578c21f09d6f023e0f1a01848c691",
       "workdir": ".",
       "output": "dist/guild-and-greed",
       "rom": "games/guild-and-greed/guild-and-greed.nes",
@@ -209,28 +209,19 @@
       "label": "Godot web build",
       "repo": "ianlintner/fission-city-brawl",
       "private": true,
-      "ref": "fb34f90530ff103d0dd2d5ef2ebe3330220e8e73",
+      "ref": "042682899c1180a8097e8256344105e446ee6b0c",
       "workdir": ".",
       "output": "dist/shark-city-showdown",
       "webDir": "games/shark-city-showdown/web",
       "provenance": "games/shark-city-showdown/PROVENANCE.json",
       "thumbnail": "/thumbnails/shark-city-showdown.png",
-      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew and brawl through Chum Harbor. Stick to move, punch, jump and unleash a special.",
+      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
       "status": "playable",
       "tags": [
         "beat-em-up",
         "arcade",
         "godot"
-      ],
-      "controls": {
-        "stick": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD" },
-        "buttons": [
-          { "label": "Attack", "code": "KeyJ" },
-          { "label": "Jump", "code": "KeyK" },
-          { "label": "Special", "code": "KeyL" }
-        ],
-        "meta": [{ "label": "Start", "code": "Enter" }]
-      }
+      ]
     }
   ]
 }

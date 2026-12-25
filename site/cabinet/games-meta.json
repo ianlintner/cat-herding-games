@@ -264,7 +264,7 @@
     {
       "slug": "shark-city-showdown",
       "title": "Shark City Showdown",
-      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew and brawl through Chum Harbor. Stick to move, punch, jump and unleash a special.",
+      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
       "kind": "godot-prebuilt",
       "label": "Godot web build",
       "tags": [
@@ -283,34 +283,7 @@
         "width": 49.2,
         "height": 20.8
       },
-      "controls": {
-        "stick": {
-          "up": "KeyW",
-          "down": "KeyS",
-          "left": "KeyA",
-          "right": "KeyD"
-        },
-        "buttons": [
-          {
-            "label": "Attack",
-            "code": "KeyJ"
-          },
-          {
-            "label": "Jump",
-            "code": "KeyK"
-          },
-          {
-            "label": "Special",
-            "code": "KeyL"
-          }
-        ],
-        "meta": [
-          {
-            "label": "Start",
-            "code": "Enter"
-          }
-        ]
-      },
+      "controls": null,
       "number": "10"
     }
   ]
