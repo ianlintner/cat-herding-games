@@ -175,8 +175,7 @@ test('shark-city-showdown: Godot web export boots and reaches gameplay', async (
   await page.waitForFunction(() => (window as any).__godotReady === true, null, { timeout: 150_000 });
   const mode = () => page.evaluate(() => (window as any).__fcb?.mode ?? null);
   await expect.poll(mode, { timeout: 30_000 }).toBe('title');
-  await page.mouse.click(640, 360); // focus the canvas and unlock audio
-  await page.keyboard.press('Enter');
+  await page.mouse.click(640, 360); // a click or tap on the title starts the game
   await expect.poll(mode, { timeout: 20_000 }).toBe('select');
   await page.keyboard.press('Enter');
   await expect.poll(mode, { timeout: 20_000 }).toBe('play');
@@ -211,8 +210,7 @@ test('shark-city-showdown: Cabinet Mode embeds the game and keyboard reaches it 
       () => ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__fcb?.mode ?? null,
     );
   await expect.poll(mode, { timeout: 150_000 }).toBe('title');
-  await frame.locator('canvas#canvas').click(); // frame click re-grabs canvas focus
-  await page.keyboard.press('Enter');
+  await frame.locator('canvas#canvas').click(); // starts from the title and gives the frame keyboard focus
   await expect.poll(mode, { timeout: 20_000 }).toBe('select');
   await page.keyboard.press('Enter');
   await expect.poll(mode, { timeout: 20_000 }).toBe('play');
