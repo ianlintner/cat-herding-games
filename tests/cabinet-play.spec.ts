@@ -194,21 +194,25 @@ test.describe('cabinet Play view (desktop)', () => {
     await ctx.close();
   });
 
-  test('narrow desktop keeps the edge-to-edge screen in both views', async ({ page }) => {
+  test('narrow desktop keeps the edge-to-edge screen whatever view is saved', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 600 });
     await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
     const stage = await page.locator('.cabinet-viewport').boundingBox();
     const before = await frameBox(page);
     expect(before.width, 'NES screen fills the narrow stage').toBeGreaterThan(stage!.width - 8);
-    // The view toggle is hidden at this width; a saved Full Cab choice must
-    // still not shrink the edge-to-edge screen.
+    // Below 961px the view toggle is hidden and Play/Full Cab do not exist;
+    // a saved Full Cab choice must never shrink the edge-to-edge screen, and
+    // the view classes must not leak into this fallback layout.
+    await expect(page.locator('body')).not.toHaveClass(/play-view/);
     await page.evaluate(() => localStorage.setItem('chg-view', 'full-cab'));
     await page.reload();
-    await expect(page.locator('body')).toHaveClass(/full-cab/);
     await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+    await expect(page.locator('body')).not.toHaveClass(/full-cab/);
+    await expect(page.locator('body')).not.toHaveClass(/play-view/);
     const after = await frameBox(page);
     expect(after.width, 'Full Cab does not shrink the narrow screen').toBeGreaterThan(stage!.width - 8);
+    expect(after.height, 'fallback screen geometry is identical to the default view').toBeCloseTo(before.height, 0);
   });
 
   test('full-cab round trip restores the Play screen geometry after reload', async ({ page }) => {

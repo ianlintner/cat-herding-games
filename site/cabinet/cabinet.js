@@ -38,9 +38,25 @@ function keyLabel(code) {
   return code;
 }
 
-function controlsLegend(_game, controls) {
+// The shared controls data only covers games the hub drives with the on-screen
+// pad. These keyboard bindings are what the games themselves listen for, shown
+// in the info rail when a game has no pad layout.
+const KEYBOARD_HINTS = {
+  'shark-city-showdown': [
+    ['W A S D', 'Move'],
+    ['J', 'Attack'],
+    ['K', 'Jump'],
+    ['L', 'Special'],
+    ['Enter', 'Start'],
+  ],
+};
+
+// Every legend row is [keys / action]. A game without a keyboard layout
+// (touch or pointer driven) gets accurate guidance instead of an empty list.
+function controlsLegend(game, controls) {
   if (!controls) {
-    return [['Mouse / touch', 'Play']];
+    const hint = KEYBOARD_HINTS[game?.slug];
+    return hint ?? [['Mouse / touch', 'Tap or drag to play']];
   }
   const legend = [];
   if (controls.stick) {
@@ -115,6 +131,19 @@ function applyPadVisibility() {
 let playAspect = null; // null = page-style game, fill the whole stage
 let viewMode = localStorage.getItem('chg-view') === 'full-cab' ? 'full-cab' : 'play';
 
+// Both view modes exist only in the desktop step-up layout (961px+ with a
+// fine pointer, the same boundary as the CSS breakpoints and the view
+// toggle). Touch UI and narrow layouts keep their edge-to-edge screen, so
+// the stored view choice must not leak into them.
+function desktopLayout() {
+  return window.innerWidth >= 961 && !touchUi();
+}
+// Class the body should carry for the active view in the current layout:
+// fallback layouts get neither class, whatever is saved in localStorage.
+function effectiveView() {
+  return desktopLayout() ? viewMode : null;
+}
+
 function focusGame() {
   try {
     frameEl.contentWindow?.focus();
@@ -124,9 +153,17 @@ function focusGame() {
 }
 
 function applyView() {
-  const play = viewMode === 'play';
+  const effective = effectiveView();
+  const play = effective === 'play';
+  const fullCab = effective === 'full-cab';
   document.body.classList.toggle('play-view', play);
-  document.body.classList.toggle('full-cab', !play);
+  document.body.classList.toggle('full-cab', fullCab);
+  if (!effective) {
+    viewBtn.textContent = 'Full Cab';
+    viewBtn.setAttribute('aria-pressed', 'false');
+    updatePlaySize();
+    return;
+  }
   viewBtn.textContent = play ? 'Full Cab' : 'Back to Play';
   viewBtn.setAttribute('aria-pressed', String(!play));
   updatePlaySize();
@@ -148,18 +185,18 @@ viewBtn.addEventListener('click', () => {
 let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
 
 function applyRail({ moveFocus = false } = {}) {
-  const desktop = window.innerWidth >= 961 && !touchUi();
+  const desktop = desktopLayout();
   const narrow = window.innerWidth < 1500;
-  // The rail only collapses on narrow desktop layouts; touch and small
-  // layouts keep the original markup untouched (pixel-identical phones).
+  // The rail only collapses on desktop layouts; touch and small layouts keep
+  // the original markup untouched (pixel-identical phones).
   const collapsed = desktop && (narrow || railPreference === 'closed');
   const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
-  // Keep a control reachable in every desktop state: the edge toggle while
-  // the rail is collapsed, the close button inside the rail while it is open.
-  // Showing both at once at 961-1499px would wrap the info panel into a new
-  // grid row and collapse the stage, so the two are mutually exclusive.
+  // Keep a control reachable in every desktop rail state: the edge toggle
+  // while the rail is collapsed, the close button inside it while it is open.
+  // At 961-1499px showing both would wrap the info panel into a new grid row
+  // and collapse the stage, so the two are mutually exclusive.
   railToggle.hidden = !collapsed || open;
   railClose.hidden = !desktop || !open;
   railToggle.setAttribute('aria-expanded', String(open));
@@ -184,7 +221,7 @@ railClose.addEventListener('click', () => {
 function updatePlaySize() {
   // Play sizing belongs to the desktop step-up layout only. Touch UI and
   // narrow layouts keep their edge-to-edge screen untouched.
-  if (window.innerWidth < 961 || touchUi() || !viewportEl || !stageWrap) return;
+  if (!desktopLayout() || effectiveView() !== 'play' || !viewportEl || !stageWrap) return;
   const stageW = Math.max(1, viewportEl.clientWidth - 8);
   const stageTop = stageWrap.getBoundingClientRect().top + 6;
   const windowH = window.innerHeight;
@@ -215,8 +252,8 @@ function updatePlaySize() {
 }
 
 window.addEventListener('resize', () => {
+  applyView();
   applyRail();
-  if (viewMode === 'play') updatePlaySize();
 });
 
 function applyControls(game) {
@@ -297,7 +334,7 @@ function loadGame(game) {
   switcherEl.value = game.slug;
   applyControls(game);
   applyRail();
-  if (viewMode === 'play') updatePlaySize();
+  applyView();
   focusGame();
 
   const url = new URL(window.location.href);
