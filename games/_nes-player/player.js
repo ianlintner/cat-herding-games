@@ -227,22 +227,35 @@
   }
 
   function setSource(source, map) {
+    var changed = false;
     Object.keys(NAMES).forEach(function (name) {
-      if (source === 'code') {
-        // `map` is keyed by physical code for keyboard state.
-        return;
-      }
       var next = !!map[name];
       if (next && !isDown(name) && debug.state === 'running') held.latch[name] = true;
+      if (held[source][name] !== next) changed = true;
       held[source][name] = next;
     });
+    // Only report to the emulator once it is running, and only on a change: a
+    // ready/paused press must not emit a buttonDown the ROM later replays.
+    // A source that is being cleared (pause/blur/game switch) always syncs.
+    if (!changed) return;
+    if (debug.state !== 'running' && Object.keys(map).length) return;
     syncButtons();
   }
 
   function setKey(code, down) {
-    if (down && !isDown(KEYS[code]) && debug.state === 'running') held.latch[KEYS[code]] = true;
     held.code[code] = down;
+    // Only a press made while the ROM is running is latched to a frame; a
+    // ready/paused key event must not create a button event for the emulator.
+    // Releases always sync so nothing can stick down.
+    if (down && debug.state !== 'running') return;
     syncButtons();
+  }
+
+  // A tap made before the ROM is running (ready/paused) must not be replayed
+  // from the frame latch when the first emulated frame starts: only presses
+  // made while running keep their latch.
+  function clearStaleLatch() {
+    Object.keys(held.latch).forEach(function (name) { held.latch[name] = false; });
   }
 
   function clearFrameLatch() {
@@ -285,13 +298,15 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     if (e.repeat) return;
+    // Only a running ROM latches a press: a tap made in the ready or paused
+    // state must not be replayed on the first emulated frame.
+    if (debug.state === 'running') held.latch[name] = true;
     setKey(e.code, true);
   }, { passive: false });
+  // Keyup must ALWAYS be processed: a key released while a modifier is held
+  // (or after focus moved to a native control) would otherwise stay stuck down.
   window.addEventListener('keyup', function (e) {
-    var name = KEYS[e.code];
-    if (!name) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
+    if (!KEYS[e.code]) return;
     setKey(e.code, false);
   }, { passive: false });
 
@@ -331,15 +346,19 @@
   function setTouchBtn(pointerId, el) {
     var prev = touchPointerBtn[pointerId];
     if (prev === el) return;
-    if (prev) prev.classList.remove('down');
-    if (el) el.classList.add('down');
     touchPointerBtn[pointerId] = el || null;
     // Recompute from every live pointer: lifting one thumb must not release a
-    // button that another thumb is still holding.
+    // button that another thumb is still holding, and the highlight follows the
+    // button's combined state rather than the pointer that moved.
     var next = {};
     Object.keys(touchPointerBtn).forEach(function (id) {
       var btn = touchPointerBtn[id];
-      if (btn) next[btn.getAttribute('data-btn')] = true;
+      if (!btn) return;
+      next[btn.getAttribute('data-btn')] = true;
+      return;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (b) {
+      b.classList.toggle('down', Boolean(next[b.getAttribute('data-btn')]));
     });
     setSource('touch', next);
   }
@@ -425,6 +444,9 @@
   function resume() {
     if (running || debug.state === 'loading' || debug.state === 'ready' || debug.state === 'error') return;
     running = true; last = performance.now(); acc = 0;
+    // releaseAll() already cleared the latch on pause; clear again so a tap
+    // made between pause and resume can never replay on the first frame.
+    clearStaleLatch();
     pausedEl.hidden = true;
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     debug.state = 'running';
@@ -448,9 +470,9 @@
   });
   window.addEventListener('blur', function () {
     // Keep emulating on blur, but never leave a key stuck down (card item 4).
+    // releaseAll() also lifts the gamepad source and touch highlights.
     inputBlocked = true;
     releaseAll();
-    if (navigator.getGamepads) setSource('pad', {});
   });
   window.addEventListener('focus', function () { inputBlocked = false; });
   pausedEl.addEventListener('click', resume);

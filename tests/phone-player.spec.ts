@@ -204,6 +204,50 @@ test('cabinet footer hint: visible in portrait, gone in landscape', async ({ bro
 });
 
 // ---------------------------------------------------------------- item 4
+test('modifiers never leave a game key stuck down (keyup always releases)', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await startRom(page);
+  for (const mod of ['Control', 'Alt', 'Meta']) {
+    const before = await dbg(page);
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(async () => (await dbg(page)).downs.length, { timeout: 5_000 }).toBeGreaterThan(before.downs.length);
+    await page.keyboard.down(mod);
+    await page.keyboard.up('ArrowRight'); // released while the modifier is held
+    await page.keyboard.up(mod);
+    await expect.poll(async () => (await dbg(page)).ups.slice(before.ups.length).filter((e) => e.button === 'RIGHT').length, {
+      timeout: 2_000, message: `${mod}: RIGHT released`,
+    }).toBeGreaterThan(0);
+    await page.waitForTimeout(200);
+    const now = await dbg(page);
+    expect(now.ups.filter((e) => e.button === 'RIGHT').length, `${mod}: RIGHT stays released`).toBe(
+      now.ups.slice(before.ups.length).filter((e) => e.button === 'RIGHT').length + before.ups.filter((e) => e.button === 'RIGHT').length,
+    );
+  }
+});
+
+// A tap made before the ROM is running must not be replayed on the first frame.
+test('a pre-start key tap is not replayed by the frame latch', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await playerReady(page);
+  await page.keyboard.press('x'); // down+up while the ROM is still 'ready'
+  await page.waitForTimeout(50);
+  await page.locator('#start').click();
+  await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'running');
+  await page.waitForTimeout(200);
+  const d = await dbg(page);
+  expect(d.downs.some((e) => e.button === 'A'), 'no stale A press after start').toBe(false);
+  expect(d.ups.some((e) => e.button === 'A'), 'no stale A release after start').toBe(false);
+  // A tap while running still latches for at least one emulated frame.
+  const before = d.downs.length;
+  await page.keyboard.press('x');
+  await page.waitForTimeout(150);
+  const after = await dbg(page);
+  const tapDown = after.downs.slice(before).find((e) => e.button === 'A');
+  const tapUp = after.ups.find((e) => e.button === 'A' && tapDown && e.frame > tapDown.frame);
+  expect(tapDown, 'running tap reaches the ROM').toBeTruthy();
+  expect(tapUp, 'running tap is held for at least one frame').toBeTruthy();
+});
+
 test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel', async ({ browser }) => {
   const ctx = await touchCtx(browser, PHONES.portrait);
   const page = await ctx.newPage();
@@ -243,12 +287,18 @@ test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel
     el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 92 }));
   });
   const twoDowns = (await dbg(page)).downs.filter((e) => e.button === 'A').length;
+  const twoUpsBefore = (await dbg(page)).ups.length;
+  const highlighted = () => page.evaluate(() => document.querySelector('#touch [data-btn=A]')!.classList.contains('down'));
+  expect(await highlighted(), 'A highlight is on while two pointers hold it').toBe(true);
   await page.evaluate(() => {
     const el = document.querySelector('#touch [data-btn=A]') as HTMLElement;
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 91 }));
   });
   await page.waitForTimeout(120);
   expect((await dbg(page)).downs.filter((e) => e.button === 'A').length, 'second pointer keeps A held').toBe(twoDowns);
+  // A premature release would show up as a buttonUp, not a new press.
+  expect((await dbg(page)).ups.slice(twoUpsBefore).filter((e) => e.button === 'A').length, 'no buttonUp while the second pointer holds A').toBe(0);
+  expect(await highlighted(), 'A highlight stays on while the second pointer holds it').toBe(true);
   await page.evaluate(() => {
     const el = document.querySelector('#touch [data-btn=A]') as HTMLElement;
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 92 }));
@@ -308,6 +358,10 @@ test('cabinet game switch releases held pad input before the next ROM', async ({
   const frameDowns = () => page.evaluate(() => ((window.frames[0] as any).__nesPlayer?.buttonDowns ?? []).length);
   const stick = page.locator('#pad-stick');
   const box = (await stick.boundingBox())!;
+  // The pad only sends key events once the ROM is running; boot it from the
+  // hub Start button like a player would, then hold the stick up.
+  await page.locator('#pad-meta [data-code=Enter]').click();
+  await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__nesPlayer?.state ?? null), { timeout: 30_000 }).toBe('running');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + 12 }] });
   await expect.poll(frameDowns, { timeout: 10_000 }).toBeGreaterThan(0);
@@ -405,8 +459,41 @@ test('cabinet has working NES audio controls mirrored into the iframe', async ({
   await expect.poll(player, { timeout: 30_000 }).not.toBeNull();
   await expect(page.locator('#cab-audio')).toBeVisible();
   const mute = page.locator('#cab-mute');
-  expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await page.locator('#cab-volume').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(30);
+  expect((await page.locator('#cab-volume').boundingBox())!.height).toBeGreaterThanOrEqual(30);
+  // The audio overlay must not cover the controller: nothing under it, and a
+  // tap in the top of the A button still reaches the pad instead of the slider.
+  const covered = await page.evaluate(() => {
+    const audio = document.querySelector('#cab-audio')!.getBoundingClientRect();
+    const hits = ['#pad-buttons', '#pad-stick', '#pad-meta', '#crt-screen'].filter((sel) => {
+      const b = document.querySelector(sel)!.getBoundingClientRect();
+      const ox = Math.min(audio.right, b.right) - Math.max(audio.left, b.left);
+      const oy = Math.min(audio.bottom, b.bottom) - Math.max(audio.top, b.top);
+      return ox > 0 && oy > 0;
+    });
+    const a = document.querySelector('#pad-buttons [data-code=KeyX]')!.getBoundingClientRect();
+    const hit = document.elementFromPoint(a.right - a.width / 2, a.top + 8);
+    return { hits, aTop: Math.round(a.top), aBottom: Math.round(a.bottom), audioBottom: Math.round(audio.bottom),
+      hitIsPad: !!hit && !!hit.closest('#pad-buttons [data-code=KeyX]') };
+  });
+  expect(covered.hits, 'audio bar does not overlap the controller or CRT').toEqual([]);
+  expect(covered.hitIsPad, 'top of the A button is reachable (not under the audio bar)').toBe(true);
+  // Prove it with a real touch on the top of A while the audio bar is showing:
+  // the top of the button sits above the overlay, so the tap must reach the
+  // game and leave it running.
+  const aBox = (await page.locator('#pad-buttons [data-code=KeyX]').boundingBox())!;
+  const aTopTap = () => touchAt(page, aBox.x + aBox.width / 2, aBox.y + 8, 60);
+  const frameState = () => page.evaluate(() => ((window.frames[0] as any).__nesPlayer?.state ?? null));
+  const frameDowns = () => page.evaluate(() => ((window.frames[0] as any).__nesPlayer?.buttonDowns ?? []).filter((e: any) => e.button === 'A').length);
+  await expect.poll(frameState, { timeout: 10_000 }).toBe('ready');
+  const volBefore = await page.locator('#cab-volume').inputValue();
+  await aTopTap(); // hits the pad's A, not the slider that is 10 px away
+  await page.waitForTimeout(150);
+  expect(await page.locator('#cab-volume').inputValue(), 'tap on A did not move the volume slider').toBe(volBefore);
+  await page.locator('#pad-meta [data-code=Enter]').click(); // hub Start boots the ROM
+  await expect.poll(frameState, { timeout: 10_000 }).toBe('running');
+  await aTopTap();
+  await expect.poll(frameDowns, { timeout: 5_000 }).toBeGreaterThan(0);
   await page.locator('#cab-volume').fill('30');
   await expect.poll(async () => (await player())?.audio.volume, { timeout: 5000 }).toBeCloseTo(0.3, 2);
   await mute.focus();

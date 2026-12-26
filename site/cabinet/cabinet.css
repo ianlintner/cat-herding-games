@@ -840,24 +840,40 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 /* ---- landscape: stick | screen | buttons ---- */
 @media (orientation: landscape) {
   body.touch-ui .tap-hint { display: none !important; }
-  /* Keep the header under 36 px of content: the audio controls become a
-     fixed overlay so their 44 px touch targets do not inflate it. */
+  /* The audio controls hang just below the header, out of the flex row so
+     they never inflate it, and the stage below pads by the measured
+     --cab-audio-h so the overlay never covers the controller or the CRT. */
   body.touch-ui .cab-audio {
-    position: fixed;
-    top: calc(max(0.35rem, var(--safe-top, env(safe-area-inset-top))) + 42px);
-    right: max(0.5rem, env(safe-area-inset-right));
+    /* Out of flow in the topbar flex row, but pinned to the right edge rather
+       than to the bottom, so the bar keeps the header's 37.6 px height and the
+       overlay still hangs one pixel below it (never over the controls). */
+    position: absolute;
+    left: auto;
+    top: calc(100% + 1px);
+    right: max(0.35rem, env(safe-area-inset-right));
     z-index: 20;
-    padding: 0.1rem 0.2rem;
+    padding: 0.05rem 0.2rem;
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: rgba(7, 6, 15, 0.85);
+    background: rgba(7, 6, 15, 0.9);
   }
+  /* Header content is 30 px tall; with the 26 px notch inset the whole bar
+     stays at 56 px, so it never grows past its content. */
   body.touch-ui .cab-topbar {
+    position: relative; /* containing block for the audio overlay */
     padding-bottom: 0;
     padding-left: max(0.35rem, env(safe-area-inset-left));
     padding-right: max(0.35rem, env(safe-area-inset-right));
     min-height: 36px;
     height: auto;
+    flex-shrink: 0; /* the body is a 100dvh column: never let the header shrink */
   }
+  /* Compact header: 44 px audio targets would otherwise inflate a 60 px bar on
+     an 836 px wide phone. 30 px targets keep every control reachable while
+     giving the CRT the height back. */
+  body.touch-ui .cab-audio-btn { min-width: 34px; height: 30px; min-height: 30px; max-height: 30px; }
+  body.touch-ui .cab-audio-range { width: 60px; height: 30px; min-height: 30px; max-height: 30px; }
+  body.touch-ui .cab-audio-btn, body.touch-ui .cab-audio-range { align-self: center; }
   body.touch-ui .cab-topbar .nav-btn,
   body.touch-ui .cab-topbar .ctrl-btn,
   body.touch-ui .cab-topbar .cab-select {
@@ -887,6 +903,14 @@ body.has-pad.fixed-aspect .cabinet-viewport {
   body.has-pad.fixed-aspect .cabinet-viewport {
     aspect-ratio: var(--game-aspect);
     width: auto;
+  }
+
+  /* The landscape audio overlay hangs below the header, so the stage starts
+     below it: the CRT and the controller shrink into the strip that is left
+     instead of sitting underneath the mute/volume controls. (Only when the
+     audio group is present; a non-NES game keeps the full height.) */
+  body.touch-ui:has(.cab-audio:not([hidden])) .cabinet-stage-wrap {
+    padding-top: calc(var(--cab-audio-h, 36px) + 0.35rem);
   }
 }
 
