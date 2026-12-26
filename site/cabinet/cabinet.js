@@ -49,6 +49,23 @@ const KEYBOARD_HINTS = {
     ['L', 'Special'],
     ['Enter', 'Start'],
   ],
+  // Nyan Noodle: apps/game/src/service/ServiceScene.ts binds SPACE/W plus the
+  // topping keys 1-6.
+  'nyan-noodle': [
+    ['Space / W', 'Heat broth'],
+    ['Space', 'Stop noodles / Serve'],
+    ['1 – 6', 'Add topping'],
+    ['Esc', 'Audio panel'],
+  ],
+  // Primordial Swamp: CombatScene.ts binds 1-4 (A/D/S/F alternates).
+  'primordial-swamp': [
+    ['1 / A', 'Attack'],
+    ['2 / D', 'Defend'],
+    ['3 / S', 'Ability'],
+    ['4 / F', 'Flee'],
+    ['Enter', 'Confirm'],
+    ['Arrows / WASD', 'Navigate'],
+  ],
 };
 
 // Every legend row is [keys / action]. A game without a keyboard layout
@@ -56,7 +73,7 @@ const KEYBOARD_HINTS = {
 function controlsLegend(game, controls) {
   if (!controls) {
     const hint = KEYBOARD_HINTS[game?.slug];
-    return hint ?? [['Mouse / touch', 'Tap or drag to play']];
+    return hint ?? [['Mouse / touch', 'Tap, drag or click to play']];
   }
   const legend = [];
   if (controls.stick) {
@@ -193,10 +210,10 @@ function applyRail({ moveFocus = false } = {}) {
   const open = narrow ? railPreference === 'open' : railPreference !== 'closed';
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
-  // Keep a control reachable in every desktop rail state: the edge toggle
-  // while the rail is collapsed, the close button inside it while it is open.
-  // At 961-1499px showing both would wrap the info panel into a new grid row
-  // and collapse the stage, so the two are mutually exclusive.
+  // Only one control is shown at a time: the edge toggle when the rail is
+  // collapsed and closed, the close button when it is open. At 961-1499px
+  // showing both would wrap the info panel into a new grid row and collapse
+  // the stage; on wide desktops the toggle by itself would be a dead control.
   railToggle.hidden = !collapsed || open;
   railClose.hidden = !desktop || !open;
   railToggle.setAttribute('aria-expanded', String(open));

@@ -218,40 +218,41 @@ body {
 }
 
 @media (min-width: 961px) {
-body.play-view:not(.touch-ui) .cabinet-rig {
-  height: 100%;
-  width: 100%;
-  aspect-ratio: auto;
-  transform: none;
-}
+  body.play-view:not(.touch-ui) .cabinet-rig {
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    transform: none;
+  }
 
-body.play-view:not(.touch-ui) .cabinet-img {
-  opacity: 0.16;
-  filter: blur(2px) saturate(0.7);
-}
+  body.play-view:not(.touch-ui) .cabinet-img {
+    opacity: 0.16;
+    filter: blur(2px) saturate(0.7);
+  }
 
-body:not(.touch-ui) .cabinet-viewport::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(70% 70% at 50% 45%, transparent 30%, rgba(4, 3, 8, 0.66) 100%);
-  z-index: 1;
-}
+  body:not(.touch-ui) .cabinet-viewport::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(70% 70% at 50% 45%, transparent 30%, rgba(4, 3, 8, 0.66) 100%);
+    z-index: 1;
+  }
 
-body.play-view:not(.touch-ui) .crt-screen {
-  left: 50%;
-  top: var(--play-top, 50%);
-  width: var(--play-w, 60vw);
-  height: var(--play-h, 60vh);
-  aspect-ratio: var(--play-aspect, auto);
-  transform: translate(-50%, -50%);
-  border-radius: 14px;
-  box-shadow:
-    0 0 0 5px #05040b,
-    0 0 0 7px color-mix(in srgb, var(--cab-accent) 75%, #fff 10%),
-    0 0 34px color-mix(in srgb, var(--cab-accent) 50%, transparent),
-    0 22px 60px rgba(0, 0, 0, 0.85);
+  body.play-view:not(.touch-ui) .crt-screen {
+    left: 50%;
+    top: var(--play-top, 50%);
+    width: var(--play-w, 60vw);
+    height: var(--play-h, 60vh);
+    aspect-ratio: var(--play-aspect, auto);
+    transform: translate(-50%, -50%);
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 5px #05040b,
+      0 0 0 7px color-mix(in srgb, var(--cab-accent) 75%, #fff 10%),
+      0 0 34px color-mix(in srgb, var(--cab-accent) 50%, transparent),
+      0 22px 60px rgba(0, 0, 0, 0.85);
+  }
 }
 
 .play-marquee,
@@ -595,7 +596,6 @@ body.crt-on .crt-scanlines {
 .deck-link:hover {
   color: var(--tertiary);
   text-decoration: underline;
-}
 }
 
 /* Mobile (< 960px): Edge-to-Edge Playable CRT Viewport + Compact Top Bar */

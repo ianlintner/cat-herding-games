@@ -32,6 +32,32 @@ async function frameBox(page: import('@playwright/test').Page) {
   return box;
 }
 
+// The iframe must fill the CRT exactly (no default 300x150 box, no border) in
+// every layout, including the <=960px and touch fallbacks.
+async function expectGameFillsScreen(page: import('@playwright/test').Page, label: string) {
+  const screen = await frameBox(page);
+  const inner = await page.evaluate(() => {
+    const frame = document.getElementById('game-frame') as HTMLIFrameElement;
+    const rect = frame.getBoundingClientRect();
+    const cs = getComputedStyle(frame);
+    return {
+      w: rect.width,
+      h: rect.height,
+      border: Math.max(
+        parseFloat(cs.borderTopWidth),
+        parseFloat(cs.borderRightWidth),
+        parseFloat(cs.borderBottomWidth),
+        parseFloat(cs.borderLeftWidth),
+      ),
+    };
+  });
+  expect(inner.border, `${label}: iframe has no border`).toBe(0);
+  expect(inner.w, `${label}: iframe width matches #crt-screen`).toBeCloseTo(screen.width, 0);
+  expect(inner.h, `${label}: iframe height matches #crt-screen`).toBeCloseTo(screen.height, 0);
+  expect(screen.width, `${label}: screen has real size`).toBeGreaterThan(150);
+  expect(screen.height, `${label}: screen has real size`).toBeGreaterThan(150);
+}
+
 test.describe('cabinet Play view (desktop)', () => {
   for (const { width, height } of SIZES) {
     test(`screen fills the window without page scroll at ${width}x${height}`, async ({ page }) => {
@@ -69,6 +95,7 @@ test.describe('cabinet Play view (desktop)', () => {
           expect(PAGE.has(game.slug), `${game.slug}: known page-style game`).toBe(true);
           expect(box.height, `${game.slug}: page-style screen is tall`).toBeGreaterThan(vp.height * 0.6);
         }
+        await expectGameFillsScreen(page, `${game.slug} at ${width}x${height}`);
       }
     });
   }
@@ -209,9 +236,21 @@ test.describe('cabinet Play view (desktop)', () => {
     for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'P']) {
       await expect(legend, `Monster League shows key ${text}`).toContainText(text);
     }
+    for (const text of ['Attack', 'Defend', 'Ability', 'Flee', 'Confirm']) {
+      await openGame(page, 'primordial-swamp');
+      await expect(legend, `Primordial Swamp shows action ${text}`).toContainText(text);
+    }
+    await openGame(page, 'primordial-swamp');
+    for (const text of ['1', '2', '3', '4']) {
+      await expect(legend, `Primordial Swamp shows key ${text}`).toContainText(text);
+    }
     await openGame(page, 'shark-city-showdown');
     for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'Enter']) {
       await expect(legend, `Shark City shows key ${text}`).toContainText(text);
+    }
+    await openGame(page, 'nyan-noodle');
+    for (const text of ['Space', 'W', '1', '6']) {
+      await expect(legend, `Nyan Noodle shows key ${text}`).toContainText(text);
     }
     await openGame(page, 'space-tycoon');
     await expect(legend, 'pointer-driven games get guidance').toContainText('Mouse / touch');
@@ -259,8 +298,37 @@ test.describe('cabinet Play view (desktop)', () => {
     const viewport = await page.locator('.cabinet-viewport').boundingBox();
     expect(screen.x, 'touch CRT starts at the viewport edge').toBeLessThanOrEqual(viewport!.x + 4);
     expect(screen.width, 'touch CRT fills the viewport width').toBeGreaterThan(viewport!.width - 8);
+    await expectGameFillsScreen(page, 'touch at 1366x768');
     await ctx.close();
   });
+
+  // Phones (< 961px or touch) keep the edge-to-edge screen: the iframe fills
+  // #crt-screen, and a saved Full Cab choice changes nothing.
+  const PHONES = [
+    { name: 'phone portrait', viewport: { width: 390, height: 664 } },
+    { name: 'phone landscape', viewport: { width: 750, height: 342 } },
+  ];
+  for (const { name, viewport } of PHONES) {
+    test(`${name}: game iframe fills the CRT whatever view is saved`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      await page.goto('/cabinet/?game=nyan-noodle', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('body')).toHaveClass(/touch-ui/);
+      await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('nyan-noodle');
+      await expectGameFillsScreen(page, `${name} (default)`);
+      const before = await frameBox(page);
+      await page.evaluate(() => localStorage.setItem('chg-view', 'full-cab'));
+      await page.reload();
+      await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('nyan-noodle');
+      await expect(page.locator('body')).not.toHaveClass(/full-cab/);
+      await expect(page.locator('body')).not.toHaveClass(/play-view/);
+      await expectGameFillsScreen(page, `${name} (saved Full Cab)`);
+      const after = await frameBox(page);
+      expect(after.width, `${name}: saved Full Cab leaves the screen width alone`).toBeCloseTo(before.width, 0);
+      expect(after.height, `${name}: saved Full Cab leaves the screen height alone`).toBeCloseTo(before.height, 0);
+      await ctx.close();
+    });
+  }
 
   test('narrow desktop keeps the edge-to-edge screen whatever view is saved', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 600 });
@@ -269,6 +337,7 @@ test.describe('cabinet Play view (desktop)', () => {
     const stage = await page.locator('.cabinet-viewport').boundingBox();
     const before = await frameBox(page);
     expect(before.width, 'NES screen fills the narrow stage').toBeGreaterThan(stage!.width - 8);
+    await expectGameFillsScreen(page, 'narrow 800x600 (default)');
     // Below 961px the view toggle is hidden and Play/Full Cab do not exist;
     // a saved Full Cab choice must never shrink the edge-to-edge screen, and
     // the view classes must not leak into this fallback layout.
@@ -281,6 +350,7 @@ test.describe('cabinet Play view (desktop)', () => {
     const after = await frameBox(page);
     expect(after.width, 'Full Cab does not shrink the narrow screen').toBeGreaterThan(stage!.width - 8);
     expect(after.height, 'fallback screen geometry is identical to the default view').toBeCloseTo(before.height, 0);
+    await expectGameFillsScreen(page, 'narrow 800x600 (saved Full Cab)');
   });
 
   test('full-cab round trip restores the Play screen geometry after reload', async ({ page }) => {
