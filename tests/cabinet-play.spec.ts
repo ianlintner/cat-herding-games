@@ -419,6 +419,24 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).not.toHaveClass(/rail-open/);
   });
 
+  test('Void Relic is playable by tapping cards in the cabinet and on a phone', async ({ page }) => {
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await openGame(page, 'void-relic');
+      // Phone layout is applied after load, as in the existing viewport tests.
+      await page.setViewportSize(viewport);
+      await expect(page.locator('#game-frame')).toBeVisible();
+      const frame = page.frameLocator('#game-frame');
+      await expect(frame.getByRole('button', { name: 'New Run', exact: true })).toBeVisible();
+      await frame.getByRole('button', { name: 'New Run', exact: true }).click();
+      await frame.locator('button.map-node.reachable').first().click();
+      await expect(frame.getByRole('button', { name: /End Turn/ })).toBeVisible();
+      // The cabinet iframe is same-origin, so the game's own scoped key is visible.
+      const frameKeys = await frame.locator('body').evaluate(() => Object.keys(localStorage));
+      expect(frameKeys, `save in ${viewport.width}x${viewport.height}`).toContain('void-relic.save.v1');
+    }
+  });
+
   test('before/after screenshots of all 11 games at 1366x768', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     for (const game of games) {

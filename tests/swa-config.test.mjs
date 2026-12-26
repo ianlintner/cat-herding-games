@@ -52,15 +52,17 @@ test('deployed dist/staticwebapp.config.json obeys the SWA one-wildcard rule whe
   if (existsSync(deployed)) assertValidConfig(deployed);
 });
 
-test('every Vite game slug without a documented exemption has a one-wildcard assets cache route', () => {
+test('every Vite game slug has a one-wildcard assets cache route unless it declares cacheRoutes: false', () => {
   const config = JSON.parse(readFileSync(join(ROOT, 'staticwebapp.config.json'), 'utf8'));
   const routes = new Set(config.routes.map((r) => r.route));
   // static (astrolog) and nes-rom (cat-herding) games emit no Vite assets/ directory.
-  // void-relic is exempt: the arcade-floor card forbids staticwebapp.config.json edits,
-  // so its hashed assets fall back to the generic 1-day cache header. Add its two
-  // immutable routes in a follow-up card that is allowed to touch the SWA config.
-  const EXEMPT = new Set(['void-relic']);
-  for (const game of manifest.games.filter((g) => (g.kind ?? 'vite') === 'vite' && !EXEMPT.has(g.slug))) {
+  const optedOut = new Set(
+    manifest.games.filter((g) => g.cacheRoutes === false).map((g) => g.slug),
+  );
+  assert.deepEqual([...optedOut].sort(), ['void-relic'], 'only the documented cache-route opt-out is allowed');
+  for (const game of manifest.games.filter(
+    (g) => (g.kind ?? 'vite') === 'vite' && !optedOut.has(g.slug),
+  )) {
     assert.ok(
       routes.has(`/${game.slug}/assets/*`),
       `missing cached assets route for ${game.slug}`,

@@ -1,6 +1,6 @@
 # Cat Herding Games
 
-One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus nine games, each under its own subpath:
+One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus eleven games, each under its own subpath:
 
 | Path | Game repo |
 |---|---|
@@ -14,6 +14,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/guild-and-greed/` | NES push-your-luck guild deckbuilder (WIP), private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
 | `/shark-city-showdown/` | Godot beat-'em-up, private repo `ianlintner/fission-city-brawl`; prebuilt web export committed here |
 | `/pawfall/` | PAWFALL, a clean-room NES falling-block game (WIP), private repo `ianlintner/nes-tetris-spike`; ROM committed here, shared jsnes player |
+| `/void-relic/` | Gothic roguelike deckbuilder, public repo `AI-Data-Slate/void-relic@main` pinned to reviewed commit `ee697ef6` via `buildSha` |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
@@ -30,6 +31,10 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
 `scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The total bundle size is checked against the SWA Free 250 MiB app limit (currently ~109 MiB).
 
 `staticwebapp.config.json` supplies security headers, cache rules, a 404 page, and immutable caching for hashed assets. All game repos use real static files rather than history-based client routing, so no per-game SPA fallback rewrite is needed.
+
+Only repositories owned by `ianlintner`, or third-party owners explicitly allowlisted in `tests/manifest.test.mjs`, may be built. Every third-party game must set `buildSha` to a reviewed 40-character commit SHA: the builder fetches the manifest `ref` but aborts unless the checked-out commit matches the pin, so an unreviewed push upstream cannot publish code to this SWA. To upgrade, review the upstream diff, then change `buildSha` in the same PR. The 30-minute deploy check still compares the mutable `ref` and may schedule a no-op deploy; the pin is what guarantees the built content stays reviewed.
+
+Known follow-up (tracked here, not only in a test): `/void-relic/` sets `cacheRoutes: false` in `games.json` because this card forbids changes to `staticwebapp.config.json`. Its content-hashed `assets/*.js` and `*.css` therefore use the generic 24-hour `cache-control` header rather than `immutable`. A follow-up card that may edit the SWA config should add the two `/void-relic/assets/*` routes, remove `cacheRoutes: false`, and let `tests/swa-config.test.mjs` enforce the invariant again.
 
 ## Game kinds
 
@@ -71,10 +76,10 @@ Each ROM's source commit, hash and build note are in `games/<slug>/PROVENANCE.js
 
 ## Adding a game
 
-1. Add one entry to `games.json` with `slug`, `title`, `repo`, `ref`, `workdir`, `install`, `build`, `output`, `thumbnail`, `blurb`, `status` and `tags`. Optionally set `env` (public build-time values), `submodules`, `baseEnv` and `smokePath`.
+1. Add one entry to `games.json` with `slug`, `title`, `repo`, `ref`, `workdir`, `install`, `build`, `output`, `thumbnail`, `blurb`, `status` and `tags`. Optionally set `env` (public build-time values), `submodules`, `baseEnv`, `smokePath` and, for third-party repos, `buildSha` (required). Set `cacheRoutes: false` only when a config change is explicitly out of scope and record the follow-up in this README.
 2. Run `npm run build` — the index page is regenerated from the manifest automatically.
-3. Add a thumbnail at `site/thumbnails/<slug>.svg` (a real screenshot is preferred).
-4. Commit and let CI build and smoke-test. No other code changes are needed.
+3. Add a real gameplay screenshot at `site/thumbnails/<slug>.png` (1280x720), an original cabinet illustration at `site/cabinets/<slug>.webp` (420x752), and a short manual under `site/manuals/<slug>/` registered in `site/manuals/manuals.json`. Keep every game's accent color and CRT rect unique in `scripts/generate-site.mjs`, and register the game's aspect in `site/cabinet/cabinet.js` if it is not a tall page-style game.
+4. Commit and let CI build and smoke-test. For tap-driven games with no `controls` entry, check the cabinet at desktop and phone sizes; the smoke and cabinet-play suites verify the direct and Cabinet Mode paths.
 
 ## Deploy triggers
 
