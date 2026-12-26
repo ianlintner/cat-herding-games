@@ -1,9 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-// Reviewed screenshots are handed off on the lane evidence share, not just
-// test-results (CI publishes only dist/).
-const EVIDENCE = process.env.EVIDENCE_DIR ?? '/home/lane/lab/artifacts/cat-herding-games/gh-refresh-phone-player';
+// Progress and screenshots are always written under test-results/ (relative to
+// the repo, and ignored by git). CI runs as an unprivileged user with no
+// writable /home/lane, so the lane evidence share is only used when
+// EVIDENCE_DIR explicitly points at one.
+const LOCAL_EVIDENCE = 'test-results/phone-player';
+
+function evidenceDir(): string {
+  return process.env.EVIDENCE_DIR?.trim() || LOCAL_EVIDENCE;
+}
+
+function writeEvidence(dir: string, name: string, data: Buffer | string) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, name), data);
+}
 
 /**
  * GH-REFRESH acceptance coverage: one controller on phones, no scroll-away,
@@ -500,7 +512,8 @@ test('touch on A makes the cat in Cat Herding leave the ground', async ({ browse
 
 // ---------------------------------------------------------------- screenshots
 test('acceptance screenshots: four games, two orientations, cabinet and direct', async ({ browser }) => {
-  mkdirSync(EVIDENCE, { recursive: true });
+  const evidence = evidenceDir();
+  mkdirSync(evidence, { recursive: true });
   const games = [...NES_PLAYERS, 'monster-league-arcade'];
   for (const [orientation, viewport] of Object.entries(PHONES)) {
     const ctx = await touchCtx(browser, viewport);
@@ -521,8 +534,9 @@ test('acceptance screenshots: four games, two orientations, cabinet and direct',
         }
         await page.waitForTimeout(500);
         const path = `${kind}-${game}-${orientation}.png`;
-        await page.screenshot({ path: `test-results/${path}` });
-        await page.screenshot({ path: `${EVIDENCE}/${path}` });
+        const shot = await page.screenshot();
+        writeEvidence('test-results', path, shot);
+        if (evidence !== 'test-results') writeEvidence(evidence, path, shot);
         expect(await page.locator('body').count()).toBe(1);
       }
     }
