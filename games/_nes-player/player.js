@@ -17,6 +17,24 @@
   var startBtn = document.getElementById('start');
   var pausedEl = document.getElementById('paused');
   var stage = document.getElementById('stage');
+  var muteBtn = document.getElementById('mute');
+  var volumeEl = document.getElementById('volume');
+
+  var VOLUME_KEY = 'chg-nes-volume';
+  var MUTE_KEY = 'chg-nes-muted';
+  function storedNumber(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
+      var n = Number(raw);
+      return isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+    } catch (err) { return fallback; }
+  }
+  function storedFlag(key) {
+    try { return localStorage.getItem(key) === '1'; } catch (err) { return false; }
+  }
+  var volume = storedNumber(VOLUME_KEY, 0.6); // default 60%
+  var muted = storedFlag(MUTE_KEY);
 
   /* ---------- per-game page configuration ---------- */
   function byId(id) { return document.getElementById(id); }
@@ -47,9 +65,17 @@
   // Exposed for the hub smoke test; legacy per-game aliases are configured too.
   var debug = (window.__nesPlayer = { game: config.slug || null, frames: 0, state: 'loading', romBytes: 0 });
   if (config.debugGlobal) window[config.debugGlobal] = debug;
+  // Read-only probes for the Playwright acceptance tests; they do not drive
+  // the emulator, only observe it.
+  debug.buttonDowns = [];
+  debug.buttonUps = [];
+  debug.spriteY = function (index) { return nes.ppu.spriteMem[(index || 0) * 4]; };
+  debug.audio = function () {
+    return { volume: volume, muted: muted, gain: gainNode ? gainNode.gain.value : null, ctx: !!audioCtx };
+  };
 
   /* ---------- audio: ring buffer feeding a ScriptProcessor ---------- */
-  var audioCtx = null, scriptNode = null;
+  var audioCtx = null, scriptNode = null, gainNode = null;
   var RING = 16384; // power of two
   var ringL = new Float32Array(RING), ringR = new Float32Array(RING);
   var ringRead = 0, ringWrite = 0;
@@ -79,12 +105,49 @@
           } else { outL[i] = 0; outR[i] = 0; }
         }
       };
-      scriptNode.connect(audioCtx.destination);
+      gainNode = audioCtx.createGain();
+      scriptNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      applyGain();
     } catch (err) {
       console.warn('Audio unavailable:', err);
       audioCtx = null;
     }
   }
+
+  function applyGain() {
+    var level = muted ? 0 : volume;
+    if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(level, audioCtx.currentTime, 0.01);
+    if (muteBtn) {
+      muteBtn.textContent = muted ? '🔇 Unmute' : '🔊 Mute';
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      muteBtn.setAttribute('aria-label', muted ? 'Unmute game audio' : 'Mute game audio');
+    }
+    if (volumeEl) {
+      volumeEl.value = String(Math.round(volume * 100));
+      volumeEl.setAttribute('aria-valuetext', Math.round(volume * 100) + ' percent');
+      volumeEl.disabled = muted;
+      var out = document.getElementById('volume-value');
+      if (out) out.textContent = Math.round(volume * 100) + '%';
+    }
+  }
+
+  if (muteBtn) muteBtn.addEventListener('click', function () {
+    muted = !muted;
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (err) { /* ignore */ }
+    applyGain();
+  });
+  if (volumeEl) volumeEl.addEventListener('input', function () {
+    volume = Math.max(0, Math.min(1, Number(volumeEl.value) / 100));
+    try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch (err) { /* ignore */ }
+    // Moving the slider while muted should be heard: unmute on interaction.
+    if (muted && volume > 0) {
+      muted = false;
+      try { localStorage.setItem(MUTE_KEY, '0'); } catch (err) { /* ignore */ }
+    }
+    applyGain();
+  });
+  applyGain();
 
   /* ---------- emulator ---------- */
   var nes = new jsnes.NES({
@@ -107,35 +170,81 @@
     KeyX: 'A', KeyZ: 'B', Enter: 'START', ShiftLeft: 'SELECT', ShiftRight: 'SELECT',
   };
   // Separate sources so one releasing never clears another that is still held.
-  var held = { key: {}, pad: {}, touch: {} };
+  // `latch` keeps a just-pressed button down for at least one emulated frame,
+  // so a tap shorter than a frame is still seen by the ROM.
+  var held = { key: {}, pad: {}, touch: {}, latch: {} };
   var applied = {};
 
   function syncButtons() {
     Object.keys(NAMES).forEach(function (name) {
-      var down = !!(held.key[name] || held.pad[name] || held.touch[name]);
-      if (down && !applied[name]) nes.buttonDown(1, NAMES[name]);
-      else if (!down && applied[name]) nes.buttonUp(1, NAMES[name]);
+      var down = !!(held.key[name] || held.pad[name] || held.touch[name] || held.latch[name]);
+      if (down && !applied[name]) {
+        nes.buttonDown(1, NAMES[name]);
+        if (debug.buttonDowns.length < 200) debug.buttonDowns.push({ button: name, frame: debug.frames });
+      }
+      else if (!down && applied[name]) {
+        nes.buttonUp(1, NAMES[name]);
+        if (debug.buttonUps.length < 200) debug.buttonUps.push({ button: name, frame: debug.frames });
+      }
       applied[name] = down;
     });
   }
 
-  function releaseAll() { held.key = {}; held.pad = {}; held.touch = {}; syncButtons(); }
+  function isDown(name) {
+    return !!(held.key[name] || held.pad[name] || held.touch[name] || held.latch[name]);
+  }
 
+  function setSource(source, map) {
+    Object.keys(NAMES).forEach(function (name) {
+      var next = !!map[name];
+      if (next && !isDown(name)) held.latch[name] = true;
+      held[source][name] = next;
+    });
+    syncButtons();
+  }
+
+  function clearFrameLatch() {
+    var changed = false;
+    Object.keys(held.latch).forEach(function (name) {
+      if (held.latch[name]) { held.latch[name] = false; changed = true; }
+    });
+    if (changed) syncButtons();
+  }
+
+  function releaseAll() {
+    held.key = {}; held.pad = {}; held.touch = {}; held.latch = {};
+    touchPointerBtn = {};
+    syncButtons();
+    Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (el) {
+      el.classList.remove('down');
+    });
+  }
+
+  // Space/Page/Home/End are browser scroll keys. Once a ROM is running the
+  // player owns them so the game cannot be pushed off screen.
+  var SCROLL_KEYS = { Space: true, PageUp: true, PageDown: true, Home: true, End: true };
   window.addEventListener('keydown', function (e) {
+    if (SCROLL_KEYS[e.code]) {
+      if (debug.state === 'running' || debug.state === 'paused') e.preventDefault();
+      return;
+    }
     if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
     e.preventDefault();
-    held.key[name] = true;
-    syncButtons();
-  });
+    if (e.repeat) return;
+    var next = Object.assign({}, held.key);
+    next[name] = true;
+    setSource('key', next);
+  }, { passive: false });
   window.addEventListener('keyup', function (e) {
     var name = KEYS[e.code];
     if (!name) return;
     e.preventDefault();
-    held.key[name] = false;
-    syncButtons();
-  });
+    var next = Object.assign({}, held.key);
+    next[name] = false;
+    setSource('key', next);
+  }, { passive: false });
 
   function pollGamepad() {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -154,21 +263,50 @@
       if (b(8)) pad.SELECT = true;
       if (b(9)) pad.START = true;
     }
-    held.pad = pad;
+    setSource('pad', pad);
   }
 
+  // On-screen pad: pointer capture on the container lets a thumb slide from
+  // one direction to another without lifting; each new direction is latched.
+  var touchEl = document.getElementById('touch');
+  var touchPointerBtn = {}; // pointerId -> button element
+  function btnFromPoint(e) {
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var btn = el && el.closest ? el.closest('[data-btn]') : null;
+    return btn && touchEl.contains(btn) ? btn : null;
+  }
+  function setTouchBtn(pointerId, el) {
+    var prev = touchPointerBtn[pointerId];
+    if (prev === el) return;
+    if (prev) {
+      prev.classList.remove('down');
+      var cleared = Object.assign({}, held.touch);
+      cleared[prev.getAttribute('data-btn')] = false;
+      setSource('touch', cleared);
+    }
+    if (el) {
+      el.classList.add('down');
+      var next = Object.assign({}, held.touch);
+      next[el.getAttribute('data-btn')] = true;
+      setSource('touch', next);
+    }
+    touchPointerBtn[pointerId] = el || null;
+  }
+  // Capture is on the container: move/up land here even when the thumb slides
+  // off a button or outside the pad.
+  touchEl.addEventListener('pointermove', function (e) {
+    if (touchPointerBtn[e.pointerId]) setTouchBtn(e.pointerId, btnFromPoint(e) || touchPointerBtn[e.pointerId]);
+  });
+  for (var endType of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    touchEl.addEventListener(endType, function (e) { setTouchBtn(e.pointerId, null); });
+  }
   Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (el) {
-    var name = el.getAttribute('data-btn');
-    function down(e) { e.preventDefault(); held.touch[name] = true; el.classList.add('down'); syncButtons(); }
-    function up(e) { e.preventDefault(); held.touch[name] = false; el.classList.remove('down'); syncButtons(); }
     el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
       if (debug.state === 'ready') start();
-      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      down(e);
+      touchEl.setPointerCapture?.(e.pointerId);
+      setTouchBtn(e.pointerId, el);
     });
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    el.addEventListener('lostpointercapture', up);
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
 
@@ -178,14 +316,15 @@
     window.matchMedia('(pointer: coarse)').matches &&
     Math.min(window.innerWidth, window.innerHeight) < 820;
   if (touchDirect) document.body.classList.add('touch-direct');
+  else if (!document.body.classList.contains('in-cabinet')) document.body.classList.add('fit-viewport');
 
   function rescale() {
-    var touchEl = document.getElementById('touch');
     var touchShown = touchEl.offsetParent !== null || getComputedStyle(touchEl).position === 'fixed';
     if (touchDirect) {
       var landscape = window.innerWidth > window.innerHeight;
       var bar = document.querySelector('.bar');
-      var used = landscape ? 0 : (bar.offsetHeight + statusEl.offsetHeight + touchEl.offsetHeight + 40);
+      var used = landscape ? 0 : (bar.offsetHeight + statusEl.offsetHeight +
+        (document.querySelector('.audio-bar')?.offsetHeight || 0) + touchEl.offsetHeight + 40);
       var w = landscape ? window.innerWidth * 0.48 : window.innerWidth - 8;
       var h = window.innerHeight - used - 8;
       var s = Math.max(0.5, Math.min(w / W, h / H));
@@ -194,7 +333,12 @@
       return;
     }
     var availW = Math.max(W, stage.parentElement.clientWidth - 8);
-    var availH = Math.max(H, window.innerHeight - (document.querySelector('.bar').offsetHeight + 90));
+    // Reserve the header, status line, audio bar and page padding. On desktop
+    // the legend/footer are hidden by .fit-viewport so the whole CRT fits the
+    // window with no scroll at 1366x768 and above.
+    var chrome = document.querySelector('.bar').offsetHeight + statusEl.offsetHeight +
+      (document.querySelector('.audio-bar')?.offsetHeight || 0) + 56;
+    var availH = Math.max(H, window.innerHeight - chrome);
     if (touchShown) availH = Math.max(H, availH - 190);
     var scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
     canvas.style.width = W * scale + 'px';
@@ -213,10 +357,16 @@
     acc += Math.min(now - last, 100);
     last = now;
     pollGamepad();
-    syncButtons();
-    var steps = 0;
-    while (acc >= FRAME_MS && steps < 4) { nes.frame(); acc -= FRAME_MS; steps++; }
-    if (steps === 4) acc = 0;
+    var stepped = 0;
+    while (acc >= FRAME_MS && stepped < 4) {
+      // Latch is active during the frame, then removed before the next frame:
+      // even a 5 ms press/release reaches at least one nes.frame() call.
+      nes.frame();
+      clearFrameLatch(); // latch was active for this frame; lift it afterwards
+      acc -= FRAME_MS;
+      stepped++;
+    }
+    if (stepped === 4) acc = 0;
   }
 
   function resume() {
@@ -240,7 +390,10 @@
   }
 
   document.addEventListener('visibilitychange', function () { if (document.hidden) pause('hidden'); });
-  window.addEventListener('blur', function () { /* keep running on blur; only hidden tabs pause */ });
+  window.addEventListener('blur', function () {
+    // Keep emulating on blur, but never leave a key stuck down (card item 4).
+    releaseAll();
+  });
   pausedEl.addEventListener('click', resume);
 
   function start() {

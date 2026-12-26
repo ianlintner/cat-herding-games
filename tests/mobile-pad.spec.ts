@@ -96,26 +96,31 @@ for (const orientation of ['portrait', 'landscape'] as const) {
   });
 }
 
-test('football cabinet maps the stick to WASD and A/B/C/Start to J/K/L/P', async ({ page }) => {
+test('football keeps its own touch deck; the hub pad stays hidden', async ({ page, browser }) => {
+  // The game ships a portrait/landscape touch deck of its own. Adding the hub
+  // pad underneath it left only a sliver of the game-select menu visible, so
+  // games.json no longer declares `controls` for this game.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  page = await ctx.newPage();
   await page.goto('/cabinet/?game=monster-league-arcade');
-  await expect(page.locator('#pad-buttons [data-code]')).toHaveCount(3);
-  // The cabinet loads its metadata asynchronously. A listener on the initial
-  // about:blank window disappears when the game document replaces it.
-  await page.waitForFunction(() => {
-    const game = document.querySelector<HTMLIFrameElement>('#game-frame')?.contentDocument;
-    return game?.location.pathname === '/monster-league-arcade/' && game.readyState === 'complete';
-  }, null, { timeout: 30_000 });
-  await recordKeys(page);
-  const stick = await box(page, '#pad-stick');
-  await touch(page, stick.x + stick.width * 0.1, stick.y + stick.height / 2); // left
-  for (const code of ['KeyJ', 'KeyK', 'KeyL']) {
-    const b = await box(page, `#pad-buttons [data-code=${code}]`);
-    await touch(page, b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.locator('#pad')).toBeHidden();
+  const frame = page.frameLocator('#game-frame');
+  await frame.getByText('Play Football', { exact: false }).first().click();
+  await page.waitForFunction(() => window.frames[0]?.location.pathname.includes('/football/'), null, { timeout: 20_000 });
+  const kickoff = frame.getByText('KICK OFF', { exact: false }).first();
+  await kickoff.waitFor({ timeout: 30_000 });
+  await kickoff.click();
+  const gotIt = frame.getByRole('button', { name: /GOT IT/i });
+  if (await gotIt.count()) await gotIt.first().click();
+  await expect(frame.locator('[data-testid=touch-controls]')).toBeVisible();
+  for (const id of ['touch-up', 'touch-left', 'touch-right', 'touch-down', 'touch-A', 'touch-B', 'touch-C', 'touch-START']) {
+    await expect(frame.locator(`[data-testid=${id}]`)).toBeVisible();
   }
-  const got = await keys(page);
-  for (const k of ['KeyA/a/65', 'KeyJ/j/74', 'KeyK/k/75', 'KeyL/l/76']) expect(got).toContain(k);
-  expect(got.some((k) => /^Key[WSD]\//.test(k)), 'a pure left push must not leak other directions').toBe(false);
-  await page.screenshot({ path: 'test-results/pad-football-portrait.png' });
+  const c = frame.locator('[data-testid=touch-C]');
+  const b = (await c.boundingBox())!;
+  await touch(page, b.x + b.width / 2, b.y + b.height / 2);
+  await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 10_000 }).toBe('PRE_SNAP');
+  await ctx.close();
 });
 
 test('tap-driven games get a full-height screen and no controller', async ({ page }) => {

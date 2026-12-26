@@ -43,6 +43,15 @@ function keyLabel(code) {
 // in the info rail when a game has no pad layout. Only keys the game really
 // binds belong here: a legend row that does nothing is worse than no row.
 const KEYBOARD_HINTS = {
+  // Monster League ships its own in-game touch deck; the hub pad is gone, but
+  // the same bindings remain the authoritative keyboard hints.
+  'monster-league-arcade': [
+    ['W S A D', 'Move'],
+    ['J', 'A'],
+    ['K', 'B'],
+    ['L', 'C'],
+    ['P', 'Start'],
+  ],
   'shark-city-showdown': [
     ['W A S D', 'Move'],
     ['J', 'Attack'],

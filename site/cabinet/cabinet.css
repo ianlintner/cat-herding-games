@@ -728,7 +728,7 @@ body.touch-ui .cabinet-stage-wrap {
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: "screen";
   gap: 0.5rem;
-  padding: 0.35rem max(0.35rem, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom))
+  padding: max(0.35rem, env(safe-area-inset-top)) max(0.35rem, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom))
     max(0.35rem, env(safe-area-inset-left));
   max-width: none;
   align-items: stretch;
@@ -821,6 +821,22 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 /* ---- landscape: stick | screen | buttons ---- */
 @media (orientation: landscape) {
   body.has-pad .cab-topbar {
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+  }
+  body.touch-ui .tap-hint { display: none !important; }
+  body.touch-ui .cab-topbar {
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: max(0.35rem, env(safe-area-inset-left));
+    padding-right: max(0.35rem, env(safe-area-inset-right));
+    min-height: 0;
+    height: 36px;
+  }
+  body.touch-ui .cab-topbar .nav-btn,
+  body.touch-ui .cab-topbar .ctrl-btn,
+  body.touch-ui .cab-topbar .cab-select {
+    min-height: 30px;
     padding-top: 0.15rem;
     padding-bottom: 0.15rem;
   }
@@ -976,7 +992,7 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 
 .pad-meta-btn {
   min-width: 76px;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));
