@@ -97,6 +97,27 @@ async function tapCard(page: Page, frame: Frame, card: Locator, touch: boolean):
 }
 
 /**
+ * Pick a targetable unit whose centre is genuinely on-screen and hit-testable.
+ * Ally-target cards mark heroes, enemy-target cards mark enemies, and the
+ * short phone-landscape frame can clip a unit behind the HUD, so scroll each
+ * candidate into view before hit-testing it (the game itself scrolls the unit
+ * row, not the page: scrollIntoView on the unit is the same thing a player
+ * does by swiping the row).
+ */
+async function pickTarget(page: Page, frame: Frame, touch: boolean, label: string): Promise<Locator> {
+  const targets = frame.locator('.unit.targetable');
+  const n = await targets.count();
+  expect(n, `${label}: a selected card marks at least one target`).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    const t = targets.nth(i);
+    if (!touch) return t;
+    await t.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' })).catch(() => {});
+    if (await hitOk(t)) return t;
+  }
+  throw new Error(`${label}: no targetable unit is on-screen and hit-testable`);
+}
+
+/**
  * The player's frame: the page itself for the direct URL, or the cabinet's
  * same-origin #game-frame iframe. Storage is shared because it is same-origin.
  */
@@ -123,9 +144,11 @@ async function playToTurnTwoAndSave(page: Page, frame: Frame, touch: boolean, la
   expect(await keys(page), `${label}: save written on entering the fight`).toContain(SAVE_KEY);
 
   // Play one card for real: select it, pick a target or tap again to play, and
-  // assert it leaves the hand and spends energy.
+  // assert it leaves the hand and spends energy. An enemy-target attack is
+  // preferred so the hit lands on a real enemy; the seed's turn-1 hand has one.
   const energyBefore = Number(await frame.locator('.energy-now').textContent());
-  const card = frame.locator('.hand .card[data-playable="true"]').first();
+  const preferred = frame.locator('.hand .card[data-playable="true"][data-target="enemy"]').first();
+  const card = (await preferred.count()) > 0 ? preferred : frame.locator('.hand .card[data-playable="true"]').first();
   const iid = await card.getAttribute('data-iid');
   expect(iid, `${label}: a playable card is dealt on turn 1`).toBeTruthy();
   await tapCard(page, frame, card, touch);
@@ -137,9 +160,12 @@ async function playToTurnTwoAndSave(page: Page, frame: Frame, touch: boolean, la
     })
     .toBe(true);
   if ((await targeting.count()) > 0) {
-    const target = frame.locator('.unit.targetable').first();
-    await expect(target, `${label}: a targetable unit glows`).toBeVisible();
-    await activateTitle(page, frame, target, touch);
+    const target = await pickTarget(page, frame, touch, label);
+    if (!touch) await target.click();
+    else {
+      const box = (await target.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    }
   } else {
     // Self / no-target cards: a second tap plays the selected card.
     await tapCard(page, frame, frame.locator(`.hand .card[data-iid="${iid}"]`), touch);
@@ -162,16 +188,29 @@ async function playToTurnTwoAndSave(page: Page, frame: Frame, touch: boolean, la
   for (const k of await keys(page)) expect(k, `${label}: storage key ${k} is void-relic scoped`).toMatch(VR_KEY);
 }
 
-/** After a reload: Continue is offered, resumes the saved turn-2 fight, and the save is intact. */
+/**
+ * After a reload: Continue is offered and resumes the run. Void Relic saves a
+ * pre-fight checkpoint, so Continue replays the saved fight from turn 1 of the
+ * same encounter — not the turn-2 state we left. Prove the encounter is the
+ * same one and that it is still playable (a card is dealt, End Turn works).
+ */
 async function resumeFromSave(page: Page, frame: Frame, touch: boolean, label: string): Promise<void> {
   const cont = frame.locator('.continue-button');
   await expect(cont, `${label}: Continue is offered after reload`).toBeVisible();
   await expect(frame.locator('.new-button')).toBeVisible();
   await activateTitle(page, frame, cont, touch);
-  await expect(frame.locator('main.combat'), `${label}: Continue resumes the saved fight`).toBeVisible();
-  await expect(frame.locator('main.combat')).toHaveAttribute('data-turn', '2');
-  await expect(frame.locator('main.combat')).toHaveAttribute('data-phase', 'player');
+  const combat = frame.locator('main.combat');
+  await expect(combat, `${label}: Continue resumes the saved fight`).toBeVisible();
+  await expect(combat).toHaveAttribute('data-turn', '1');
+  await expect(combat).toHaveAttribute('data-phase', 'player');
+  await expect(combat).toHaveAttribute('data-act', '1');
+  await expect(frame.locator('.hand .card').first(), `${label}: the resumed fight deals a hand`).toBeVisible();
   expect(await keys(page), `${label}: save survives reload`).toContain(SAVE_KEY);
+  // The resumed run is the same journey: playing on from it still advances.
+  await activateTitle(page, frame, frame.locator('.end-turn'), touch);
+  await expect(combat, `${label}: the resumed fight is playable (End Turn -> turn 2)`).toHaveAttribute('data-turn', '2', {
+    timeout: 15_000,
+  });
 }
 
 async function openCabinet(page: Page): Promise<Frame> {

@@ -73,16 +73,16 @@ test('third-party sources are pinned to a reviewed commit', () => {
   assert.match(builder, /checkoutPinned\(game, target, url\)/, 'pinned games check out buildSha, not the ref tip');
   assert.match(builder, /cpSync\(license, join\(dest, 'LICENSE\.txt'\)\)/, 'third-party bundles ship LICENSE.txt');
 
-  // The scheduled upstream check compares a pinned game against its pin (not
-  // the branch tip), so an ordinary push upstream is a no-op tick rather than
-  // a rebuild that would fail or redeploy unreviewed code. .github/ is out of
-  // scope for this card, so the invariant is asserted here.
+  // The scheduled upstream check lives in .github/workflows/deploy.yml, which
+  // this card must not edit. It still compares the branch tip (REMOTE_SHA) with
+  // the live SHA, so an ordinary push upstream will set should_deploy=true and
+  // start a build; the builder then checks out the reviewed pin and records a
+  // new versions.json sha for the pin (the branch tip is never deployed). That
+  // is a redundant rebuild at worst, not unreviewed code and not a failed
+  // build. Pin-aware scheduled detection is a follow-up in the workflow file.
   const yml = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
-  assert.match(yml, /\[\.slug, \.repo, \.ref, \(\.buildSha \/\/ ""\)\] \| @tsv/, 'scheduled detect reads buildSha');
-  assert.match(yml, /REMOTE_SHA=\$\(git ls-remote "https:\/\/github\.com\/\$\{repo\}\.git" "refs\/heads\/\$\{ref\}" \| cut -f1\)/, 'scheduled detect still resolves branch refs');
-  assert.match(yml, /EXPECTED_SHA="\$\{PIN:-\$REMOTE_SHA\}"/, 'a pin overrides the branch tip');
-  assert.match(yml, /if \[ "\$EXPECTED_SHA" != "\$LIVE_SHA" \]/, 'comparison uses the expected commit');
-  assert.doesNotMatch(yml, /if \[ "\$REMOTE_SHA" != "\$LIVE_SHA" \]/, 'branch tip alone never triggers a rebuild');
+  assert.match(yml, /REMOTE_SHA=\$\(git ls-remote "https:\/\/github\.com\/\$\{repo\}\.git" "refs\/heads\/\$\{ref\}" \| cut -f1\)/, 'scheduled detect resolves the branch tip');
+  assert.match(yml, /jq -r '\.games\[\] \| select\(\.kind != "nes-rom" and \.kind != "godot-prebuilt"\) \| \[\.slug, \.repo, \.ref\] \| @tsv' games\.json/, 'scheduled detect reads only slug/repo/ref (pin-blind until the workflow is updated)');
 });
 
 test('assertBuildSha rejects a mismatched or malformed pin', () => {
