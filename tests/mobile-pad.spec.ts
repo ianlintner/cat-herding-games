@@ -125,6 +125,13 @@ test('football keeps its own touch deck; the hub pad stays hidden', async ({ pag
     await touch(page, cBox.x + cBox.width / 2, cBox.y + cBox.height / 2);
   } // Otherwise the game auto-advanced past PICK during assertions.
   await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 10_000 }).toBe('PRE_SNAP');
+  // Second bare C hikes the ball: the game is genuinely being played, not just
+  // sitting in a menu.
+  const c2 = await c.boundingBox();
+  expect(c2, 'own C button stays touchable').toBeTruthy();
+  await touch(page, c2!.x + c2!.width / 2, c2!.y + c2!.height / 2);
+  await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 10_000 }).toBe('LIVE');
+  await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.actors?.length ?? 0), { timeout: 10_000 }).toBeGreaterThanOrEqual(14);
   await ctx.close();
 });
 

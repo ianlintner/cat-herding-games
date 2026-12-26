@@ -227,8 +227,12 @@
       if (debug.state === 'running' || debug.state === 'paused') e.preventDefault();
       return;
     }
-    // Native controls (mute, volume slider, links) own their keyboard events.
-    if (e.target && e.target.closest && e.target.closest('.audio-bar, a')) return;
+    // Native controls (mute, volume slider) own their keyboard events. Links
+    // keep Enter/Space for activation but game keys still play the ROM after
+    // tabbing to "All games".
+    var target = e.target && e.target.closest ? e.target : null;
+    if (target && target.closest('.audio-bar')) return;
+    if (target && target.closest('a') && (e.code === 'Enter' || e.code === 'Space')) return;
     if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
@@ -247,7 +251,11 @@
     setSource('key', next);
   }, { passive: false });
 
+  // A blurred window must not have its gamepad buttons re-asserted by the next
+  // poll: getGamepads() still reports physically held buttons while unfocused.
+  var inputBlocked = false;
   function pollGamepad() {
+    if (inputBlocked) { setSource('pad', {}); return; }
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
     var pad = {};
     for (var i = 0; i < pads.length; i++) {
@@ -347,7 +355,9 @@
   }
   window.addEventListener('resize', rescale);
   window.addEventListener('orientationchange', function () { setTimeout(rescale, 150); });
+  window.addEventListener('load', rescale);
   rescale();
+  requestAnimationFrame(rescale); // measure final CSS chrome after first layout
 
   /* ---------- main loop ---------- */
   var running = false, last = 0, acc = 0, rafId = 0;
@@ -390,11 +400,17 @@
     pausedEl.hidden = false;
   }
 
-  document.addEventListener('visibilitychange', function () { if (document.hidden) pause('hidden'); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) pause('hidden');
+    else { inputBlocked = false; rescale(); }
+  });
   window.addEventListener('blur', function () {
     // Keep emulating on blur, but never leave a key stuck down (card item 4).
+    inputBlocked = true;
     releaseAll();
+    if (navigator.getGamepads) setSource('pad', {});
   });
+  window.addEventListener('focus', function () { inputBlocked = false; });
   pausedEl.addEventListener('click', resume);
 
   function start() {

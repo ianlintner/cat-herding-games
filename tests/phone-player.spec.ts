@@ -73,14 +73,30 @@ for (const orientation of ['portrait', 'landscape'] as const) {
     const gotIt = frame.getByRole('button', { name: /GOT IT/i });
     if (await gotIt.count()) await gotIt.first().click();
     await expect(frame.locator('[data-testid=touch-controls]')).toBeVisible();
-    await expect(frame.locator('[data-testid=touch-A]')).toBeVisible();
-    await expect(frame.locator('[data-testid=touch-C]')).toBeVisible();
-    // A real touch on its own C button calls the hike: PICK -> PRE_SNAP.
+    // A real touch on its own C button confirms the play: PICK -> PRE_SNAP,
+    // then a second bare C hikes the ball into a live down.
     const c = frame.locator('[data-testid=touch-C]');
-    const box = await c.boundingBox();
-    expect(box).toBeTruthy();
-    await touchAt(page, box!.x + box!.width / 2, box!.y + box!.height / 2, 120);
-    await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 10_000 }).toBe('PRE_SNAP');
+    const mlState = () => page.evaluate(() => {
+      const g = (window.frames[0] as any).__mlf;
+      return { mode: g?.mode ?? null, phase: g?.phase ?? null, down: g?.down ?? null,
+        los: g?.los ?? null, clock: g?.session?.clock ?? null, actors: g?.actors?.length ?? 0 };
+    });
+    const hike = async () => {
+      const box = await c.boundingBox();
+      expect(box, 'own C button is touchable').toBeTruthy();
+      await touchAt(page, box!.x + box!.width / 2, box!.y + box!.height / 2, 100);
+    };
+    await hike();
+    await expect.poll(mlState, { timeout: 10_000 }).toMatchObject({ mode: 'PRE_SNAP' });
+    await hike();
+    await expect.poll(async () => (await mlState()).mode, { timeout: 10_000 }).toBe('LIVE');
+    const played = await mlState();
+    expect(played.actors, 'a full 14-player formation is on the field').toBeGreaterThanOrEqual(14);
+    expect(played.down, 'the down was snapped').toBe(1);
+    expect(played.los, 'the line of scrimmage is set').toBeGreaterThanOrEqual(0);
+    expect(played.clock, 'the game clock is running').toBeGreaterThan(0);
+    // The live down advances on its own: the game clock must tick down.
+    await expect.poll(async () => (await mlState()).clock, { timeout: 20_000 }).toBeLessThan(played.clock);
     await page.screenshot({ path: `test-results/ml-own-controls-${orientation}.png` });
     await ctx.close();
   });
@@ -163,6 +179,43 @@ test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel
   await page.waitForTimeout(120);
   expect((await dbg(page)).ups.some((e) => e.button === 'B'), 'pointercancel releases B').toBe(true);
   await ctx.close();
+});
+
+test('blur releases a physically held gamepad button and keeps it released', async ({ page }) => {
+  await page.addInitScript(() => {
+    let pressed = true;
+    (window as any).__setPad = (v: boolean) => { pressed = v; };
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => [{ connected: true, buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === 1 && pressed })), axes: [0, 0] }],
+    });
+  });
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await startRom(page);
+  await expect.poll(async () => (await dbg(page)).downs.some((e) => e.button === 'A'), { timeout: 5_000 }).toBe(true);
+  const beforeBlur = await dbg(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(async () => (await dbg(page)).ups.length, { timeout: 5_000 }).toBeGreaterThan(beforeBlur.ups.length);
+  const released = await dbg(page);
+  // Many emulated frames later the still-physically-held pad must not re-press.
+  await page.waitForTimeout(400);
+  expect((await dbg(page)).downs.length, 'no new buttonDown while blurred').toBe(released.downs.length);
+  await page.evaluate(() => { (window as any).__setPad(false); window.dispatchEvent(new Event('focus')); });
+  await page.waitForTimeout(120);
+  const focused = await dbg(page);
+  await page.evaluate(() => (window as any).__setPad(true));
+  await expect.poll(async () => (await dbg(page)).downs.length, { timeout: 5_000 }).toBeGreaterThan(focused.downs.length);
+});
+
+test('game keys still work after tabbing to the back link', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await startRom(page);
+  await page.locator('a.back').first().focus();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('A');
+  const before = (await dbg(page)).downs.length;
+  await page.keyboard.press('x');
+  await page.waitForTimeout(120);
+  expect((await dbg(page)).downs.slice(before).some((e) => e.button === 'A'), 'X plays the ROM with a link focused').toBe(true);
 });
 
 // ---------------------------------------------------------------- item 5
@@ -277,6 +330,11 @@ test('acceptance screenshots: four games, two orientations, cabinet and direct',
           await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30_000 }).toBe(game);
         } else if (NES_PLAYERS.includes(game)) {
           await playerReady(page);
+        } else {
+          // Monster League is a canvas bundle, not a jsnes player: wait for the
+          // document and its hub markup instead of a fixed 500 ms sleep.
+          await page.waitForLoadState('load');
+          await expect.poll(() => page.evaluate(() => document.body.innerText.length), { timeout: 30_000 }).toBeGreaterThan(50);
         }
         await page.waitForTimeout(500);
         const path = `test-results/${kind}-${game}-${orientation}.png`;
