@@ -97,9 +97,12 @@ for (const game of games) {
       const kickoff = page.getByRole('button', { name: /KICK OFF/i });
       if (await kickoff.count()) await kickoff.click();
     }
+    // Void Relic is a DOM/SVG card game: it renders no canvas. Its title
+    // screen's New Run button is the equivalent readiness signal.
+    const ready = page.locator('canvas, [data-testid="setup-screen"], button:has-text("New Run")').first();
     await expect(
-      page.locator('canvas, [data-testid="setup-screen"]').first(),
-      `canvas or setup screen in ${url}`,
+      ready,
+      `canvas, setup screen or game UI in ${url}`,
     ).toBeVisible({ timeout: 60_000 });
     await page.waitForLoadState('networkidle').catch(() => {});
     assertNoUnexpectedFailures(failures, game);
