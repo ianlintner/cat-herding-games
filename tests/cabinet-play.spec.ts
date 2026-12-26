@@ -51,6 +51,12 @@ test.describe('cabinet Play view (desktop)', () => {
         expect(box.y, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage!.y - 2);
         expect(box.x + box.width, `${game.slug}: right edge inside stage`).toBeLessThanOrEqual(stage!.x + stage!.width + 2);
         expect(box.y + box.height, `${game.slug}: bottom edge inside stage`).toBeLessThanOrEqual(stage!.y + stage!.height + 2);
+        // The whole stage (bezels, marquee, deck) must stay inside the window,
+        // not just the document scroll box.
+        expect(stage!.x, `${game.slug}: stage starts on screen`).toBeGreaterThanOrEqual(-2);
+        expect(stage!.y, `${game.slug}: stage top on screen`).toBeGreaterThanOrEqual(-2);
+        expect(stage!.x + stage!.width, `${game.slug}: stage right edge on screen`).toBeLessThanOrEqual(vp.width + 2);
+        expect(stage!.y + stage!.height, `${game.slug}: stage bottom edge on screen`).toBeLessThanOrEqual(vp.height + 2);
         if (NES.has(game.slug)) {
           expect(box.height, `${game.slug}: NES screen height >= 78% of window`).toBeGreaterThanOrEqual(vp.height * 0.78);
           expect(box.width / box.height, `${game.slug}: NES 256:240 shape`).toBeCloseTo(256 / 240, 2);
@@ -115,6 +121,68 @@ test.describe('cabinet Play view (desktop)', () => {
     await page.locator('#btn-view').click();
     await expect(page.locator('body')).toHaveClass(/play-view/);
     expect(await probe(), 'keys reach the game after returning to Play').toEqual(['Enter', 'KeyZ']);
+  });
+
+  test('gamepad input reaches the game after switching views', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    // A standard-mapping gamepad every frame sees through navigator.getGamepads
+    // (addInitScript runs in the iframe too, with its own copy of the object).
+    await page.addInitScript(() => {
+      (window as any).__fakePad = {
+        index: 0,
+        id: 'cabinet-test-pad',
+        connected: true,
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+      };
+      navigator.getGamepads = () => [(window as any).__fakePad, null, null, null];
+    });
+    await openGame(page, 'cat-herding');
+    await page.keyboard.press('Enter'); // start the NES game
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__nesPlayer?.state,
+        ),
+      )
+      .toBe('running');
+    // Record the NES controller calls the player makes, so we assert the gamepad
+    // actually drives the emulator rather than only that focus is on the iframe.
+    await page.evaluate(() => {
+      const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+      win.__cabPadButtons = [];
+      const proto = win.jsnes.Controller.prototype;
+      const orig = proto.buttonDown;
+      proto.buttonDown = function (key: number) {
+        win.__cabPadButtons.push(key);
+        return orig.call(this, key);
+      };
+    });
+    const padStart = async () => {
+      await page.evaluate(() => {
+        const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+        win.__cabPadButtons.length = 0;
+        win.__fakePad.buttons[9].pressed = true; // standard mapping START
+      });
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+        win.__fakePad.buttons[9].pressed = false;
+      });
+      await page.waitForTimeout(200);
+      return page.evaluate(
+        () =>
+          ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__cabPadButtons as number[],
+      );
+    };
+    expect(await padStart(), 'gamepad START reaches the NES in Play').toContain(3);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/full-cab/);
+    expect(await padStart(), 'gamepad START reaches the NES in Full Cab').toContain(3);
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/play-view/);
+    expect(await padStart(), 'gamepad START reaches the NES after returning to Play').toContain(3);
   });
 
   test('info rail collapses under 1500px with the NES key legend', async ({ page }) => {
