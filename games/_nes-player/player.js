@@ -126,7 +126,6 @@
     if (volumeEl) {
       volumeEl.value = String(Math.round(volume * 100));
       volumeEl.setAttribute('aria-valuetext', Math.round(volume * 100) + ' percent');
-      volumeEl.disabled = muted;
       var out = document.getElementById('volume-value');
       if (out) out.textContent = Math.round(volume * 100) + '%';
     }
@@ -228,6 +227,8 @@
       if (debug.state === 'running' || debug.state === 'paused') e.preventDefault();
       return;
     }
+    // Native controls (mute, volume slider, links) own their keyboard events.
+    if (e.target && e.target.closest && e.target.closest('button, input, select, a')) return;
     if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
@@ -304,7 +305,7 @@
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       if (debug.state === 'ready') start();
-      touchEl.setPointerCapture?.(e.pointerId);
+      try { touchEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
       setTouchBtn(e.pointerId, el);
     });
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });

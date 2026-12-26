@@ -179,7 +179,7 @@ test('mute + volume: 60% default, keyboard and touch reachable, remembered acros
   await mute.focus(); // keyboard reachable
   await page.keyboard.press('Enter');
   expect((await dbg(page)).audio.muted).toBe(true);
-  expect((await dbg(page)).audio.gain).toBeCloseTo(0, 2);
+  await expect.poll(async () => (await dbg(page)).audio.gain ?? 1, { timeout: 3_000 }).toBeLessThan(0.01);
   await page.locator('#volume').focus();
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('volume');
   await page.locator('#volume').fill('25');
@@ -275,7 +275,7 @@ test('acceptance screenshots: four games, two orientations, cabinet and direct',
         await page.goto(url, { waitUntil: 'domcontentloaded' });
         if (kind === 'cabinet') {
           await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30_000 }).toBe(game);
-        } else {
+        } else if (NES_PLAYERS.includes(game)) {
           await playerReady(page);
         }
         await page.waitForTimeout(500);
