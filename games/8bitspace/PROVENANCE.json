@@ -2,12 +2,12 @@
   "name": "8bitspace (NES)",
   "sourceRepo": "ianlintner/8bitspace",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "06a3d414cfdeefd75b8d3ea789c549af37b455c6",
+  "sourceCommit": "33394ee38df669dae4a565711e7b64765ac5198f",
   "sourcePath": "rom/8bitspace.nes",
   "file": "8bitspace.nes",
   "bytes": 524304,
-  "sha256": "5c85a90b033e2d86e8b97b7e28889c9599543bed3fd3946ae6af77465b2cd52b",
-  "buildDate": "2026-12-25",
-  "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
-  "buildNote": "CI artifact 8bitspace-rom from the main run on this commit."
+  "sha256": "72458ef428c1941dd561d7cebd67d809bbf3b01fb2f79cb155cd7bf24853cc27",
+  "buildDate": "2026-12-26",
+  "publicationApproval": "Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself. It updates a game he already approved for this site; merging this PR is the publication step.",
+  "buildNote": "CI artifact from the main run on this commit."
 }
