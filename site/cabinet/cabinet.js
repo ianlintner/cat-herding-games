@@ -40,7 +40,8 @@ function keyLabel(code) {
 
 // The shared controls data only covers games the hub drives with the on-screen
 // pad. These keyboard bindings are what the games themselves listen for, shown
-// in the info rail when a game has no pad layout.
+// in the info rail when a game has no pad layout. Only keys the game really
+// binds belong here: a legend row that does nothing is worse than no row.
 const KEYBOARD_HINTS = {
   'shark-city-showdown': [
     ['W A S D', 'Move'],
@@ -49,22 +50,27 @@ const KEYBOARD_HINTS = {
     ['L', 'Special'],
     ['Enter', 'Start'],
   ],
-  // Nyan Noodle: apps/game/src/service/ServiceScene.ts binds SPACE/W plus the
-  // topping keys 1-6.
+  // Nyan Noodle: apps/game/src/service/ServiceScene.ts binds SPACE/W (heat
+  // broth) and the topping keys 1-6; ESC opens the Paused overlay
+  // (audio/pause.ts) with resume + audio settings.
   'nyan-noodle': [
     ['Space / W', 'Heat broth'],
     ['Space', 'Stop noodles / Serve'],
     ['1 – 6', 'Add topping'],
-    ['Esc', 'Audio panel'],
+    ['Esc', 'Pause / audio'],
   ],
-  // Primordial Swamp: CombatScene.ts binds 1-4 (A/D/S/F alternates).
+  // Primordial Swamp: CombatScene.ts bindActionKeys() binds only 1-4 and
+  // their A/D/S/F alternates. Enter is bound in the title/how-to popup and
+  // character select (not in combat); the node/choice screens are pointer
+  // only because KEY_BINDINGS.NAVIGATION is never wired up.
   'primordial-swamp': [
     ['1 / A', 'Attack'],
     ['2 / D', 'Defend'],
     ['3 / S', 'Ability'],
     ['4 / F', 'Flee'],
-    ['Enter', 'Confirm'],
-    ['Arrows / WASD', 'Navigate'],
+    ['Enter', 'Start / dismiss'],
+    ['M', 'Mute'],
+    ['Mouse / touch', 'Menus & map'],
   ],
 };
 

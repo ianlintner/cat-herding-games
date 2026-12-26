@@ -231,28 +231,65 @@ test.describe('cabinet Play view (desktop)', () => {
     await page.setViewportSize(SIZES[0]);
     await openGame(page, 'cat-herding');
     await page.evaluate(() => localStorage.setItem('chg-rail', 'open'));
-    await openGame(page, 'monster-league-arcade');
     const legend = page.locator('#cab-legend');
-    for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'P']) {
-      await expect(legend, `Monster League shows key ${text}`).toContainText(text);
-    }
-    for (const text of ['Attack', 'Defend', 'Ability', 'Flee', 'Confirm']) {
-      await openGame(page, 'primordial-swamp');
-      await expect(legend, `Primordial Swamp shows action ${text}`).toContainText(text);
-    }
+    // Read the rendered <dt>key</dt><dd>action</dd> pairs so a row can only
+    // pass by pairing the right key with the right action.
+    const pairs = () =>
+      page.evaluate(() => {
+        const dl = document.getElementById('cab-legend')!;
+        const dts = Array.from(dl.querySelectorAll('dt')).map((e) => e.textContent ?? '');
+        const dds = Array.from(dl.querySelectorAll('dd')).map((e) => e.textContent ?? '');
+        return dts.map((k, i) => [k, dds[i] ?? ''] as [string, string]);
+      });
+
+    // Monster League: configured controls (games-meta.json) → real keys.
+    await openGame(page, 'monster-league-arcade');
+    expect(await pairs()).toEqual([
+      ['W S A D', 'Move'],
+      ['J', 'A'],
+      ['K', 'B'],
+      ['L', 'C'],
+      ['P', 'Start'],
+    ]);
+
+    // Primordial Swamp: CombatScene.bindActionKeys() binds exactly 1-4 with
+    // A/D/S/F alternates; Enter starts/dismisses the title & how-to popups;
+    // M mutes globally; menus/map are pointer-driven (the NAVIGATION key map
+    // is never wired up, so no arrow/WASD "Navigate" row may appear).
     await openGame(page, 'primordial-swamp');
-    for (const text of ['1', '2', '3', '4']) {
-      await expect(legend, `Primordial Swamp shows key ${text}`).toContainText(text);
-    }
+    expect(await pairs()).toEqual([
+      ['1 / A', 'Attack'],
+      ['2 / D', 'Defend'],
+      ['3 / S', 'Ability'],
+      ['4 / F', 'Flee'],
+      ['Enter', 'Start / dismiss'],
+      ['M', 'Mute'],
+      ['Mouse / touch', 'Menus & map'],
+    ]);
+    const swampKeys = (await pairs()).map(([k]) => k).join(' | ');
+    expect(swampKeys, 'no unwired navigation row').not.toMatch(/arrow|nav/i);
+
     await openGame(page, 'shark-city-showdown');
-    for (const text of ['W', 'A', 'S', 'D', 'J', 'K', 'L', 'Enter']) {
-      await expect(legend, `Shark City shows key ${text}`).toContainText(text);
-    }
+    expect(await pairs()).toEqual([
+      ['W A S D', 'Move'],
+      ['J', 'Attack'],
+      ['K', 'Jump'],
+      ['L', 'Special'],
+      ['Enter', 'Start'],
+    ]);
+
+    // Nyan Noodle: ServiceScene adds SPACE, W, 1-6; ESC opens the Paused
+    // overlay (audio/pause.ts) offering resume + audio settings.
     await openGame(page, 'nyan-noodle');
-    for (const text of ['Space', 'W', '1', '6']) {
-      await expect(legend, `Nyan Noodle shows key ${text}`).toContainText(text);
-    }
+    expect(await pairs()).toEqual([
+      ['Space / W', 'Heat broth'],
+      ['Space', 'Stop noodles / Serve'],
+      ['1 – 6', 'Add topping'],
+      ['Esc', 'Pause / audio'],
+    ]);
+
     await openGame(page, 'space-tycoon');
+    expect(await pairs()).toEqual([['Mouse / touch', 'Tap, drag or click to play']]);
     await expect(legend, 'pointer-driven games get guidance').toContainText('Mouse / touch');
   });
 
