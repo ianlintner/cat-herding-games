@@ -157,7 +157,6 @@ function applyPadVisibility() {
   padBtn.setAttribute('aria-pressed', String(show));
   tapHint.hidden = !(touch && !currentLayout);
   if (!show) pad.releaseAll();
-  syncChromeVars();
 }
 
 /* ---------- Desktop view: Play (default) vs Full Cab ---------- */
@@ -363,19 +362,6 @@ window.addEventListener('message', (e) => {
 });
 renderAudio();
 
-// Tell the CSS the real header + audio-bar height so the short landscape
-// viewport can drop the audio overlay into the strip the header leaves instead
-// of on top of the controller buttons. Defined after the audio elements, and
-// called again whenever their size or the pad layout changes.
-function syncChromeVars() {
-  const root = document.documentElement;
-  const topbar = document.querySelector('.cab-topbar');
-  if (topbar) root.style.setProperty('--cab-topbar-h', `${topbar.getBoundingClientRect().height}px`);
-  if (audioEl) root.style.setProperty('--cab-audio-h', `${audioEl.getBoundingClientRect().height}px`);
-}
-window.addEventListener('resize', syncChromeVars);
-document.fonts?.ready?.then(syncChromeVars).catch(() => { /* ignore */ });
-
 function loadGame(game) {
   const root = document.documentElement;
   root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
@@ -425,7 +411,6 @@ function loadGame(game) {
   nesAudioReady = game.kind === 'nes-rom' || game.controls?.preset === 'nes';
   audioEl.hidden = !nesAudioReady;
   if (nesAudioReady) renderAudio();
-  syncChromeVars();
   pad.releaseAll(); // lift held keys in the old game before it unloads
   window.__cabinetReady = false; // never report ready for the previous game
   pendingReadySlug = game.slug;
@@ -444,7 +429,6 @@ function loadGame(game) {
   applyControls(game);
   applyRail();
   applyView();
-  syncChromeVars();
   focusGame();
 
   const url = new URL(window.location.href);

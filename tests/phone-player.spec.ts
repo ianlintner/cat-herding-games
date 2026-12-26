@@ -166,7 +166,9 @@ for (const orientation of ['portrait', 'landscape'] as const) {
     const header = (await page.locator('.cab-topbar').boundingBox())!;
     const nav = (await page.locator('.cab-topbar .nav-btn').boundingBox())!;
     expect(nav.y, 'navigation starts below the notch').toBeGreaterThanOrEqual(26);
-    const budget = orientation === 'landscape' ? 26 + 36 : 26 + 60;
+    // Landscape: 36 px header + the 44 px audio row (44 px thumb-sized mute
+    // and volume controls are kept rather than shrinking them to fit 36 px).
+    const budget = orientation === 'landscape' ? 26 + 36 + 48 : 26 + 60;
     expect(header.height, 'header is slim apart from the safe area').toBeLessThanOrEqual(budget);
     // Landscape drops the footer hint even in the no-pad layout.
     const hint = page.locator('#tap-hint');
@@ -217,35 +219,69 @@ test('modifiers never leave a game key stuck down (keyup always releases)', asyn
     await expect.poll(async () => (await dbg(page)).ups.slice(before.ups.length).filter((e) => e.button === 'RIGHT').length, {
       timeout: 2_000, message: `${mod}: RIGHT released`,
     }).toBeGreaterThan(0);
+    // Only one release, and no re-press afterwards (a stuck key would keep
+    // RIGHT down with no further press or release events).
     await page.waitForTimeout(200);
     const now = await dbg(page);
-    expect(now.ups.filter((e) => e.button === 'RIGHT').length, `${mod}: RIGHT stays released`).toBe(
-      now.ups.slice(before.ups.length).filter((e) => e.button === 'RIGHT').length + before.ups.filter((e) => e.button === 'RIGHT').length,
-    );
+    expect(now.ups.slice(before.ups.length).filter((e) => e.button === 'RIGHT').length, `${mod}: released exactly once`).toBe(1);
+    expect(now.downs.slice(before.downs.length).filter((e) => e.button === 'RIGHT').length, `${mod}: never re-pressed`).toBe(1);
   }
 });
 
-// A tap made before the ROM is running must not be replayed on the first frame.
+// Player-owned keys keep their browser default cancelled on keyup too: no
+// scroll on Space/PageUp/Home/End and no link activation on Enter/Space, even
+// though the release is never gated on modifiers.
+test('player-owned keys cancel the browser default on keyup as well', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await startRom(page);
+  const canceled = await page.evaluate(() => {
+    const fire = (type: string, code: string, extra: Record<string, boolean> = {}) => {
+      const ev = new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true, ...extra });
+      document.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    const out: Record<string, boolean> = {};
+    for (const code of ['ArrowRight', 'KeyX', 'Enter', 'ShiftLeft', 'Space', 'Home', 'End']) {
+      fire('keydown', code);
+      out['keyup:' + code] = fire('keyup', code);
+    }
+    // A modifier-held release still reaches the game and is still cancelled.
+    out['keyup:ArrowLeft+Ctrl'] = fire('keyup', 'ArrowLeft', { ctrlKey: true });
+    return out;
+  });
+  for (const k of ['ArrowRight', 'KeyX', 'Enter', 'ShiftLeft', 'Space', 'Home', 'End', 'ArrowLeft+Ctrl']) {
+    expect(canceled['keyup:' + k], `keyup ${k} cancelled`).toBe(true);
+  }
+});
+
+// A tap made before the ROM is running must not be replayed on the first frame,
+// and a tap while running must be held for at least one emulated frame.
 test('a pre-start key tap is not replayed by the frame latch', async ({ page }) => {
   await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
   await playerReady(page);
-  await page.keyboard.press('x'); // down+up while the ROM is still 'ready'
-  await page.waitForTimeout(50);
+  // Press AND release while the ROM is still 'ready' (not running).
+  await page.keyboard.down('x');
+  await page.keyboard.up('x');
+  await expect.poll(() => page.evaluate(() => (window as any).__nesPlayer?.state)).toBe('ready');
+  const ready = await dbg(page);
+  expect(ready.downs.some((e) => e.button === 'A'), 'a ready-state press never reaches the ROM').toBe(false);
+  expect(ready.ups.some((e) => e.button === 'A'), 'a ready-state release never reaches the ROM').toBe(false);
   await page.locator('#start').click();
   await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'running');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => (window as any).__nesPlayer?.frames > 8);
   const d = await dbg(page);
-  expect(d.downs.some((e) => e.button === 'A'), 'no stale A press after start').toBe(false);
-  expect(d.ups.some((e) => e.button === 'A'), 'no stale A release after start').toBe(false);
-  // A tap while running still latches for at least one emulated frame.
+  expect(d.downs.some((e) => e.button === 'A'), 'no stale A press on the first frames after start').toBe(false);
+  expect(d.ups.some((e) => e.button === 'A'), 'no stale A release on the first frames after start').toBe(false);
+  // A tap while running still reaches the ROM and is held >= 1 emulated frame.
   const before = d.downs.length;
-  await page.keyboard.press('x');
+  await page.keyboard.down('x');
+  await page.keyboard.up('x');
   await page.waitForTimeout(150);
   const after = await dbg(page);
   const tapDown = after.downs.slice(before).find((e) => e.button === 'A');
-  const tapUp = after.ups.find((e) => e.button === 'A' && tapDown && e.frame > tapDown.frame);
   expect(tapDown, 'running tap reaches the ROM').toBeTruthy();
-  expect(tapUp, 'running tap is held for at least one frame').toBeTruthy();
+  const tapUp = after.ups.find((e) => e.button === 'A' && tapDown && e.frame > tapDown.frame);
+  expect(tapUp, 'running tap is held for at least one emulated frame').toBeTruthy();
 });
 
 test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel', async ({ browser }) => {
@@ -459,8 +495,11 @@ test('cabinet has working NES audio controls mirrored into the iframe', async ({
   await expect.poll(player, { timeout: 30_000 }).not.toBeNull();
   await expect(page.locator('#cab-audio')).toBeVisible();
   const mute = page.locator('#cab-mute');
-  expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(30);
-  expect((await page.locator('#cab-volume').boundingBox())!.height).toBeGreaterThanOrEqual(30);
+  // Same >= 44 px thumb-sized contract as the in-player controls and the pad:
+  // the landscape header grows by this one 44 px row to hold them, which is
+  // the accepted trade-off against the 36 px header budget.
+  expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await page.locator('#cab-volume').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   // The audio overlay must not cover the controller: nothing under it, and a
   // tap in the top of the A button still reaches the pad instead of the slider.
   const covered = await page.evaluate(() => {
@@ -527,6 +566,40 @@ test('cabinet has working NES audio controls mirrored into the iframe', async ({
     await expect(page.locator('#cab-audio')).toBeHidden();
   }
   await ctx.close();
+});
+
+// The direct page's touch controls must never become a full-viewport layer
+// over the game in portrait: only the landscape block positions #touch fixed.
+test('direct page touch controls stay below the game in portrait', async ({ browser }) => {
+  for (const vp of [PHONES.portrait, { width: 412, height: 839 }]) {
+    const ctx = await touchCtx(browser, vp);
+    const page = await ctx.newPage();
+    await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('body')).toHaveClass(/touch-direct/);
+    const geom = await page.evaluate(() => {
+      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const touch = document.querySelector('#touch') as HTMLElement;
+      const screen = r('#screen');
+      const audio = r('.audio-bar');
+      const hit = (x: number, y: number) => {
+        const el = document.elementFromPoint(x, y);
+        return el ? (el.id || el.className || el.tagName) : null;
+      };
+      return {
+        touchPos: getComputedStyle(touch).position,
+        touchTop: r('#touch').top,
+        screenBottom: screen.bottom,
+        audioTop: audio.top,
+        hitScreen: hit(screen.left + screen.width / 2, screen.top + screen.height / 2),
+        hitAudio: hit(audio.left + audio.width / 2, audio.top + audio.height / 2),
+      };
+    });
+    expect(geom.touchPos, `#touch is in normal flow at ${vp.width}x${vp.height}`).not.toBe('fixed');
+    expect(geom.touchTop, 'touch pad sits below the game screen').toBeGreaterThanOrEqual(geom.screenBottom);
+    expect(geom.hitScreen, 'a tap on the screen reaches the page, not the pad').not.toMatch(/data-btn/);
+    expect(geom.hitAudio, 'a tap on the audio bar reaches the audio bar').not.toMatch(/data-btn/);
+    await ctx.close();
+  }
 });
 
 // ---------------------------------------------------------------- item 6

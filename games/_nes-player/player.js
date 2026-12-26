@@ -251,13 +251,6 @@
     syncButtons();
   }
 
-  // A tap made before the ROM is running (ready/paused) must not be replayed
-  // from the frame latch when the first emulated frame starts: only presses
-  // made while running keep their latch.
-  function clearStaleLatch() {
-    Object.keys(held.latch).forEach(function (name) { held.latch[name] = false; });
-  }
-
   function clearFrameLatch() {
     var changed = false;
     Object.keys(held.latch).forEach(function (name) {
@@ -305,9 +298,17 @@
   }, { passive: false });
   // Keyup must ALWAYS be processed: a key released while a modifier is held
   // (or after focus moved to a native control) would otherwise stay stuck down.
+  // Player-owned codes also cancel the browser default on the way up, the same
+  // ones keydown cancels (no scroll on Space/Page/Home/End, no link
+  // activation on Enter/Space), but the release itself is never gated on
+  // modifiers and never skipped because a native control has focus.
   window.addEventListener('keyup', function (e) {
-    if (!KEYS[e.code]) return;
-    setKey(e.code, false);
+    var name = KEYS[e.code];
+    if (!name && !SCROLL_KEYS[e.code]) return;
+    var target = e.target && e.target.closest ? e.target : null;
+    var nativeOwned = target && (target.closest('.audio-bar') || (target.closest('a') && (e.code === 'Enter' || e.code === 'Space')));
+    if (!nativeOwned && (name || (SCROLL_KEYS[e.code] && (debug.state === 'running' || debug.state === 'paused')))) e.preventDefault();
+    if (name) setKey(e.code, false);
   }, { passive: false });
 
   // A blurred window must not have its gamepad buttons re-asserted by the next
@@ -355,7 +356,6 @@
       var btn = touchPointerBtn[id];
       if (!btn) return;
       next[btn.getAttribute('data-btn')] = true;
-      return;
     });
     Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (b) {
       b.classList.toggle('down', Boolean(next[b.getAttribute('data-btn')]));
@@ -444,9 +444,9 @@
   function resume() {
     if (running || debug.state === 'loading' || debug.state === 'ready' || debug.state === 'error') return;
     running = true; last = performance.now(); acc = 0;
-    // releaseAll() already cleared the latch on pause; clear again so a tap
-    // made between pause and resume can never replay on the first frame.
-    clearStaleLatch();
+    // No latch reset is needed here: releaseAll() (pause, blur, game switch)
+    // clears held.latch, and setKey/setSource only latch while running, so a
+    // tap made in the ready state cannot survive into frame 0.
     pausedEl.hidden = true;
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     debug.state = 'running';
