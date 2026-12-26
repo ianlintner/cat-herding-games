@@ -147,7 +147,7 @@
           "kind": "list",
           "items": [
             "**Cast & world:** AI Data Slate — Ferrum Vox, Bastion, Os Capitis Nine, the Brood and the Vault Warden.",
-            "**Game design & code:** the Void Relic contributors. MIT licensed.",
+            "**Game design & code:** the Void Relic contributors. MIT licensed; the full notice ships with the game at `/void-relic/LICENSE.txt`.",
             "**Original art:** hand-authored ink illustrations and SVG puppets; no third-party game assets."
           ]
         },

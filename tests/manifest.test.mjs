@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { assertBuildSha } from '../scripts/check-build-sha.mjs';
+import { assertBuildSha, assertTrustPolicy, isThirdParty, repoOwner } from '../scripts/check-build-sha.mjs';
+import { THIRD_PARTY_OWNERS } from '../scripts/third-party-policy.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -31,10 +32,11 @@ test('each game has the fields required by the builder for its kind', () => {
     assert.match(game.slug, /^[a-z0-9-]+$/, `${game.slug}: slug must be URL-safe`);
     assert.match(game.repo, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9._-]+$/, `${game.slug}: repo`);
     // The hub only builds repositories it controls, plus explicitly reviewed
-    // third-party games. Adding another owner is a trust-boundary change and
-    // must go through this allowlist (and a commit pin, see below).
-    const owner = game.repo.split('/')[0];
-    const THIRD_PARTY_OWNERS = new Set(['AI-Data-Slate']);
+    // third-party games. Adding another owner is a trust-boundary change that
+    // lives in ONE place — scripts/third-party-policy.mjs — which the builder
+    // enforces itself before any source operation, not only this test.
+    const owner = repoOwner(game.repo);
+    assert.ok(owner, `${game.slug}: repo must be owner/name`);
     assert.ok(
       owner === 'ianlintner' || THIRD_PARTY_OWNERS.has(owner),
       `${game.slug}: unapproved repo owner ${owner}`,
@@ -54,20 +56,36 @@ test('each game has the fields required by the builder for its kind', () => {
 
 test('third-party sources are pinned to a reviewed commit', () => {
   for (const game of manifest.games) {
-    const owner = game.repo.split('/')[0];
-    if (owner === 'ianlintner' || kindOf(game) === 'nes-rom' || kindOf(game) === 'godot-prebuilt') continue;
+    if (!isThirdParty(game)) continue;
     assert.match(
       game.buildSha ?? '',
       /^[0-9a-f]{40}$/,
       `${game.slug}: third-party repo must pin a 40-char commit SHA in buildSha`,
     );
   }
-  // The pin is data unless the builder actually rejects a mismatched checkout.
+  // The pin is data unless the builder itself enforces it: the owner allowlist
+  // and the mandatory pin run before any source operation, the build checks
+  // out the pinned commit (never the branch tip), and the redistribution
+  // notice ships with third-party bundles.
   const builder = readFileSync(join(ROOT, 'scripts/build-all.ts'), 'utf8');
+  assert.match(builder, /for \(const game of games\) assertTrustPolicy\(game\)/, 'builder enforces the trust policy');
   assert.match(builder, /assertBuildSha\(game\.slug, sha, game\.buildSha\)/, 'builder calls the pin check');
+  assert.match(builder, /checkoutPinned\(game, target, url\)/, 'pinned games check out buildSha, not the ref tip');
+  assert.match(builder, /cpSync\(license, join\(dest, 'LICENSE\.txt'\)\)/, 'third-party bundles ship LICENSE.txt');
+
+  // The scheduled upstream check compares a pinned game against its pin (not
+  // the branch tip), so an ordinary push upstream is a no-op tick rather than
+  // a rebuild that would fail or redeploy unreviewed code. .github/ is out of
+  // scope for this card, so the invariant is asserted here.
+  const yml = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  assert.match(yml, /\[\.slug, \.repo, \.ref, \(\.buildSha \/\/ ""\)\] \| @tsv/, 'scheduled detect reads buildSha');
+  assert.match(yml, /REMOTE_SHA=\$\(git ls-remote "https:\/\/github\.com\/\$\{repo\}\.git" "refs\/heads\/\$\{ref\}" \| cut -f1\)/, 'scheduled detect still resolves branch refs');
+  assert.match(yml, /EXPECTED_SHA="\$\{PIN:-\$REMOTE_SHA\}"/, 'a pin overrides the branch tip');
+  assert.match(yml, /if \[ "\$EXPECTED_SHA" != "\$LIVE_SHA" \]/, 'comparison uses the expected commit');
+  assert.doesNotMatch(yml, /if \[ "\$REMOTE_SHA" != "\$LIVE_SHA" \]/, 'branch tip alone never triggers a rebuild');
 });
 
-test('assertBuildSha rejects a mismatched checkout and accepts unpinned sources', () => {
+test('assertBuildSha rejects a mismatched or malformed pin', () => {
   const sha = 'a'.repeat(40);
   assert.doesNotThrow(() => assertBuildSha('local-game', sha, undefined));
   assert.doesNotThrow(() => assertBuildSha('pinned-game', sha, sha));
@@ -75,6 +93,35 @@ test('assertBuildSha rejects a mismatched checkout and accepts unpinned sources'
     () => assertBuildSha('pinned-game', 'b'.repeat(40), sha),
     /expected reviewed pin/,
   );
+  assert.throws(() => assertBuildSha('pinned-game', sha, ''), /is not a 40-character commit SHA/);
+  assert.throws(() => assertBuildSha('pinned-game', sha, 'abc123'), /is not a 40-character commit SHA/);
+});
+
+test('assertTrustPolicy fails closed on unknown owners and missing pins', () => {
+  const sha = 'a'.repeat(40);
+  assert.equal(assertTrustPolicy({ slug: 'hub', repo: 'ianlintner/nyan-noodle', ref: 'main' }), undefined);
+  assert.equal(
+    assertTrustPolicy({ slug: 'vr', repo: 'AI-Data-Slate/void-relic', ref: 'main', buildSha: sha }),
+    sha,
+  );
+  assert.throws(
+    () => assertTrustPolicy({ slug: 'evil', repo: 'someone-else/game', ref: 'main', buildSha: sha }),
+    /not a trusted owner/,
+  );
+  assert.throws(
+    () => assertTrustPolicy({ slug: 'unpinned', repo: 'AI-Data-Slate/void-relic', ref: 'main' }),
+    /must pin the reviewed commit/,
+  );
+  assert.throws(
+    () => assertTrustPolicy({ slug: 'short', repo: 'AI-Data-Slate/void-relic', ref: 'main', buildSha: 'abc123' }),
+    /must pin the reviewed commit/,
+  );
+  assert.throws(
+    () => assertTrustPolicy({ slug: 'dash', repo: 'AI-Data-Slate/void-relic', ref: '--upload-pack=x', buildSha: sha }),
+    /not a plain git ref name/,
+  );
+  // Committed-artifact kinds never clone a source repo, so they need no pin.
+  assert.equal(assertTrustPolicy({ slug: 'nes', repo: 'ianlintner/x', kind: 'nes-rom' }), undefined);
 });
 
 test('astrolog is a static game with no build step and an explicit file list', () => {

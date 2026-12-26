@@ -23,7 +23,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { assertBuildSha } from './check-build-sha.mjs';
+import { assertBuildSha, assertTrustPolicy, isBranchRef, isThirdParty } from './check-build-sha.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Keep the checked-in index in sync with games.json on every build.
@@ -59,9 +59,10 @@ type Game = {
   rom?: string;
   provenance?: string;
   playerConfig?: string;
-  /** Optional commit pin. When set, the build aborts unless the checked-out
-   *  source is exactly this commit — third-party repos must opt in so a change
-   *  in their mutable `ref` cannot publish unreviewed code to the hub. */
+  /** Third-party games (owners outside `ianlintner`) must pin the reviewed
+   *  commit here. The builder checks out exactly this commit — never the branch
+   *  tip — so an upstream push can neither publish unreviewed code nor break
+   *  the build for the rest of the arcade. */
   buildSha?: string;
   submodules?: boolean;
   env?: Record<string, string>;
@@ -96,32 +97,105 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MiB (${n} bytes)`;
 }
 
-/** Clone (or fast-forward) the game repo at the manifest ref. */
+function git(args: string[], cwd: string, env: Record<string, string> = {}): string {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+/** Git without a persisted credential: only ever used for third-party repos. */
+const NO_AUTH_ENV = {
+  GIT_TERMINAL_PROMPT: '0',
+  GIT_ASKPASS: '',
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'credential.helper',
+  GIT_CONFIG_VALUE_0: '',
+};
+
+/**
+ * Fetch exactly the reviewed `buildSha` of a third-party repo and check it out
+ * detached. The manifest `ref` names the branch the reviewed commit lives on;
+ * its tip is never checked out. A bare-SHA fetch is tried first (git ≥ 2.28,
+ * github.com) and the branch is fetched as a fallback for servers that refuse
+ * it — either way the caller's pin check decides whether the tree is ours.
+ */
+function checkoutPinned(game: Game, target: string, url: string): void {
+  const sha = game.buildSha!;
+  const ref = game.ref;
+  const fresh = !existsSync(join(target, '.git'));
+  if (fresh) {
+    rmSync(target, { recursive: true, force: true });
+    console.log(`↓ Cloning ${game.repo} for pinned commit ${sha.slice(0, 12)} (${ref})`);
+    mkdirSync(target, { recursive: true });
+    run('git', ['init', '--quiet'], target, NO_AUTH_ENV);
+    run('git', ['remote', 'add', 'origin', url], target, NO_AUTH_ENV);
+  } else {
+    console.log(`↻ Reusing .build/${game.slug}; fetching pinned ${sha.slice(0, 12)} (${ref})`);
+  }
+  const fetchPin = () => {
+    try {
+      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+    } catch {
+      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    }
+  };
+  fetchPin();
+  try {
+    run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+  } catch {
+    // The earlier shallow fetch (or a reused checkout) may not hold the pin.
+    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+  }
+}
+
+/**
+ * Check out the source repo.
+ *
+ * Hub-owned games (ianlintner/*): track the manifest ref tip exactly as before.
+ *
+ * Third-party games: `ref` is only the branch the reviewed commit lives on.
+ * The build fetches and checks out `buildSha` itself — never the tip — so an
+ * ordinary upstream push can neither publish unreviewed code nor block a
+ * deploy of the rest of the arcade. Git commands that read from a third-party
+ * remote carry no credential helper, and no submodule is initialised until the
+ * checkout has been proven to be the reviewed pin.
+ */
 function prepareSource(game: Game): string {
   const target = join(BUILD_DIR, game.slug);
   const url = `https://github.com/${game.repo}.git`;
   mkdirSync(BUILD_DIR, { recursive: true });
+  const thirdParty = isThirdParty(game);
 
-  if (existsSync(join(target, '.git'))) {
+  if (game.buildSha) {
+    if (!isBranchRef(game.ref)) {
+      throw new Error(
+        `${game.slug}: a pinned game needs a branch name in ref; '${game.ref}' is not one`,
+      );
+    }
+    checkoutPinned(game, target, url);
+  } else if (existsSync(join(target, '.git'))) {
     console.log(`↻ Reusing .build/${game.slug}; fetching ${game.ref}`);
     run('git', ['fetch', '--depth', '1', 'origin', game.ref], target);
     run('git', ['checkout', '--force', 'FETCH_HEAD'], target);
-    if (game.submodules) {
-      // A reused checkout may have stale (or absent) submodule contents.
-      run('git', ['submodule', 'sync', '--recursive'], target);
-      run('git', ['submodule', 'update', '--init', '--recursive', '--depth', '1', '--force'], target);
-    }
   } else {
     rmSync(target, { recursive: true, force: true });
     console.log(`↓ Shallow-cloning ${game.repo}@${game.ref}`);
     run('git', ['clone', '--depth', '1', '--branch', game.ref, url, target], ROOT);
-    if (game.submodules) {
-      run('git', ['submodule', 'update', '--init', '--recursive', '--depth', '1'], target);
-    }
   }
 
-  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: target, encoding: 'utf8' }).trim();
+  const sha = git(['rev-parse', 'HEAD'], target);
+  // Verified for every source before any submodule or install command can run
+  // against the tree (assertBuildSha throws on a mismatch).
   assertBuildSha(game.slug, sha, game.buildSha);
+  if (game.submodules) {
+    const args = ['submodule', 'update', '--init', '--recursive', '--depth', '1', '--force'];
+    if (thirdParty) run('git', args, target, NO_AUTH_ENV);
+    else run('git', args, target);
+  }
   return sha;
 }
 
@@ -260,6 +334,22 @@ function buildGame(game: Game): number {
   mkdirSync(dest, { recursive: true });
   cpSync(outDir, dest, { recursive: true });
 
+  // A Vite build emits only what the bundler produced and drops the source
+  // repo's LICENSE. Third-party games are redistributed from this hub, and MIT
+  // requires the copyright and permission notices to accompany copies: ship the
+  // upstream LICENSE verbatim next to the bundle, and fail if there is none.
+  if (isThirdParty(game)) {
+    const license = join(repoRoot, 'LICENSE');
+    if (!existsSync(license) || statSync(license).size === 0) {
+      throw new Error(
+        `${game.slug}: third-party build has no LICENSE at the repo root; ` +
+          `the redistribution notice cannot be shipped.`,
+      );
+    }
+    cpSync(license, join(dest, 'LICENSE.txt'));
+    console.log(`⚖ ${game.slug}: shipped upstream LICENSE as dist/${game.slug}/LICENSE.txt`);
+  }
+
   const bytes = dirSizeBytes(dest);
   console.log(`✓ ${game.slug}: ${formatBytes(bytes)} → dist/${game.slug}/`);
   return bytes;
@@ -272,6 +362,11 @@ function main() {
     ? manifest.games.filter((g) => only.includes(g.slug))
     : manifest.games;
   if (games.length === 0) throw new Error(`No games matched: ${only.join(', ')}`);
+
+  // Trust policy first — before any clone, fetch, install or build runs. The
+  // owner allowlist and the mandatory commit pin are enforced by the builder
+  // itself, not only by the manifest test gate (standalone builds have none).
+  for (const game of games) assertTrustPolicy(game);
 
   // Start from a clean dist so a failed game can never leave a half site.
   rmSync(DIST, { recursive: true, force: true });

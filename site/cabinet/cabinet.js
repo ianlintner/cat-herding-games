@@ -138,6 +138,61 @@ const pad = createPad({
 let currentLayout = null;
 let padWanted = localStorage.getItem('chg-pad') !== 'off';
 let pendingReadySlug = null; // set before navigating the iframe; cleared on load
+let currentGame = null; // the game metadata currently loaded into the frame
+
+// Compact title for page-style games on short touch screens. Void Relic's own
+// page (AI-Data-Slate/void-relic) lays its title out at a fixed 66px display
+// size inside a 100vh screen, so in a phone-landscape cabinet frame (about
+// 256px tall) New Run sits below the fold and the player has to scroll to find
+// it. The cabinet is same-origin with the game, so when a game declares
+// `compact` in games.json AND this is a touch device with a short frame we
+// inject a small, strictly opt-in stylesheet into its document. It only
+// shrinks the title block to fit the frame; every other screen and state is
+// untouched. Nothing is injected for games that do not declare `compact`, or
+// when the frame is tall enough (desktop), so the other cabinets and desktop
+// Void Relic render exactly as before.
+const COMPACT_CSS = `
+html[data-chg-compact] .title-screen { min-height: 100dvh; padding: 0.6rem 0.75rem; }
+html[data-chg-compact] .title-inner { gap: 0.5rem; }
+html[data-chg-compact] .title-sigil { display: none; }
+html[data-chg-compact] .title-name { font-size: clamp(1.75rem, 12vh, 2.75rem); }
+html[data-chg-compact] .title-tagline { font-size: 0.8rem; }
+html[data-chg-compact] .title-card { padding: 0.6rem; gap: 0.35rem; width: min(30rem, 94vw); }
+html[data-chg-compact] .title-card-text { font-size: 0.8rem; }
+html[data-chg-compact] .title-actions { gap: 0.4rem; }
+html[data-chg-compact] .title-actions .begin-button { padding: 0.5rem 1.25rem; font-size: 1rem; }
+html[data-chg-compact] .seed-input { min-height: 34px; padding-block: 0.25rem; }
+`;
+/** True when the compact title could actually help: touch UI and a short frame. */
+function compactWanted(game) {
+  if (!game?.compact) return false;
+  if (!document.body.classList.contains('touch-ui')) return false;
+  // The title block needs about 470px at its true size; only compress below that.
+  return frameEl.clientHeight > 0 && frameEl.clientHeight < 470;
+}
+/** Apply or remove the compact title style in the current same-origin game frame. */
+function applyCompact(game) {
+  let doc = null;
+  try {
+    doc = frameEl.contentDocument;
+  } catch {
+    return; // cross-origin: cannot (and must not) touch it
+  }
+  if (!doc || !doc.documentElement) return;
+  if (!compactWanted(game)) {
+    doc.documentElement.removeAttribute('data-chg-compact');
+    doc.getElementById('chg-compact-style')?.remove();
+    return;
+  }
+  let style = doc.getElementById('chg-compact-style');
+  if (!style) {
+    style = doc.createElement('style');
+    style.id = 'chg-compact-style';
+    style.textContent = COMPACT_CSS;
+    (doc.head || doc.documentElement).appendChild(style);
+  }
+  doc.documentElement.setAttribute('data-chg-compact', '');
+}
 
 function applyPadVisibility() {
   const touch = touchUi();
@@ -278,6 +333,7 @@ function updatePlaySize() {
 window.addEventListener('resize', () => {
   applyView();
   applyRail();
+  applyCompact(currentGame);
 });
 
 function applyControls(game) {
@@ -298,6 +354,7 @@ padBtn.addEventListener('click', () => {
 coarse.addEventListener?.('change', applyPadVisibility);
 
 function loadGame(game) {
+  currentGame = game;
   const root = document.documentElement;
   root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
   const rect = game.screenRect || { left: 22.5, top: 30.5, width: 55.0, height: 22.0 };
@@ -424,7 +481,9 @@ fullBtn.addEventListener('click', () => {
 frameEl.addEventListener('load', () => {
   pad.releaseAll();
   // The requested game's iframe is now loaded; only then is it safe to
-  // measure or capture its screen.
+  // measure or capture its screen. Apply the compact hint before anything
+  // measures the frame.
+  applyCompact(currentGame);
   window.__cabinetReady = pendingReadySlug;
   pendingReadySlug = null;
   try {
