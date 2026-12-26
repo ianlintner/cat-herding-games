@@ -696,9 +696,26 @@ body.touch-ui {
 body.touch-ui .cab-topbar {
   display: flex;
   align-items: center;
-  padding: 0.3rem max(0.5rem, env(safe-area-inset-left)) 0.3rem max(0.5rem, env(safe-area-inset-right));
+  /* Keep the header clear of the notch/status bar in both orientations. */
+  padding-top: max(0.35rem, var(--safe-top, env(safe-area-inset-top)));
+  padding-bottom: 0.3rem;
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
   gap: 0.4rem;
 }
+
+/* Cabinet-side NES audio controls live in the topbar: the player's own audio
+   bar is hidden inside the cabinet iframe. */
+.cab-audio { display: flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.cab-audio[hidden] { display: none !important; }
+.cab-audio-btn {
+  min-width: 44px; min-height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bezel); color: var(--ink); font-size: 1rem; cursor: pointer;
+}
+.cab-audio-btn:focus-visible, .cab-audio-range:focus-visible { outline: 2px solid var(--tertiary); outline-offset: 2px; }
+.cab-audio-range { width: 84px; min-height: 44px; accent-color: var(--cab-accent); }
+body.touch-ui .cab-audio-range { width: 72px; }
 
 body.touch-ui .marquee-center,
 body.touch-ui .cab-info,
@@ -728,6 +745,8 @@ body.touch-ui .cabinet-stage-wrap {
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: "screen";
   gap: 0.5rem;
+  /* The header already consumes the notch inset; padding the stage again would
+     waste a second strip of the short landscape viewport. */
   padding: 0.35rem max(0.35rem, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom))
     max(0.35rem, env(safe-area-inset-left));
   max-width: none;
@@ -820,10 +839,46 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 
 /* ---- landscape: stick | screen | buttons ---- */
 @media (orientation: landscape) {
-  body.has-pad .cab-topbar {
+  body.touch-ui .tap-hint { display: none !important; }
+  /* Landscape: the 44 px mute/volume controls sit inline in the header row
+     (the header keeps its one line, ~63 px with the 44 px audio controls, or
+     ~83 px with a 26 px notch inset: 44 px thumb-sized targets win over the
+     36 px header budget). The game selector is the one flexible item, so on a
+     750 px phone it yields space to the audio controls instead of the
+     controls shrinking below the 44 px touch target. Nothing is layered over
+     the header, the controller or the CRT. */
+  body.touch-ui .cab-topbar {
+    flex-wrap: nowrap;
+    padding-bottom: 0.3rem;
+    padding-left: max(0.35rem, env(safe-area-inset-left));
+    padding-right: max(0.35rem, env(safe-area-inset-right));
+    min-height: 36px;
+    height: auto;
+    flex-shrink: 0; /* the body is a 100dvh column: never let the header shrink */
+  }
+  body.touch-ui .cab-topbar .nav-btn,
+  body.touch-ui .cab-topbar .ctrl-btn,
+  body.touch-ui .cab-topbar .cab-select {
+    min-height: 30px;
     padding-top: 0.15rem;
     padding-bottom: 0.15rem;
   }
+  body.touch-ui .cab-topbar .topbar-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  body.touch-ui .cab-topbar .cab-select { min-width: 0; flex: 1 1 80px; }
+  body.touch-ui .cab-audio {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(7, 6, 15, 0.55);
+    gap: 0.2rem;
+  }
+  body.touch-ui .cab-audio-btn { min-width: 44px; min-height: 44px; height: 44px; border: 0; border-radius: 8px; }
+  body.touch-ui .cab-audio-range { flex: 0 0 auto; width: 56px; min-width: 56px; height: 44px; min-height: 44px; }
 
   body.has-pad .cabinet-stage-wrap {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -847,6 +902,7 @@ body.has-pad.fixed-aspect .cabinet-viewport {
     aspect-ratio: var(--game-aspect);
     width: auto;
   }
+
 }
 
 /* ---- the joystick ---- */
@@ -976,7 +1032,7 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 
 .pad-meta-btn {
   min-width: 76px;
-  min-height: 34px;
+  min-height: 44px;
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--cab-accent) 45%, var(--line));

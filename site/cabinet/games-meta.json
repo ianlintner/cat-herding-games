@@ -48,34 +48,7 @@
         "width": 53,
         "height": 21.8
       },
-      "controls": {
-        "stick": {
-          "up": "KeyW",
-          "down": "KeyS",
-          "left": "KeyA",
-          "right": "KeyD"
-        },
-        "buttons": [
-          {
-            "label": "A",
-            "code": "KeyJ"
-          },
-          {
-            "label": "B",
-            "code": "KeyK"
-          },
-          {
-            "label": "C",
-            "code": "KeyL"
-          }
-        ],
-        "meta": [
-          {
-            "label": "Start",
-            "code": "KeyP"
-          }
-        ]
-      },
+      "controls": null,
       "number": "02"
     },
     {
