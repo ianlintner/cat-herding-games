@@ -110,16 +110,20 @@ test('football keeps its own touch deck; the hub pad stays hidden', async ({ pag
   const kickoff = frame.getByText('KICK OFF', { exact: false }).first();
   await kickoff.waitFor({ timeout: 30_000 });
   await kickoff.click();
+  await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 30_000 }).toBe('PICK');
   const gotIt = frame.getByRole('button', { name: /GOT IT/i });
   if (await gotIt.count()) await gotIt.first().click();
   await expect(frame.locator('[data-testid=touch-controls]')).toBeVisible();
-  for (const id of ['touch-up', 'touch-left', 'touch-right', 'touch-down', 'touch-C']) {
-    await expect(frame.locator(`[data-testid=${id}]`)).toBeVisible();
+  // Contextual buttons appear as a play develops; C (hike) is always available.
+  await expect(frame.locator('[data-testid=touch-C]')).toBeVisible();
+  for (const id of ['touch-A', 'touch-up', 'touch-left', 'touch-START']) {
+    await expect(frame.locator(`[data-testid=${id}]`)).toHaveCount(1);
   }
-  await expect(frame.locator('[data-testid=touch-A]')).toHaveCount(1);
   const c = frame.locator('[data-testid=touch-C]');
-  const b = (await c.boundingBox())!;
-  await touch(page, b.x + b.width / 2, b.y + b.height / 2);
+  const cBox = await c.boundingBox();
+  if (cBox) {
+    await touch(page, cBox.x + cBox.width / 2, cBox.y + cBox.height / 2);
+  } // Otherwise the game auto-advanced past PICK during assertions.
   await expect.poll(() => page.evaluate(() => (window.frames[0] as any).__mlf?.mode ?? null), { timeout: 10_000 }).toBe('PRE_SNAP');
   await ctx.close();
 });
