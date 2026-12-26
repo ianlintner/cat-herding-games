@@ -14,6 +14,7 @@ const GAME_ASPECTS = {
   pawfall: 256 / 240,
   'guild-and-greed': 256 / 240,
   'shark-city-showdown': 16 / 9,
+  'void-relic': 16 / 9,
 };
 const NES_LEGEND = [
   ['Arrows', 'Move'],
@@ -137,6 +138,81 @@ const pad = createPad({
 let currentLayout = null;
 let padWanted = localStorage.getItem('chg-pad') !== 'off';
 let pendingReadySlug = null; // set before navigating the iframe; cleared on load
+let currentGame = null; // the game metadata currently loaded into the frame
+
+// Compact presentation for page-style games on touch screens shorter than the
+// desktop cabinet. Void Relic's own page (AI-Data-Slate/void-relic) lays its
+// title out at a fixed 66px display size inside a 100vh screen, so in a
+// phone-landscape cabinet frame (about 256px tall) New Run sits below the fold
+// and the player has to scroll to find it; its combat screen also has a 9.5rem
+// hand minimum that, in that 256px frame, pushes the unit row up behind the
+// HUD. A 578px phone-portrait frame likewise leaves the unit rows too short
+// for the puppets. The cabinet is same-origin with the game, so when a game
+// declares `compact` in games.json AND this is a touch device with a
+// shorter-than-desktop frame we inject a small, strictly opt-in stylesheet
+// into its document: the title rules only apply below 470px of frame height,
+// the combat rules on any touch frame under 600px. Nothing is injected for
+// games that do not declare `compact`, or when the frame is desktop-sized, so
+// the other cabinets and desktop Void Relic render exactly as before.
+const COMPACT_CSS = `
+@media (max-height: 470px) {
+  html[data-chg-compact] .title-screen { min-height: 100dvh; padding: 0.6rem 0.75rem; }
+  html[data-chg-compact] .title-inner { gap: 0.5rem; }
+  html[data-chg-compact] .title-sigil { display: none; }
+  html[data-chg-compact] .title-name { font-size: clamp(1.75rem, 12vh, 2.75rem); }
+  html[data-chg-compact] .title-tagline { font-size: 0.8rem; }
+  html[data-chg-compact] .title-card { padding: 0.6rem; gap: 0.35rem; width: min(30rem, 94vw); }
+  html[data-chg-compact] .title-card-text { font-size: 0.8rem; }
+  html[data-chg-compact] .title-actions { gap: 0.4rem; }
+  html[data-chg-compact] .title-actions .begin-button { padding: 0.5rem 1.25rem; font-size: 1rem; }
+  html[data-chg-compact] .seed-input { min-height: 34px; padding-block: 0.25rem; }
+}
+html[data-chg-compact] .combat .hud { padding: 0.05rem 0.5rem; }
+html[data-chg-compact] .combat .dread-note { display: none; }
+html[data-chg-compact] .combat .hand { min-height: 0; height: 5.4rem; padding-top: 0.15rem; }
+html[data-chg-compact] .combat .puppet { min-height: 1.6rem; }
+html[data-chg-compact] .combat .unit-name { font-size: 0.72rem; }
+html[data-chg-compact] .combat .intent { min-height: 1.2rem; font-size: 0.65rem; }
+html[data-chg-compact] .combat .intent-btn { min-height: 1.6rem; }
+html[data-chg-compact] .combat .intent-rule { display: none; }
+html[data-chg-compact] .combat .status-line { min-height: 0.9rem; font-size: 0.7rem; }
+html[data-chg-compact] .combat .console { padding: 0.05rem 0.4rem; gap: 0.1rem 0.4rem; }
+html[data-chg-compact] .combat .energy-orb { width: 1.8rem; height: 1.8rem; padding-top: 0.2rem; }
+html[data-chg-compact] .combat .end-turn { min-width: 4.5rem; min-height: 1.9rem; padding: 0.15rem 0.5rem; font-size: 0.8rem; }
+html[data-chg-compact] .combat .card { height: 5.2rem; }
+`;
+/** True when the compact styles could help: touch UI and a shorter-than-desktop frame. */
+function compactWanted(game) {
+  if (!game?.compact) return false;
+  if (!document.body.classList.contains('touch-ui')) return false;
+  // A desktop cabinet frame is 619px or taller (1366x768 Play view); only
+  // compress below that. Covers phone portrait (about 578px) and phone
+  // landscape (about 256px) frames.
+  return frameEl.clientHeight > 0 && frameEl.clientHeight < 600;
+}
+/** Apply or remove the compact style in the current same-origin game frame. */
+function applyCompact(game) {
+  let doc = null;
+  try {
+    doc = frameEl.contentDocument;
+  } catch {
+    return; // cross-origin: cannot (and must not) touch it
+  }
+  if (!doc || !doc.documentElement) return;
+  if (!compactWanted(game)) {
+    doc.documentElement.removeAttribute('data-chg-compact');
+    doc.getElementById('chg-compact-style')?.remove();
+    return;
+  }
+  let style = doc.getElementById('chg-compact-style');
+  if (!style) {
+    style = doc.createElement('style');
+    style.id = 'chg-compact-style';
+    style.textContent = COMPACT_CSS;
+    (doc.head || doc.documentElement).appendChild(style);
+  }
+  doc.documentElement.setAttribute('data-chg-compact', '');
+}
 
 function applyPadVisibility() {
   const touch = touchUi();
@@ -277,6 +353,7 @@ function updatePlaySize() {
 window.addEventListener('resize', () => {
   applyView();
   applyRail();
+  applyCompact(currentGame);
 });
 
 function applyControls(game) {
@@ -297,6 +374,7 @@ padBtn.addEventListener('click', () => {
 coarse.addEventListener?.('change', applyPadVisibility);
 
 function loadGame(game) {
+  currentGame = game;
   const root = document.documentElement;
   root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
   const rect = game.screenRect || { left: 22.5, top: 30.5, width: 55.0, height: 22.0 };
@@ -423,7 +501,9 @@ fullBtn.addEventListener('click', () => {
 frameEl.addEventListener('load', () => {
   pad.releaseAll();
   // The requested game's iframe is now loaded; only then is it safe to
-  // measure or capture its screen.
+  // measure or capture its screen. Apply the compact hint before anything
+  // measures the frame.
+  applyCompact(currentGame);
   window.__cabinetReady = pendingReadySlug;
   pendingReadySlug = null;
   try {
