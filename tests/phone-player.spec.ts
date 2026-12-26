@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+// Reviewed screenshots are handed off on the lane evidence share, not just
+// test-results (CI publishes only dist/).
+const EVIDENCE = process.env.EVIDENCE_DIR ?? '/home/lane/lab/artifacts/cat-herding-games/gh-refresh-phone-player';
 
 /**
  * GH-REFRESH acceptance coverage: one controller on phones, no scroll-away,
@@ -61,6 +66,9 @@ for (const orientation of ['portrait', 'landscape'] as const) {
     const ctx = await touchCtx(browser, PHONES[orientation]);
     const page = await ctx.newPage();
     await page.goto('/cabinet/?game=monster-league-arcade', { waitUntil: 'domcontentloaded' });
+    // Assert the hub pad AFTER the iframe is ready: before load the game has no
+    // layout yet, so a hidden pad then proves nothing.
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30_000 }).toBe('monster-league-arcade');
     await expect(page.locator('#pad')).toBeHidden(); // hub controller removed
     const frame = page.frameLocator('#game-frame');
     await frame.getByText('Play Football', { exact: false }).first().click();
@@ -95,6 +103,7 @@ for (const orientation of ['portrait', 'landscape'] as const) {
     expect(played.down, 'the down was snapped').toBe(1);
     expect(played.los, 'the line of scrimmage is set').toBeGreaterThanOrEqual(0);
     expect(played.clock, 'the game clock is running').toBeGreaterThan(0);
+    await expect(page.locator('#pad'), 'hub pad stays hidden during play').toBeHidden();
     // The live down advances on its own: the game clock must tick down.
     await expect.poll(async () => (await mlState()).clock, { timeout: 20_000 }).toBeLessThan(played.clock);
     await page.screenshot({ path: `test-results/ml-own-controls-${orientation}.png` });
@@ -112,6 +121,12 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
       const before = await page.evaluate(() => ({ y: scrollY, h: document.documentElement.scrollHeight }));
       for (const key of ['Space', 'PageUp', 'PageDown', 'Home', 'End']) await page.keyboard.press(key);
       await page.waitForTimeout(150);
+      // Every scroll key must actually be canceled while the ROM runs, not
+      // merely land on a page that happens not to scroll.
+      const canceled = await page.evaluate(() => (window as any).__nesPlayer.canceledKeys.map((k: any) => k.code));
+      for (const key of ['Space', 'PageUp', 'PageDown', 'Home', 'End']) {
+        expect(canceled, `${slug}: ${key} keydown canceled`).toContain(key);
+      }
       expect(await page.evaluate(() => scrollY), `${slug}: page did not move`).toBe(before.y);
       expect(await page.evaluate(() => document.documentElement.scrollHeight), `${slug}: no page scroll`).toBeLessThanOrEqual(height);
       const box = (await page.locator('#screen').boundingBox())!;
@@ -127,17 +142,29 @@ for (const orientation of ['portrait', 'landscape'] as const) {
   test(`cabinet phones: compact safe-area chrome (${orientation})`, async ({ browser }) => {
     const ctx = await touchCtx(browser, PHONES[orientation]);
     const page = await ctx.newPage();
-    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await page.goto('/cabinet/?game=cat-herding&pad=1', { waitUntil: 'domcontentloaded' });
+    // Emulate a 26 px notch: env(safe-area-inset-*) is not settable by
+    // Playwright, so the CSS reads an overridable --safe-top variable.
+    await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '26px'));
     await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+    // Turn the pad off: touch UI stays active, but the no-pad footer case is
+    // exercised (the footer must vanish in landscape).
+    await page.locator('#btn-pad').click();
+    await expect(page.locator('#pad')).toBeHidden();
     const header = (await page.locator('.cab-topbar').boundingBox())!;
-    expect(header.height, 'cabinet header fits').toBeLessThanOrEqual(orientation === 'landscape' ? 36 : 60);
+    const nav = (await page.locator('.cab-topbar .nav-btn').boundingBox())!;
+    expect(nav.y, 'navigation starts below the notch').toBeGreaterThanOrEqual(26);
+    const budget = orientation === 'landscape' ? 26 + 36 : 26 + 60;
+    expect(header.height, 'header is slim apart from the safe area').toBeLessThanOrEqual(budget);
+    // Landscape drops the footer hint even in the no-pad layout.
     const hint = page.locator('#tap-hint');
-    if (orientation === 'landscape') await expect(hint).toBeHidden();
+    if (orientation === 'landscape') await expect(hint, 'landscape drops the footer hint').toBeHidden();
     const insets = await page.evaluate(() => {
+      const bar = document.querySelector('.cab-topbar') as HTMLElement;
       const wrap = document.querySelector('.cabinet-stage-wrap') as HTMLElement;
-      const cs = getComputedStyle(wrap);
-      return [cs.paddingLeft, cs.paddingRight, cs.paddingTop];
+      return [getComputedStyle(bar).paddingTop, getComputedStyle(wrap).paddingLeft, getComputedStyle(wrap).paddingBottom];
     });
+    expect(parseFloat(insets[0]), 'top safe area is nonzero').toBeGreaterThan(0);
     for (const v of insets) expect(v, 'safe-area padding resolves').toMatch(/px$/);
     const screen = (await page.locator('#crt-screen').boundingBox())!;
     expect(screen.height, 'screen uses the available phone height').toBeGreaterThan(PHONES[orientation].height * 0.4);
@@ -145,6 +172,24 @@ for (const orientation of ['portrait', 'landscape'] as const) {
     await ctx.close();
   });
 }
+
+// The footer hint really exists on a no-layout game, and still disappears in
+// landscape (testing it only where CSS already hides it proves nothing).
+test('cabinet footer hint: visible in portrait, gone in landscape', async ({ browser }) => {
+  for (const orientation of ['portrait', 'landscape'] as const) {
+    const ctx = await touchCtx(browser, PHONES[orientation]);
+    const page = await ctx.newPage();
+    await page.goto('/cabinet/?game=monster-league-arcade&pad=1', { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30_000 }).toBe('monster-league-arcade');
+    // Monster League has no hub layout, so its pad is absent and the hint is the
+    // only footer — exactly the case the card's landscape rule targets.
+    await expect(page.locator('#pad')).toBeHidden();
+    const hint = page.locator('#tap-hint');
+    if (orientation === 'portrait') await expect(hint).toBeVisible();
+    else await expect(hint).toBeHidden();
+    await ctx.close();
+  }
+});
 
 // ---------------------------------------------------------------- item 4
 test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel', async ({ browser }) => {
@@ -159,8 +204,43 @@ test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel
   await touchAt(page, x, y, 5); // shorter than one NTSC frame (16.7 ms)
   await page.waitForTimeout(200);
   const after = await dbg(page);
-  expect(after.downs.slice(before.downs.length).some((e) => e.button === 'A'), '5 ms tap produced buttonDown(A)').toBe(true);
-  expect(after.ups.some((e) => e.button === 'A'), 'tap released').toBe(true);
+  const tapDown = after.downs.slice(before.downs.length).find((e) => e.button === 'A');
+  const tapUp = after.ups.slice(before.ups.length).find((e) => e.button === 'A');
+  expect(tapDown, '5 ms tap produced buttonDown(A)').toBeTruthy();
+  expect(tapUp, 'tap released').toBeTruthy();
+  // The latch must span at least one emulated frame: the release is recorded
+  // only after nes.frame() has seen the press.
+  expect(tapUp!.frame, 'buttonA stayed down for a full frame').toBeGreaterThan(tapDown!.frame);
+  // Both Shift keys map to SELECT; releasing one must not lift the other.
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('ShiftRight');
+  await page.waitForTimeout(120);
+  const selectDowns = (await dbg(page)).downs.filter((e) => e.button === 'SELECT').length;
+  const upsBeforeShift = (await dbg(page)).ups.length;
+  await page.keyboard.up('ShiftLeft');
+  await page.waitForTimeout(120);
+  expect((await dbg(page)).ups.length, 'one Shift still held keeps SELECT down').toBe(upsBeforeShift);
+  await page.keyboard.up('ShiftRight');
+  await page.waitForTimeout(120);
+  expect((await dbg(page)).ups.length, 'last Shift release lifts SELECT').toBeGreaterThan(upsBeforeShift);
+  expect((await dbg(page)).downs.filter((e) => e.button === 'SELECT').length, 'SELECT pressed once for two Shifts').toBe(selectDowns);
+  // Two pointers on one touch button: lifting one must not release the button.
+  await page.evaluate(() => {
+    const el = document.querySelector('#touch [data-btn=A]') as HTMLElement;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 91 }));
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 92 }));
+  });
+  const twoDowns = (await dbg(page)).downs.filter((e) => e.button === 'A').length;
+  await page.evaluate(() => {
+    const el = document.querySelector('#touch [data-btn=A]') as HTMLElement;
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 91 }));
+  });
+  await page.waitForTimeout(120);
+  expect((await dbg(page)).downs.filter((e) => e.button === 'A').length, 'second pointer keeps A held').toBe(twoDowns);
+  await page.evaluate(() => {
+    const el = document.querySelector('#touch [data-btn=A]') as HTMLElement;
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 92 }));
+  });
   // Blur while held must release every button.
   await page.evaluate(() => {
     const el = document.querySelector('#touch [data-btn=UP]') as HTMLElement;
@@ -207,6 +287,35 @@ test('blur releases a physically held gamepad button and keeps it released', asy
   await expect.poll(async () => (await dbg(page)).downs.length, { timeout: 5_000 }).toBeGreaterThan(focused.downs.length);
 });
 
+// Held directional input must not survive a game switch in the cabinet.
+test('cabinet game switch releases held pad input before the next ROM', async ({ browser }) => {
+  const ctx = await touchCtx(browser, PHONES.portrait);
+  const page = await ctx.newPage();
+  await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+  const frameDowns = () => page.evaluate(() => ((window.frames[0] as any).__nesPlayer?.buttonDowns ?? []).length);
+  const stick = page.locator('#pad-stick');
+  const box = (await stick.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + 12 }] });
+  await expect.poll(frameDowns, { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const select = document.getElementById('cab-switcher') as HTMLSelectElement;
+    const option = Array.from(select.options).find((o) => o.value === 'pawfall');
+    if (option) { select.value = option.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('pawfall');
+  await expect.poll(async () => page.evaluate(() => (window.frames[0] as any).__nesPlayer?.state ?? null), { timeout: 30_000 }).toBe('ready');
+  expect(await page.evaluate(() => {
+    const doc = (document.getElementById('game-frame') as HTMLIFrameElement).contentDocument!;
+    const d = (window.frames[0] as any).__nesPlayer;
+    return { downs: d.buttonDowns.length, release: d.buttonUps.length, state: d.state, hasPad: !!doc };
+  })).toMatchObject({ downs: 0 });
+  await ctx.close();
+});
+
 test('game keys still work after tabbing to the back link', async ({ page }) => {
   await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
   await startRom(page);
@@ -245,6 +354,79 @@ test('mute + volume: 60% default, keyboard and touch reachable, remembered acros
   await page.reload({ waitUntil: 'domcontentloaded' });
   await startRom(page);
   expect((await dbg(page)).audio.volume).toBeCloseTo(0.25, 2);
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------- item 5b
+test('native audio controls keep Space/Home/End and start from saved mute level', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await playerReady(page);
+  // Set muted BEFORE starting the ROM: gain must be initialized to silence.
+  await page.locator('#mute').focus();
+  await page.keyboard.press('Space');
+  expect((await dbg(page)).audio.muted, 'Space activates the focused mute button').toBe(true);
+  await page.locator('#volume').focus();
+  await page.keyboard.press('Home');
+  expect(await page.locator('#volume').inputValue(), 'Home moves the focused slider').toBe('0');
+  await page.keyboard.press('End');
+  expect(await page.locator('#volume').inputValue(), 'End moves the focused slider').toBe('100');
+  await page.locator('#volume').fill('60');
+  await page.locator('#mute').click(); // muted again
+  await page.locator('#start').click();
+  await page.waitForFunction(() => (window as any).__nesPlayer.state === 'running');
+  expect((await dbg(page)).audio.gain, 'gain starts muted instead of ramping from 1').toBeLessThan(0.01);
+  await page.locator('#mute').focus();
+  await page.keyboard.press('Space');
+  expect((await dbg(page)).audio.muted, 'Space unmutes while the ROM runs').toBe(false);
+  await expect.poll(async () => (await dbg(page)).audio.gain ?? 0, { timeout: 3000 }).toBeGreaterThan(0.4);
+});
+
+test('cabinet has working NES audio controls mirrored into the iframe', async ({ browser }) => {
+  const ctx = await touchCtx(browser, PHONES.landscape);
+  const page = await ctx.newPage();
+  await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+  const player = () => page.evaluate(() => {
+    const d = (window.frames[0] as any).__nesPlayer;
+    return d ? { audio: d.audio(), state: d.state } : null;
+  });
+  await expect.poll(player, { timeout: 30_000 }).not.toBeNull();
+  await expect(page.locator('#cab-audio')).toBeVisible();
+  const mute = page.locator('#cab-mute');
+  expect((await mute.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await page.locator('#cab-volume').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.locator('#cab-volume').fill('30');
+  await expect.poll(async () => (await player())?.audio.volume, { timeout: 5000 }).toBeCloseTo(0.3, 2);
+  await mute.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await player())?.audio.muted, { timeout: 5000 }).toBe(true);
+  // The iframe reports back: a change made in the player updates the cabinet.
+  await page.evaluate(() => {
+    const doc = (document.getElementById('game-frame') as HTMLIFrameElement).contentDocument!;
+    const slider = doc.getElementById('volume') as HTMLInputElement;
+    slider.value = '45';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect.poll(async () => page.locator('#cab-volume').inputValue(), { timeout: 5000 }).toBe('45');
+  // The player's own bar stays hidden inside the cabinet iframe.
+  expect(await page.evaluate(() => {
+    const doc = (document.getElementById('game-frame') as HTMLIFrameElement).contentDocument;
+    return !!doc && !!doc.querySelector('.audio-bar') &&
+      getComputedStyle(doc.querySelector('.audio-bar')!).display === 'none';
+  }), 'player audio bar hidden in cabinet').toBe(true);
+  // Switching to a non-NES game removes the cabinet audio control.
+  const nonNes = await page.evaluate(() => {
+    const select = document.getElementById('cab-switcher') as HTMLSelectElement;
+    const option = Array.from(select.options).find((o) => o.value === 'monster-league-arcade');
+    if (!option) return null;
+    select.value = option.value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return option.value;
+  });
+  if (nonNes) {
+    await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe(nonNes);
+    await expect(page.locator('#cab-audio')).toBeHidden();
+  }
   await ctx.close();
 });
 
@@ -318,13 +500,14 @@ test('touch on A makes the cat in Cat Herding leave the ground', async ({ browse
 
 // ---------------------------------------------------------------- screenshots
 test('acceptance screenshots: four games, two orientations, cabinet and direct', async ({ browser }) => {
+  mkdirSync(EVIDENCE, { recursive: true });
   const games = [...NES_PLAYERS, 'monster-league-arcade'];
   for (const [orientation, viewport] of Object.entries(PHONES)) {
     const ctx = await touchCtx(browser, viewport);
     const page = await ctx.newPage();
     for (const game of games) {
       for (const kind of ['cabinet', 'direct'] as const) {
-        const url = kind === 'cabinet' ? `/cabinet/?game=${game}` : `/${game}/`;
+        const url = kind === 'cabinet' ? `/cabinet/?game=${game}&pad=1` : `/${game}/`;
         await page.goto(url, { waitUntil: 'domcontentloaded' });
         if (kind === 'cabinet') {
           await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30_000 }).toBe(game);
@@ -337,8 +520,9 @@ test('acceptance screenshots: four games, two orientations, cabinet and direct',
           await expect.poll(() => page.evaluate(() => document.body.innerText.length), { timeout: 30_000 }).toBeGreaterThan(50);
         }
         await page.waitForTimeout(500);
-        const path = `test-results/${kind}-${game}-${orientation}.png`;
-        await page.screenshot({ path });
+        const path = `${kind}-${game}-${orientation}.png`;
+        await page.screenshot({ path: `test-results/${path}` });
+        await page.screenshot({ path: `${EVIDENCE}/${path}` });
         expect(await page.locator('body').count()).toBe(1);
       }
     }

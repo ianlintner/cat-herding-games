@@ -305,6 +305,63 @@ padBtn.addEventListener('click', () => {
 });
 coarse.addEventListener?.('change', applyPadVisibility);
 
+// ---- NES audio: the iframe hides its own bar in cabinet mode, so the
+// cabinet topbar carries the same controls and mirrors them over postMessage.
+const audioEl = document.getElementById('cab-audio');
+const muteBtn = document.getElementById('cab-mute');
+const volEl = document.getElementById('cab-volume');
+const VOLUME_KEY = 'chg-nes-volume';
+const MUTE_KEY = 'chg-nes-muted';
+let nesAudioReady = false;
+let cabVolume = 0.6;
+let cabMuted = false;
+try {
+  const savedVol = Number(localStorage.getItem(VOLUME_KEY));
+  if (isFinite(savedVol) && localStorage.getItem(VOLUME_KEY) !== null) cabVolume = Math.max(0, Math.min(1, savedVol));
+  cabMuted = localStorage.getItem(MUTE_KEY) === '1';
+} catch { /* storage disabled */ }
+
+function renderAudio() {
+  muteBtn.textContent = cabMuted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', String(cabMuted));
+  muteBtn.setAttribute('aria-label', cabMuted ? 'Unmute game audio' : 'Mute game audio');
+  volEl.value = String(Math.round(cabVolume * 100));
+  volEl.setAttribute('aria-valuetext', `${Math.round(cabVolume * 100)} percent`);
+}
+
+function sendAudio() {
+  try {
+    frameEl.contentWindow?.postMessage({ type: 'nes-audio-set', volume: cabVolume, muted: cabMuted }, window.location.origin);
+  } catch { /* iframe not ready */ }
+}
+
+function setCabAudio(next) {
+  if (typeof next.volume === 'number' && isFinite(next.volume)) {
+    cabVolume = Math.max(0, Math.min(1, next.volume));
+    try { localStorage.setItem(VOLUME_KEY, String(cabVolume)); } catch { /* ignore */ }
+  }
+  if (typeof next.muted === 'boolean') {
+    cabMuted = next.muted;
+    try { localStorage.setItem(MUTE_KEY, cabMuted ? '1' : '0'); } catch { /* ignore */ }
+  }
+  renderAudio();
+}
+
+muteBtn.addEventListener('click', () => {
+  setCabAudio({ muted: !cabMuted });
+  sendAudio();
+});
+volEl.addEventListener('input', () => {
+  const v = Math.max(0, Math.min(1, Number(volEl.value) / 100));
+  setCabAudio({ volume: v, muted: v > 0 ? false : cabMuted });
+  sendAudio();
+});
+window.addEventListener('message', (e) => {
+  if (e.origin !== window.location.origin || e.source !== frameEl.contentWindow) return;
+  if (e.data?.type === 'nes-audio-state') setCabAudio({ volume: e.data.volume, muted: e.data.muted });
+});
+renderAudio();
+
 function loadGame(game) {
   const root = document.documentElement;
   root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
@@ -349,6 +406,11 @@ function loadGame(game) {
   cabImg.alt = `${game.title} upright 1980s arcade cabinet`;
 
   const gamePath = `/${game.slug}/`;
+  // Hiding the player's in-iframe bar leaves NES games without audio controls;
+  // the cabinet bar is the single control surface for these games.
+  nesAudioReady = game.kind === 'nes-rom' || game.controls?.preset === 'nes';
+  audioEl.hidden = !nesAudioReady;
+  if (nesAudioReady) renderAudio();
   pad.releaseAll(); // lift held keys in the old game before it unloads
   window.__cabinetReady = false; // never report ready for the previous game
   pendingReadySlug = game.slug;
@@ -435,6 +497,7 @@ frameEl.addEventListener('load', () => {
   // measure or capture its screen.
   window.__cabinetReady = pendingReadySlug;
   pendingReadySlug = null;
+  if (nesAudioReady) setTimeout(sendAudio, 0); // seed the new player's audio state
   try {
     frameEl.contentWindow?.focus();
   } catch {

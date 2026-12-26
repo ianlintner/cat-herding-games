@@ -69,6 +69,7 @@
   // the emulator, only observe it.
   debug.buttonDowns = [];
   debug.buttonUps = [];
+  debug.canceledKeys = [];
   debug.spriteY = function (index) { return nes.ppu.spriteMem[(index || 0) * 4]; };
   debug.audio = function () {
     return { volume: volume, muted: muted, gain: gainNode ? gainNode.gain.value : null, ctx: !!audioCtx };
@@ -106,6 +107,9 @@
         }
       };
       gainNode = audioCtx.createGain();
+      // Set the persisted level BEFORE connecting, so the ramp starts from the
+      // saved volume (or silence when muted) rather than the WebAudio default 1.
+      gainNode.gain.value = muted ? 0 : volume;
       scriptNode.connect(gainNode);
       gainNode.connect(audioCtx.destination);
       applyGain();
@@ -129,7 +133,33 @@
       var out = document.getElementById('volume-value');
       if (out) out.textContent = Math.round(volume * 100) + '%';
     }
+    // The cabinet has its own audio bar outside this iframe; keep it in sync.
+    if (window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: 'nes-audio-state', volume: volume, muted: muted }, '*');
+      } catch (err) { /* ignore */ }
+    }
   }
+
+  function setAudio(volumeValue, mutedValue) {
+    if (typeof volumeValue === 'number' && isFinite(volumeValue)) {
+      volume = Math.max(0, Math.min(1, volumeValue));
+      try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch (err) { /* ignore */ }
+    }
+    if (typeof mutedValue === 'boolean') {
+      muted = mutedValue;
+      try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (err) { /* ignore */ }
+    }
+    applyGain();
+  }
+
+  // Cabinet controls drive this player over postMessage; only same-origin
+  // frames may change audio settings.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== window.location.origin || !e.data || e.data.type !== 'nes-audio-set') return;
+    setAudio(typeof e.data.volume === 'number' ? e.data.volume : undefined,
+      typeof e.data.muted === 'boolean' ? e.data.muted : undefined);
+  });
 
   if (muteBtn) muteBtn.addEventListener('click', function () {
     muted = !muted;
@@ -164,6 +194,8 @@
     A: Controller.BUTTON_A, B: Controller.BUTTON_B, SELECT: Controller.BUTTON_SELECT, START: Controller.BUTTON_START,
     UP: Controller.BUTTON_UP, DOWN: Controller.BUTTON_DOWN, LEFT: Controller.BUTTON_LEFT, RIGHT: Controller.BUTTON_RIGHT,
   };
+  // Keyboard state is tracked per physical code: both Shift keys map to NES
+  // SELECT, and releasing one must not lift the other.
   var KEYS = {
     ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT',
     KeyX: 'A', KeyZ: 'B', Enter: 'START', ShiftLeft: 'SELECT', ShiftRight: 'SELECT',
@@ -171,12 +203,17 @@
   // Separate sources so one releasing never clears another that is still held.
   // `latch` keeps a just-pressed button down for at least one emulated frame,
   // so a tap shorter than a frame is still seen by the ROM.
-  var held = { key: {}, pad: {}, touch: {}, latch: {} };
+  var held = { code: {}, pad: {}, touch: {}, latch: {} };
   var applied = {};
+
+  function isDown(name) {
+    if (held.pad[name] || held.touch[name] || held.latch[name]) return true;
+    return Object.keys(KEYS).some(function (code) { return KEYS[code] === name && held.code[code]; });
+  }
 
   function syncButtons() {
     Object.keys(NAMES).forEach(function (name) {
-      var down = !!(held.key[name] || held.pad[name] || held.touch[name] || held.latch[name]);
+      var down = isDown(name);
       if (down && !applied[name]) {
         nes.buttonDown(1, NAMES[name]);
         if (debug.buttonDowns.length < 200) debug.buttonDowns.push({ button: name, frame: debug.frames });
@@ -189,16 +226,22 @@
     });
   }
 
-  function isDown(name) {
-    return !!(held.key[name] || held.pad[name] || held.touch[name] || held.latch[name]);
-  }
-
   function setSource(source, map) {
     Object.keys(NAMES).forEach(function (name) {
+      if (source === 'code') {
+        // `map` is keyed by physical code for keyboard state.
+        return;
+      }
       var next = !!map[name];
-      if (next && !isDown(name)) held.latch[name] = true;
+      if (next && !isDown(name) && debug.state === 'running') held.latch[name] = true;
       held[source][name] = next;
     });
+    syncButtons();
+  }
+
+  function setKey(code, down) {
+    if (down && !isDown(KEYS[code]) && debug.state === 'running') held.latch[KEYS[code]] = true;
+    held.code[code] = down;
     syncButtons();
   }
 
@@ -211,7 +254,7 @@
   }
 
   function releaseAll() {
-    held.key = {}; held.pad = {}; held.touch = {}; held.latch = {};
+    held.code = {}; held.pad = {}; held.touch = {}; held.latch = {};
     touchPointerBtn = {};
     syncButtons();
     Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (el) {
@@ -223,32 +266,33 @@
   // player owns them so the game cannot be pushed off screen.
   var SCROLL_KEYS = { Space: true, PageUp: true, PageDown: true, Home: true, End: true };
   window.addEventListener('keydown', function (e) {
-    if (SCROLL_KEYS[e.code]) {
-      if (debug.state === 'running' || debug.state === 'paused') e.preventDefault();
-      return;
-    }
-    // Native controls (mute, volume slider) own their keyboard events. Links
-    // keep Enter/Space for activation but game keys still play the ROM after
-    // tabbing to "All games".
+    // Native controls (mute, volume slider, links) own their keyboard events:
+    // Space activates a focused button, Home/End move a focused slider.
     var target = e.target && e.target.closest ? e.target : null;
     if (target && target.closest('.audio-bar')) return;
     if (target && target.closest('a') && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (SCROLL_KEYS[e.code]) {
+      if (debug.state === 'running' || debug.state === 'paused') {
+        e.preventDefault();
+        if (debug.canceledKeys.length < 50) debug.canceledKeys.push({ code: e.code, state: debug.state });
+      }
+      return;
+    }
     if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
+    // Do not steal browser shortcuts (Ctrl/Cmd/Alt combos).
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     if (e.repeat) return;
-    var next = Object.assign({}, held.key);
-    next[name] = true;
-    setSource('key', next);
+    setKey(e.code, true);
   }, { passive: false });
   window.addEventListener('keyup', function (e) {
     var name = KEYS[e.code];
     if (!name) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    var next = Object.assign({}, held.key);
-    next[name] = false;
-    setSource('key', next);
+    setKey(e.code, false);
   }, { passive: false });
 
   // A blurred window must not have its gamepad buttons re-asserted by the next
@@ -287,19 +331,17 @@
   function setTouchBtn(pointerId, el) {
     var prev = touchPointerBtn[pointerId];
     if (prev === el) return;
-    if (prev) {
-      prev.classList.remove('down');
-      var cleared = Object.assign({}, held.touch);
-      cleared[prev.getAttribute('data-btn')] = false;
-      setSource('touch', cleared);
-    }
-    if (el) {
-      el.classList.add('down');
-      var next = Object.assign({}, held.touch);
-      next[el.getAttribute('data-btn')] = true;
-      setSource('touch', next);
-    }
+    if (prev) prev.classList.remove('down');
+    if (el) el.classList.add('down');
     touchPointerBtn[pointerId] = el || null;
+    // Recompute from every live pointer: lifting one thumb must not release a
+    // button that another thumb is still holding.
+    var next = {};
+    Object.keys(touchPointerBtn).forEach(function (id) {
+      var btn = touchPointerBtn[id];
+      if (btn) next[btn.getAttribute('data-btn')] = true;
+    });
+    setSource('touch', next);
   }
   // Capture is on the container: move/up land here even when the thumb slides
   // off a button or outside the pad.

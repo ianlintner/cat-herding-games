@@ -26,6 +26,11 @@
       <button id="btn-crt" class="ctrl-btn" type="button" aria-pressed="false" title="Toggle CRT scanlines">CRT</button>
       <button id="btn-pad" class="ctrl-btn pad-toggle" type="button" aria-pressed="true" title="Show or hide the on-screen controller" hidden>🎮</button>
       <button id="btn-full" class="ctrl-btn" type="button" title="Fullscreen game screen">⤢</button>
+      <div id="cab-audio" class="cab-audio" role="group" aria-label="Game audio" hidden>
+        <button id="cab-mute" class="cab-audio-btn" type="button" aria-label="Mute game audio" aria-pressed="false">🔊</button>
+        <label class="sr-only" for="cab-volume">Game volume</label>
+        <input id="cab-volume" class="cab-audio-range" type="range" min="0" max="100" step="1" value="60">
+      </div>
     </div>
   </header>
 
