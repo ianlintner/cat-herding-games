@@ -8,7 +8,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
 const kindOf = (g) => g.kind ?? 'vite';
 
-test('manifest has all nine expected games with unique slugs', () => {
+test('manifest has all eleven expected games with unique slugs', () => {
   const slugs = manifest.games.map((g) => g.slug);
   assert.deepEqual(slugs.sort(), [
     '8bitspace',
@@ -21,13 +21,14 @@ test('manifest has all nine expected games with unique slugs', () => {
     'primordial-swamp',
     'shark-city-showdown',
     'space-tycoon',
+    'void-relic',
   ]);
 });
 
 test('each game has the fields required by the builder for its kind', () => {
   for (const game of manifest.games) {
     assert.match(game.slug, /^[a-z0-9-]+$/, `${game.slug}: slug must be URL-safe`);
-    assert.match(game.repo, /^ianlintner\/[A-Za-z0-9._-]+$/, `${game.slug}: repo`);
+    assert.match(game.repo, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9._-]+$/, `${game.slug}: repo`);
     assert.ok(game.ref, `${game.slug}: ref`);
     assert.ok(['vite', 'static', 'nes-rom', 'godot-prebuilt'].includes(kindOf(game)), `${game.slug}: kind`);
     assert.ok(game.thumbnail?.startsWith('/thumbnails/'), `${game.slug}: thumbnail`);

@@ -1,0 +1,172 @@
+{
+  "slug": "void-relic",
+  "title": "Void Relic",
+  "subtitle": "Field Guide",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-VR-USA",
+  "players": "1 Player",
+  "genre": "Roguelike Deckbuilder",
+  "theme": {
+    "primary": "#6b3d20",
+    "secondary": "#2d3b32",
+    "accent": "#d08741",
+    "paper": "#f4e8d0"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "Two acts. One artifact. No second chances."
+  },
+  "roguelike": true,
+  "pages": [
+    {
+      "title": "Welcome Aboard",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Adept Ferrum Vox, the battle automaton **Bastion** and the skull drone **Os Capitis Nine** board a derelict void ship. Something aboard has been waiting. Take the artifact from the Vault Warden, or lose the whole party trying."
+        },
+        {
+          "kind": "img",
+          "src": "img/title.png",
+          "caption": "The title screen: New Run, Daily Voyage, or a seed of your own.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "ordered": true,
+          "items": [
+            "Choose **New Run** for a random seed, or type a seed to replay the same voyage.",
+            "Choose **Daily Voyage** for the shared seed of the day.",
+            "**Continue** appears on the title screen when a saved run exists. Your run is written to this browser's local storage after every step."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Voyage",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/map.png",
+          "caption": "Act I's map: three lanes of lit nodes across fourteen floors.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "The map runs through **two acts**. Click any lit node: **Fight**, **Elite**, **Event**, **Salvage Shop**, **Shrine** (rest or upgrade) or the final **Vault** boss. Every path guarantees a shop and a shrine before the vault."
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Keyboard map",
+          "text": "Arrow keys move between lit nodes; Enter enters the focused one. Dim nodes are future floors."
+        }
+      ]
+    },
+    {
+      "title": "The Fight",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/fight.png",
+          "caption": "Turn one: three heroes, three hostiles, five cards in hand.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "The three heroes share one deck. Every card belongs to a hero; **rank 1 (Bastion), 2 (Ferrum), 3 (Nine)** matters for melee range and enemy targeting.",
+            "You get **3 energy** and draw **5 cards** each turn. Click a card, then click a target. Click a no-target card a second time to play it.",
+            "Enemy **intents** are shown above their heads. **End Turn** passes the initiative to them."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Heroes & Dread",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "grid",
+          "cols": 3,
+          "items": [
+            {
+              "name": "Bastion",
+              "text": "Hits hard but pays **Recoil** (lost Integrity, ignores block) and builds **Heat**; at 5 he overheats."
+            },
+            {
+              "name": "Ferrum Vox",
+              "text": "Repairs machines and anchors the line with block and Litanies."
+            },
+            {
+              "name": "Os Capitis Nine",
+              "text": "Injects flesh, buffers allies and marks targets for the crew."
+            }
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "A hero at 0 HP is **downed**: their cards become unplayable **Grief** until the fight ends, then they revive at 1 HP. Hits raise the **Dread** meter; at 100 a hero gains an affliction for the fight."
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Controls",
+          "text": "Mouse: click card, then target; Esc cancels targeting. Keyboard: 1–9 / 0 pick a card, arrows or Tab move the target, Enter plays, E ends the turn. This is a tapping game — no arcade stick needed."
+        }
+      ]
+    },
+    {
+      "title": "Rewards & Endings",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Win a fight to pick a **card, scrap or relic** reward. Spend scrap at the Salvage Shop; rest or upgrade at a Shrine. Take the artifact from the **Vault Warden** to win the run. A party wipe ends it with a run summary."
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Play it your way",
+          "text": "Sound is off until you switch it on; the choice is remembered in this browser. Your saved run lives under the game's own `void-relic.*` local-storage keys, so it never collides with the other cabinets on this site."
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Credits"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Cast & world:** AI Data Slate — Ferrum Vox, Bastion, Os Capitis Nine, the Brood and the Vault Warden.",
+            "**Game design & code:** the Void Relic contributors. MIT licensed.",
+            "**Original art:** hand-authored ink illustrations and SVG puppets; no third-party game assets."
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Warranty"
+        },
+        {
+          "kind": "p",
+          "text": "Lintner Lab Games warrants this field guide to be free of printing defects for **90 days**. Damage caused by spilling ramen on the booklet, or by losing at the Vault Warden on turn one, is not covered."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "Original gothic ink illustration for a roguelike deckbuilder cover: three heroes — a pale skull drone with cyan eye lights, a hooded adept with a candle staff, and a bulky brass-visored battle automaton — standing under the vaulted arches of a derelict void ship, facing a glowing diamond relic suspended between them, with green insect shapes in the shadows, amber torchlight, brass and rust palette",
+      "aspect": "portrait"
+    }
+  ]
+}
