@@ -284,6 +284,24 @@ test('a pre-start key tap is not replayed by the frame latch', async ({ page }) 
   expect(tapUp, 'running tap is held for at least one emulated frame').toBeTruthy();
 });
 
+// A button held across start must reach the ROM straight away: the press
+// happened in the ready state (so it was not latched), but the finger/key is
+// still down when the emulator starts, so resume() syncs the held state.
+test('a key held across start is applied on resume', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await playerReady(page);
+  await page.keyboard.down('x'); // X = A, still held when Start is pressed
+  await expect.poll(() => page.evaluate(() => (window as any).__nesPlayer?.state)).toBe('ready');
+  expect((await dbg(page)).downs.some((e) => e.button === 'A'), 'ready-state press is not latched').toBe(false);
+  await page.keyboard.press('Enter'); // Enter starts from the ready state
+  await page.waitForFunction(() => (window as any).__nesPlayer?.state === 'running');
+  await expect.poll(async () => (await dbg(page)).downs.some((e) => e.button === 'A'), { timeout: 2_000 }).toBe(true);
+  const first = (await dbg(page)).downs.find((e) => e.button === 'A')!;
+  expect(first.frame, 'held A reaches the ROM before many frames elapse').toBeLessThanOrEqual(2);
+  await page.keyboard.up('x');
+  await expect.poll(async () => (await dbg(page)).ups.some((e) => e.button === 'A'), { timeout: 2_000 }).toBe(true);
+});
+
 test('a 5 ms touch on A reaches the ROM; release follows blur and pointer cancel', async ({ browser }) => {
   const ctx = await touchCtx(browser, PHONES.portrait);
   const page = await ctx.newPage();

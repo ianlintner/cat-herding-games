@@ -450,6 +450,10 @@
     pausedEl.hidden = true;
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     debug.state = 'running';
+    // A key held across start/resume (e.g. pressed while paused, or held while
+    // focus returns) must reach the ROM immediately instead of waiting for the
+    // next input event to trigger a sync.
+    syncButtons();
     rafId = requestAnimationFrame(loop);
   }
 
