@@ -237,6 +237,26 @@ test.describe('void-relic direct (/void-relic/)', () => {
     expect(failures.map((f) => f.message), 'no console errors / failed requests').toEqual([]);
   });
 
+  // The card's display checks, direct: 1440x900 at 2x pixel density and
+  // 1920x1080. Fresh contexts so storage never carries over.
+  for (const { width, height, dpr, label } of [
+    { width: 1440, height: 900, dpr: 2, label: 'direct 1440x900@2' },
+    { width: 1920, height: 1080, dpr: 1, label: 'direct 1920x1080' },
+  ]) {
+    test(`${label}: plays a card, ends the turn, saves and resumes after reload`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr });
+      const page = await ctx.newPage();
+      const failures = track(page);
+      const res = await page.goto('/void-relic/', { waitUntil: 'load' });
+      expect(res?.status()).toBe(200);
+      await playToTurnTwoAndSave(page, page, false, label);
+      await page.reload({ waitUntil: 'load' });
+      await resumeFromSave(page, page, false, label);
+      expect(failures.map((f) => f.message), `${label}: no console errors / failed requests`).toEqual([]);
+      await ctx.close();
+    });
+  }
+
   test('phone portrait (touch): taps through to turn 2, saves and resumes after reload', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
@@ -246,6 +266,19 @@ test.describe('void-relic direct (/void-relic/)', () => {
     await playToTurnTwoAndSave(page, page, true, 'direct phone portrait');
     await page.reload({ waitUntil: 'load' });
     await resumeFromSave(page, page, true, 'direct phone portrait');
+    expect(failures.map((f) => f.message)).toEqual([]);
+    await ctx.close();
+  });
+
+  test('phone landscape (touch): taps through to turn 2, saves and resumes after reload', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    const res = await page.goto('/void-relic/', { waitUntil: 'load' });
+    expect(res?.status()).toBe(200);
+    await playToTurnTwoAndSave(page, page, true, 'direct phone landscape');
+    await page.reload({ waitUntil: 'load' });
+    await resumeFromSave(page, page, true, 'direct phone landscape');
     expect(failures.map((f) => f.message)).toEqual([]);
     await ctx.close();
   });
@@ -263,6 +296,36 @@ test.describe('void-relic in the arcade cabinet', () => {
     await resumeFromSave(page, reloaded, false, 'cabinet desktop');
     expect(failures.map((f) => f.message)).toEqual([]);
   });
+
+  // The card's display checks: 1440x900 at 2x pixel density and 1920x1080 in
+  // the cabinet. Each runs in its own context so storage never carries over.
+  for (const { width, height, dpr, label } of [
+    { width: 1440, height: 900, dpr: 2, label: 'cabinet desktop 1440x900@2' },
+    { width: 1920, height: 1080, dpr: 1, label: 'cabinet desktop 1920x1080' },
+  ]) {
+    test(`${label}: plays a card, saves and resumes after reload`, async ({ browser }) => {
+      const ctx = await browser.newContext({
+        viewport: { width, height },
+        deviceScaleFactor: dpr,
+      });
+      const page = await ctx.newPage();
+      const failures = track(page);
+      await page.goto('/cabinet/?game=void-relic', { waitUntil: 'domcontentloaded' });
+      const frame = await openCabinet(page);
+      // The cabinet screen fits the window and the game fills it at this size.
+      const scroll = await page.evaluate(() => ({
+        w: document.documentElement.scrollWidth,
+        h: document.documentElement.scrollHeight,
+      }));
+      expect(scroll.w, `${label}: no horizontal page scroll`).toBeLessThanOrEqual(width);
+      expect(scroll.h, `${label}: no vertical page scroll`).toBeLessThanOrEqual(height);
+      await playToTurnTwoAndSave(page, frame, false, label);
+      const reloaded = await cabinetReload(page);
+      await resumeFromSave(page, reloaded, false, label);
+      expect(failures.map((f) => f.message)).toEqual([]);
+      await ctx.close();
+    });
+  }
 
   test('phone cabinet (touch, portrait): tapping cards plays the fight and resumes', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
