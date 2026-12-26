@@ -203,6 +203,27 @@
       ]
     },
     {
+      "slug": "void-relic",
+      "title": "Void Relic",
+      "repo": "AI-Data-Slate/void-relic",
+      "ref": "main",
+      "buildSha": "ee697ef6e7c52fdc967a9bd75a711df8b0b6e8a3",
+      "cacheRoutes": false,
+      "workdir": ".",
+      "install": "npm ci",
+      "build": "npm run build",
+      "baseEnv": "VITE_BASE",
+      "output": "dist",
+      "thumbnail": "/thumbnails/void-relic.png",
+      "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
+      "status": "playable",
+      "tags": [
+        "roguelike",
+        "deckbuilder",
+        "gothic"
+      ]
+    },
+    {
       "slug": "shark-city-showdown",
       "title": "Shark City Showdown",
       "kind": "godot-prebuilt",

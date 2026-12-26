@@ -23,6 +23,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { assertBuildSha } from './check-build-sha.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Keep the checked-in index in sync with games.json on every build.
@@ -58,6 +59,10 @@ type Game = {
   rom?: string;
   provenance?: string;
   playerConfig?: string;
+  /** Optional commit pin. When set, the build aborts unless the checked-out
+   *  source is exactly this commit — third-party repos must opt in so a change
+   *  in their mutable `ref` cannot publish unreviewed code to the hub. */
+  buildSha?: string;
   submodules?: boolean;
   env?: Record<string, string>;
 };
@@ -116,6 +121,7 @@ function prepareSource(game: Game): string {
   }
 
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: target, encoding: 'utf8' }).trim();
+  assertBuildSha(game.slug, sha, game.buildSha);
   return sha;
 }
 

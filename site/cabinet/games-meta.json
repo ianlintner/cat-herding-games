@@ -262,6 +262,31 @@
       "number": "09"
     },
     {
+      "slug": "void-relic",
+      "title": "Void Relic",
+      "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "roguelike",
+        "deckbuilder",
+        "gothic"
+      ],
+      "private": false,
+      "repo": "AI-Data-Slate/void-relic",
+      "thumbnail": "/thumbnails/void-relic.png",
+      "cabinetArt": "/cabinets/void-relic.webp",
+      "accent": "#D08741",
+      "screenRect": {
+        "left": 25.4,
+        "top": 30.6,
+        "width": 49.2,
+        "height": 20.8
+      },
+      "controls": null,
+      "number": "10"
+    },
+    {
       "slug": "shark-city-showdown",
       "title": "Shark City Showdown",
       "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
@@ -284,7 +309,7 @@
         "height": 20.8
       },
       "controls": null,
-      "number": "10"
+      "number": "11"
     }
   ]
 }

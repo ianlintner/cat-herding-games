@@ -14,6 +14,7 @@ const GAME_ASPECTS = {
   pawfall: 256 / 240,
   'guild-and-greed': 256 / 240,
   'shark-city-showdown': 16 / 9,
+  'void-relic': 16 / 9,
 };
 const NES_LEGEND = [
   ['Arrows', 'Move'],
