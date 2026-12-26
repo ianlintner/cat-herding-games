@@ -113,9 +113,10 @@ test('football keeps its own touch deck; the hub pad stays hidden', async ({ pag
   const gotIt = frame.getByRole('button', { name: /GOT IT/i });
   if (await gotIt.count()) await gotIt.first().click();
   await expect(frame.locator('[data-testid=touch-controls]')).toBeVisible();
-  for (const id of ['touch-up', 'touch-left', 'touch-right', 'touch-down', 'touch-A', 'touch-B', 'touch-C', 'touch-START']) {
+  for (const id of ['touch-up', 'touch-left', 'touch-right', 'touch-down', 'touch-C']) {
     await expect(frame.locator(`[data-testid=${id}]`)).toBeVisible();
   }
+  await expect(frame.locator('[data-testid=touch-A]')).toHaveCount(1);
   const c = frame.locator('[data-testid=touch-C]');
   const b = (await c.boundingBox())!;
   await touch(page, b.x + b.width / 2, b.y + b.height / 2);

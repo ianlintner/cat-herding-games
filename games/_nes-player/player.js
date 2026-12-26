@@ -228,7 +228,7 @@
       return;
     }
     // Native controls (mute, volume slider, links) own their keyboard events.
-    if (e.target && e.target.closest && e.target.closest('button, input, select, a')) return;
+    if (e.target && e.target.closest && e.target.closest('.audio-bar, a')) return;
     if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
