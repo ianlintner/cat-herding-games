@@ -79,6 +79,19 @@ test('cabinet hub games press the hub control before the game control', () => {
   ]);
 });
 
+test('phone modals and canvas menus have declared start helpers', async () => {
+  const { PRE_START_DISMISS, CANVAS_CLICK_STEPS, AFTER_START_KEYS } = await import('../scripts/audit-lib.mjs');
+  assert.equal(PRE_START_DISMISS['primordial-swamp:phone-portrait'], '#ps-continue-portrait');
+  assert.equal(CANVAS_CLICK_STEPS['space-tycoon'].length, 2);
+  assert.deepEqual(AFTER_START_KEYS['space-tycoon'], ['Enter']);
+  for (const [key, value] of Object.entries(CANVAS_CLICK_STEPS)) {
+    assert.ok(typeof key === 'string');
+    for (const [fx, fy] of value) {
+      assert.ok(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1);
+    }
+  }
+});
+
 test('summarize fails on every required condition and passes on a clean case', () => {
   assert.equal(summarize([{}]).ok, true);
   const bad = summarize([{
