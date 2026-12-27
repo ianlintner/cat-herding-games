@@ -76,3 +76,34 @@ test('viewer has no inline JavaScript sinks built from JSON', () => {
   assert.ok(js.includes('data-fallback='), 'cover fallback uses a data attribute');
   assert.ok(js.includes('library.some'), 'route slug is whitelisted against the library');
 });
+
+test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist in the shipped ROMs', () => {
+  const load = (slug) => ({
+    text: readFileSync(join(MANUALS, slug, 'manual.json'), 'utf8'),
+    rom: readFileSync(join(ROOT, `games/${slug}/${slug}.nes`), 'latin1'),
+  });
+  const check = (slug, { text, rom }, labels) => {
+    for (const label of labels) {
+      assert.ok(text.includes(label), `${slug}: manual no longer explains "${label}"`);
+      assert.ok(rom.includes(label), `${slug}: manual names "${label}", which the ROM does not contain`);
+    }
+  };
+
+  // Every symbol in the manual's map table must be a label on the game's own KEY.
+  const space = load('8bitspace');
+  const key = JSON.parse(space.text)
+    .pages.flatMap((p) => p.blocks)
+    .find((b) => b.kind === 'table' && b.head[0] === 'On the KEY');
+  assert.ok(key, '8bitspace: sector map table is present');
+  const mapLabels = key.rows.flatMap(([cell]) => cell.split(' / '));
+  assert.equal(new Set(mapLabels).size, 12, '8bitspace: all 12 KEY entries are listed once');
+  check('8bitspace', space, [...mapLabels, 'SFX', 'MUSIC', 'RETRIEVE', 'ANSWER', 'HUNT', 'COMPARE']);
+
+  check('guild-and-greed', load('guild-and-greed'), [
+    'HOW TO PLAY', '[MUTE]', 'DK:', 'RISK:', '[OK]', 'LOW', 'SOLD', 'INF', 'SLEEP!', 'ALERT!', 'SWOOP!',
+  ]);
+
+  // Things earlier builds had and these ROMs do not.
+  assert.doesNotMatch(space.text, /Sector 62|8x8|SaveData/i);
+  assert.doesNotMatch(load('guild-and-greed').text, /Title Showcase|\bSTOCK\b/);
+});
