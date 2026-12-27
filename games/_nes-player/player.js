@@ -294,6 +294,7 @@
   function nativeOwns(e) {
     var target = e.target && e.target.closest ? e.target : null;
     if (!target) return false;
+    if (target.closest('dialog')) return true; // the open help panel
     if (target.closest('.audio-bar input')) return /^(Arrow|Page|Home$|End$)/.test(e.code);
     return !!target.closest('a, .audio-bar button') && (e.code === 'Enter' || e.code === 'Space');
   }
@@ -519,6 +520,20 @@
   window.addEventListener('focus', function () { frameBlurred = false; });
   pausedEl.addEventListener('click', resume);
 
+  // Key list and credits. The game waits while they are read.
+  var helpEl = byId('help'), resumeAfterHelp = false;
+  byId('help-open').addEventListener('click', function () {
+    resumeAfterHelp = running;
+    pause('help');
+    helpEl.showModal();
+    helpEl.scrollTop = 0; // focus on Close would open a phone at the bottom
+  });
+  helpEl.addEventListener('close', function () {
+    if (resumeAfterHelp) resume();
+    else if (startRequested) start(); // the ROM may have arrived meanwhile
+    resumeAfterHelp = false;
+  });
+
   var startRequested = false;
   function start() {
     if (debug.state === 'loading') {
@@ -556,7 +571,7 @@
     nes.loadROM(s);
     debug.state = 'ready';
     statusEl.textContent = 'ROM loaded (' + buf.byteLength + ' bytes). Ready.';
-    if (startRequested) { start(); return; }
+    if (startRequested && !helpEl.open) { start(); return; }
     startBtn.focus();
   }).catch(function (err) {
     debug.state = 'error';

@@ -24,11 +24,12 @@
     </div>
     <p id="status" role="status" aria-live="polite">Loading ROM…</p>
 
-    <div class="audio-bar" role="group" aria-label="Game audio">
+    <div class="audio-bar" role="group" aria-label="Game audio and help">
       <button id="mute" type="button" class="audio-btn" aria-pressed="false" aria-label="Mute game audio">🔊 Mute</button>
       <label for="volume">Volume</label>
       <input id="volume" type="range" min="0" max="100" step="1" value="60" aria-label="Game volume">
       <output id="volume-value" for="volume">60%</output>
+      <button id="help-open" type="button" class="audio-btn help-btn" aria-haspopup="dialog" aria-label="Controls and credits"><span class="help-long">Controls &amp; credits</span><span class="help-short">?</span></button>
     </div>
 
     <div id="touch" class="touch" aria-label="On-screen controls">
@@ -47,8 +48,12 @@
         <button type="button" data-btn="A" aria-label="A">A</button>
       </div>
     </div>
+  </main>
 
-    <section class="legend" aria-labelledby="controls-h">
+  <!-- The page is sized so the whole game fits the window, so the key list and
+       the credits open on top of it. The game is paused meanwhile. -->
+  <dialog id="help" class="help" aria-labelledby="controls-h">
+    <section class="legend">
       <h2 id="controls-h">Controls</h2>
       <table>
         <thead><tr><th>NES</th><th>Keyboard</th><th>Gamepad</th></tr></thead>
@@ -56,12 +61,12 @@
       </table>
       <p id="legend-note"></p>
     </section>
-  </main>
-
-  <footer>
-    <p id="credits"></p>
-    <p><a href="/">Back to Cat Herding Games</a></p>
-  </footer>
+    <footer>
+      <p id="credits"></p>
+      <p><a href="/">Back to Cat Herding Games</a></p>
+    </footer>
+    <form method="dialog"><button type="submit" class="audio-btn" autofocus>Close</button></form>
+  </dialog>
 
   <script src="config.js"></script>
   <script src="jsnes.min.js"></script>

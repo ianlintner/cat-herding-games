@@ -646,6 +646,130 @@ test('cabinet has working NES audio controls mirrored into the iframe', async ({
   await ctx.close();
 });
 
+// Upright, the header is one row. The sound controls must not push anything off
+// the right edge or squeeze the game list down to its arrow.
+for (const width of [320, 360, 390, 412]) {
+  test(`upright cabinet header fits its controls and the game name at ${width} px`, async ({ browser }) => {
+    const ctx = await touchCtx(browser, { width, height: 700 });
+    const page = await ctx.newPage();
+    for (const slug of ['cat-herding', 'guild-and-greed']) {
+      await page.goto(`/cabinet/?game=${slug}`, { waitUntil: 'domcontentloaded' });
+      await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe(slug);
+      const boxes = await page.evaluate(() =>
+        ['.nav-btn', '#cab-switcher', '#btn-pad', '#btn-full', '#cab-mute', '#cab-volume'].map((sel) => {
+          const r = document.querySelector(sel)!.getBoundingClientRect();
+          return { sel, left: r.left, right: r.right, width: r.width };
+        }));
+      let edge = 0;
+      for (const b of boxes) {
+        expect(b.left, `${slug}: ${b.sel} starts after the control before it`).toBeGreaterThanOrEqual(edge);
+        expect(b.right, `${slug}: ${b.sel} ends on screen`).toBeLessThanOrEqual(width);
+        edge = b.right;
+      }
+      expect(boxes[1].width, `${slug}: the game list has room for a name`).toBeGreaterThanOrEqual(width < 360 ? 60 : 84);
+      expect(boxes[5].width, `${slug}: the volume slider can be dragged`).toBeGreaterThanOrEqual(44);
+      await expect(page.getByRole('link', { name: 'Arcade Floor' })).toBeVisible();
+    }
+    await ctx.close();
+  });
+}
+
+test('direct page sideways: the audio bar covers neither the game nor the buttons', async ({ browser }) => {
+  for (const viewport of [PHONES.landscape, { width: 667, height: 375 }, { width: 844, height: 390 }, { width: 915, height: 412 }]) {
+    const ctx = await touchCtx(browser, viewport);
+    const page = await ctx.newPage();
+    await page.goto('/cat-herding/', { waitUntil: 'load' });
+    await playerReady(page);
+    const layout = await page.evaluate(() => {
+      const rect = (el: Element) => el.getBoundingClientRect();
+      const bar = rect(document.querySelector('.audio-bar')!);
+      const covered = [document.querySelector('#stage')!, ...document.querySelectorAll('#touch [data-btn]')].filter((el) => {
+        const b = rect(el);
+        return Math.min(bar.right, b.right) > Math.max(bar.left, b.left) &&
+          Math.min(bar.bottom, b.bottom) > Math.max(bar.top, b.top);
+      }).map((el) => el.id || el.getAttribute('data-btn'));
+      return {
+        covered,
+        right: bar.right,
+        mute: { w: rect(document.querySelector('#mute')!).width, h: rect(document.querySelector('#mute')!).height },
+        slider: rect(document.querySelector('#volume')!).width,
+      };
+    });
+    const at = `${viewport.width}x${viewport.height}`;
+    expect(layout.covered, `${at}: nothing under the audio bar`).toEqual([]);
+    expect(layout.right, `${at}: audio bar on screen`).toBeLessThanOrEqual(viewport.width);
+    expect(Math.min(layout.mute.w, layout.mute.h), `${at}: mute is thumb-sized`).toBeGreaterThanOrEqual(44);
+    expect(layout.slider, `${at}: slider can be dragged`).toBeGreaterThanOrEqual(36);
+    await ctx.close();
+  }
+});
+
+// The game fills the window, so the key list and the credits are one click away
+// instead of below it. The licence and origin links have to stay reachable.
+for (const kind of ['desktop', 'phone'] as const) {
+  test(`direct page (${kind}): controls and credits open over the paused game`, async ({ browser }) => {
+    const ctx = kind === 'phone'
+      ? await touchCtx(browser, PHONES.portrait)
+      : await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    const page = await ctx.newPage();
+    for (const slug of [...NES_PLAYERS, '8bitspace']) {
+      await page.goto(`/${slug}/`, { waitUntil: 'domcontentloaded' });
+      await startRom(page);
+      const state = () => page.evaluate(() => (window as any).__nesPlayer.state);
+      const open = page.getByRole('button', { name: 'Controls and credits' });
+      const box = (await open.boundingBox())!;
+      expect(box.height, `${slug}: button is thumb-sized`).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width, `${slug}: button is on screen`).toBeLessThanOrEqual(page.viewportSize()!.width);
+      await expect(page.locator('.legend')).toBeHidden();
+      await open.click();
+      await expect(page.locator('.legend')).toBeVisible();
+      await expect(page.locator('.legend')).toContainText('Arrow keys');
+      for (const href of ['LICENSE-jsnes.txt', 'PROVENANCE.json']) {
+        await expect(page.locator(`#help a[href="${href}"]`), `${slug}: ${href}`).toBeVisible();
+      }
+      await expect(page.locator('#controls-h'), `${slug}: opens at the top`).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#help button'), `${slug}: Close is always in reach`).toBeInViewport({ ratio: 1 });
+      if (slug === 'guild-and-greed') await page.screenshot({ path: `test-results/help-${kind}.png` });
+      expect(await state()).toBe('paused');
+      const before = await dbg(page);
+      await page.keyboard.press('x');
+      await page.keyboard.press('Enter'); // Close has focus
+      await expect(page.locator('#help')).toBeHidden();
+      await expect.poll(state, { message: `${slug}: the game goes on` }).toBe('running');
+      expect((await dbg(page)).downs, `${slug}: keys used in the panel are not played`).toEqual(before.downs);
+      await open.click();
+      await expect(page.locator('#help')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#help')).toBeHidden();
+      await expect.poll(state, { message: `${slug}: Escape closes it too` }).toBe('running');
+    }
+    await ctx.close();
+  });
+}
+
+test('direct page upright: title and WIP badge both show in full', async ({ browser }) => {
+  const ctx = await touchCtx(browser, PHONES.portrait);
+  const page = await ctx.newPage();
+  for (const slug of [...NES_PLAYERS, '8bitspace']) {
+    await page.goto(`/${slug}/`, { waitUntil: 'load' });
+    const head = await page.evaluate(() => {
+      const h1 = document.querySelector('.bar h1')!;
+      const title = document.querySelector('#game-title') as HTMLElement;
+      const badge = document.querySelector('#game-label')!;
+      return {
+        titleCut: title.scrollWidth > title.clientWidth + 1 && getComputedStyle(title).display !== 'inline',
+        badgeRight: badge.getBoundingClientRect().right,
+        h1Right: h1.getBoundingClientRect().right,
+        lines: Math.round(h1.getBoundingClientRect().height),
+      };
+    });
+    expect(head.badgeRight, `${slug}: badge is not cut off`).toBeLessThanOrEqual(head.h1Right + 0.5);
+    expect(head.titleCut, `${slug}: title is not shortened`).toBe(false);
+    expect(head.lines, `${slug}: header stays on one line`).toBeLessThan(34);
+  }
+  await ctx.close();
+});
+
 // Sideways on a phone with a notch the header moves down by the inset. The audio
 // controls must stay thumb-sized and clear of the controller and the game there.
 test('landscape audio controls stay clear of the game and the pad below a notch', async ({ browser }) => {
