@@ -36,9 +36,9 @@
           "kind": "list",
           "ordered": true,
           "items": [
-            "At the Title Screen, press **START** to begin a new game at Level 00.",
-            "Press **SELECT** anytime on the title screen or during play to toggle sound effects and music (**SOUND ON** / **SOUND OFF**).",
-            "Your best score is saved automatically to the Game Pak's battery-backed memory (**HI**)."
+            "At the Title Screen, press **START** to begin. The legend in the current ROM reads **START PAUSE** and **SELECT SOUND**—START also pauses during play, and SELECT toggles audio.",
+            "Press **SELECT** on the title screen or during play to toggle music and sound effects. The HUD label is unreliable: it flips to **SOUND OFF** on the first press and does not change again, even after sound is switched back on. Trust your ears, not the label.",
+            "The **HI** line is stored in this Game Pak's cartridge SRAM (the ROM header has a battery flag), so it survives power-off on real hardware. The hub's browser player loads a fresh ROM on every page load and does not keep that SRAM, so HI resets to 000000 there."
           ]
         }
       ]
@@ -78,7 +78,7 @@
             "a": "Rotate Paw Block 90° clockwise.",
             "b": "Rotate Paw Block 90° counterclockwise.",
             "start": "Start game (Title), Pause / Resume (Play), or return to Title (Game Over).",
-            "select": "Toggle music and sound effects ON / OFF."
+            "select": "Toggle music and sound effects ON / OFF. The HUD's SOUND ON / SOUND OFF label is stale after the first press, so listen rather than read it."
           },
           "note": "Controller Port 1 only. Up on the Control Pad is unused."
         },
@@ -97,16 +97,16 @@
         {
           "kind": "img",
           "src": "img/early_play.png",
-          "caption": "Active play: 10x20 playfield on the left, HUD and cat mascot on the right.",
+          "caption": "Committed-ROM playfield: 10x20 well on the left, SCORE / HI / LEVEL / LINES / NEXT and the cat status panel on the right.",
           "frame": "screenshot"
         },
         {
           "kind": "list",
           "items": [
             "**Playfield (10x20):** The framed well where Paw Blocks fall and lock.",
-            "**SCORE & HI:** Six-digit current score and battery-saved high score (max 999999).",
+            "**SCORE & HI:** Six-digit current score and the best score saved in cartridge SRAM; in the hub player HI resets on every page load.",
             "**LEVEL & LINES:** Current speed level (00–29) and total cleared rows.",
-            "**NEXT:** 4x4 preview showing the next Paw Block on deck.",
+            "**NEXT:** 4×2 preview showing the next Paw Block on deck.",
             "**Cat Mascot & Status:** Reacts to clears and level-ups; shows **PAUSE**, **LEVEL UP**, or **GAME OVER**."
           ]
         }
@@ -197,7 +197,7 @@
         {
           "kind": "img",
           "src": "img/pause.png",
-          "caption": "Press START to freeze the action and display PAUSE.",
+          "caption": "Press START during play: the status panel reads PAUSE. Press START again to resume.",
           "frame": "screenshot"
         }
       ]
@@ -207,21 +207,21 @@
       "banner": "accent",
       "blocks": [
         {
-          "kind": "img",
-          "src": "img/line_clear.png",
-          "caption": "Full rows sparkle for 18 frames before compacting downward!",
-          "frame": "screenshot"
-        },
-        {
           "kind": "p",
           "text": "Fill all **10 columns** of any horizontal row with locked Paw Blocks to clear it! Up to **4 rows** can clear in a single lock."
         },
         {
+          "kind": "img",
+          "src": "img/game_over.png",
+          "caption": "Top-out shows GAME OVER in the status panel; press START to return to the title screen.",
+          "frame": "screenshot"
+        },
+        {
           "kind": "list",
           "items": [
-            "Full rows flash with sparkle tiles for **18 frames** (~0.3 seconds) while the cat mascot cheers (**Happy** on 1–3 lines, **Celebrate** on 4 lines).",
+            "Full rows flash with sparkle tiles for **18 frames** (~0.3 seconds) while the cat mascot cheers: **Happy** on a 1–3-line clear, or **Celebrate** on 4 lines—and a 1–3-line clear also triggers **Celebrate** when it raises your level.",
             "All blocks above the cleared rows drop straight down to fill the gap.",
-            "Watch out: if a newly spawned Paw Block overlaps a locked block at the top, the game ends (**GAME OVER**)!"
+            "Watch out: if a newly spawned Paw Block overlaps a locked block at the top, the game ends (**GAME OVER**). Press **START** at Game Over to return to the Title Screen; there is no separate on-screen return prompt."
           ]
         }
       ]
@@ -236,12 +236,47 @@
         },
         {
           "kind": "table",
-          "head": ["Lines Cleared", "Base", "Lvl 00", "Lvl 05", "Lvl 10", "Lvl 29"],
+          "head": [
+            "Lines Cleared",
+            "Base",
+            "Lvl 00",
+            "Lvl 05",
+            "Lvl 10",
+            "Lvl 29"
+          ],
           "rows": [
-            ["1 Line (Single)", "40", "40", "240", "440", "1,200"],
-            ["2 Lines (Double)", "100", "100", "600", "1,100", "3,000"],
-            ["3 Lines (Triple)", "300", "300", "1,800", "3,300", "9,000"],
-            ["4 Lines (Quad!)", "1,200", "1,200", "7,200", "13,200", "36,000"]
+            [
+              "1 Line (Single)",
+              "40",
+              "40",
+              "240",
+              "440",
+              "1,200"
+            ],
+            [
+              "2 Lines (Double)",
+              "100",
+              "100",
+              "600",
+              "1,100",
+              "3,000"
+            ],
+            [
+              "3 Lines (Triple)",
+              "300",
+              "300",
+              "1,800",
+              "3,300",
+              "9,000"
+            ],
+            [
+              "4 Lines (Quad!)",
+              "1,200",
+              "1,200",
+              "7,200",
+              "13,200",
+              "36,000"
+            ]
           ]
         },
         {
@@ -262,21 +297,50 @@
         },
         {
           "kind": "table",
-          "head": ["Level", "Frames / Row", "Level", "Frames / Row"],
+          "head": [
+            "Level",
+            "Frames / Row",
+            "Level",
+            "Frames / Row"
+          ],
           "rows": [
-            ["00", "48", "09", "6"],
-            ["01", "43", "10–12", "5"],
-            ["02", "38", "13–15", "4"],
-            ["03", "33", "16–18", "3"],
-            ["04–05", "28 / 23", "19–28", "2"],
-            ["06–08", "18 / 13 / 8", "29+ (Cap)", "1 (Max!)"]
+            [
+              "00",
+              "48",
+              "09",
+              "6"
+            ],
+            [
+              "01",
+              "43",
+              "10–12",
+              "5"
+            ],
+            [
+              "02",
+              "38",
+              "13–15",
+              "4"
+            ],
+            [
+              "03",
+              "33",
+              "16–18",
+              "3"
+            ],
+            [
+              "04–05",
+              "28 / 23",
+              "19–28",
+              "2"
+            ],
+            [
+              "06–08",
+              "18 / 13 / 8",
+              "29+ (Cap)",
+              "1 (Max!)"
+            ]
           ]
-        },
-        {
-          "kind": "img",
-          "src": "img/higher_level.png",
-          "caption": "Level Up! New color band, celebratory cat, and faster gravity.",
-          "frame": "screenshot"
         }
       ]
     },

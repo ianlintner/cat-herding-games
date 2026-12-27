@@ -9,6 +9,10 @@ map/             # optional world/level map PNGs (non-roguelike games only)
 art/             # cartoon illustrations (generated centrally from art_requests; do not create)
 ```
 
+`manuals.json` lists `{ "slug": "..." }` entries in shelf order. An entry may
+carry an optional `shelfNote` string (shown under its shelf cover), used to flag
+archive-only booklets that have no playable game on the site.
+
 The viewer (`site/manuals/index.html`) renders it as a flip-through, full-colour,
 late-80s Nintendo-style instruction booklet (portrait pages ~ 5.5in x 7.5in).
 

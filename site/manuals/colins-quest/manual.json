@@ -23,6 +23,12 @@
       "banner": "primary",
       "blocks": [
         {
+          "kind": "callout",
+          "tone": "note",
+          "title": "Archive booklet",
+          "text": "COLIN'S QUEST is a privately patched project. There is no ROM or game on this site. This booklet is kept on the shelf for reference only."
+        },
+        {
           "kind": "p",
           "text": "Hello. I'm **Colin Robinson**, and before you press **START**, I want to walk you through a few brief compliance items regarding your NES Control Deck."
         },
@@ -318,12 +324,30 @@
             "Track Title"
           ],
           "rows": [
-            ["Title & Intro", "You're Dead"],
-            ["Overworld Streets", "Staten Island Nocturne"],
-            ["3D Building Maze", "Hallway of Endless Small Talk"],
-            ["Underground / Sewer", "Sewer Stalker"],
-            ["Boss Battle", "Vampiric Council Showdown"],
-            ["Game Over", "Emotionally Drained"]
+            [
+              "Title & Intro",
+              "You're Dead"
+            ],
+            [
+              "Overworld Streets",
+              "Staten Island Nocturne"
+            ],
+            [
+              "3D Building Maze",
+              "Hallway of Endless Small Talk"
+            ],
+            [
+              "Underground / Sewer",
+              "Sewer Stalker"
+            ],
+            [
+              "Boss Battle",
+              "Vampiric Council Showdown"
+            ],
+            [
+              "Game Over",
+              "Emotionally Drained"
+            ]
           ]
         },
         {

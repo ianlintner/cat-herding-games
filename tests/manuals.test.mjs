@@ -56,6 +56,73 @@ test('every manual.json parses and its asset references exist', () => {
   }
 });
 
+test('Cat Herding and PAWFALL manuals agree with the committed ROM behaviour', () => {
+  const cat = JSON.parse(readFileSync(join(MANUALS, 'cat-herding/manual.json'), 'utf8'));
+  const paw = JSON.parse(readFileSync(join(MANUALS, 'pawfall/manual.json'), 'utf8'));
+  // Every block text a reader can see, so the checks do not depend on JSON escaping.
+  const texts = (m, pred) =>
+    m.pages
+      .filter(pred || (() => true))
+      .flatMap((p) => p.blocks)
+      .flatMap((b) => [
+        typeof b.text === 'string' ? b.text : '',
+        typeof b.caption === 'string' ? b.caption : '',
+        ...(Array.isArray(b.items) ? b.items.map((i) => (typeof i === 'string' ? i : i.text || '')) : []),
+        ...(b.kind === 'controller' ? Object.values(b.buttons || {}) : []),
+        ...(b.kind === 'table' ? b.rows.flat() : []),
+      ])
+      .join('\n');
+
+  // Labels the manual prints must be in the manual; where a pinned ROM is in
+  // tree its text bank must also carry the single-spaced label.
+  const catRom = existsSync(join(ROOT, 'games/cat-herding/catherding.nes'))
+    ? readFileSync(join(ROOT, 'games/cat-herding/catherding.nes'), 'latin1')
+    : null;
+  const catAll = texts(cat);
+  for (const label of ['STAGE 1  THE PARK', 'STAGE 6  MINE SHAFT', 'ALL 6 STAGES CLEAR', 'YOU WIN!']) {
+    if (catRom) assert.ok(catRom.includes(label), `catherding.nes: label "${label}"`);
+  }
+  // The manual quotes the stage cards: the park title verbatim and every stage name.
+  assert.match(catAll, /STAGE 1 {2}THE PARK/);
+  for (const name of ['THE PARK', 'THE ALLEY', 'ROOFTOP RUN', 'LAKESIDE', 'FOUNDRY', 'MINE SHAFT']) {
+    assert.ok(catAll.includes(name), `cat-herding manual: stage name "${name}"`);
+  }
+  assert.match(catAll, /\*\*ALL 6 STAGES CLEAR\*\*/);
+  assert.match(catAll, /\*\*YOU WIN!\*\*/);
+
+  // Controls: START pauses/resumes, SELECT toggles music.
+  assert.match(texts(cat, (p) => p.title === 'Controls'), /pause \/ resume during play/);
+  assert.match(texts(cat, (p) => p.title === 'Controls'), /Toggle background music ON \/ OFF/);
+  assert.doesNotMatch(texts(cat), /Unused during gameplay/);
+
+  // Health rules: both respawn paths and the last-heart case must be stated,
+  // not collapsed into one absolute sentence.
+  const health = texts(cat, (p) => p.title === 'Health, Lives & Hazards');
+  assert.match(health, /Before it[^.]*restart the stage from its beginning[^.]*score kept/i);
+  assert.match(health, /After it[^.]*resume at the checkpoint[^.]*score rolls back/i);
+  assert.match(health, /last heart[^.]*lose a life/i);
+  assert.doesNotMatch(health, /not a life\. You keep playing/);
+  assert.doesNotMatch(health, /not the stage start/);
+  const finishing = texts(cat, (p) => p.title === 'Finishing the Herd');
+  assert.match(finishing, /before the stage checkpoint restarts the stage[^.]*score kept/i);
+  assert.match(finishing, /after it you resume at the checkpoint/i);
+  assert.match(finishing, /last heart costs a life/i);
+
+  // Yarn is cleared by contact, stage entry and respawn.
+  assert.match(texts(cat), /Enemy contact, stage entry and respawning all clear it/);
+  assert.doesNotMatch(texts(cat), /Only taking enemy contact damage makes you drop it/);
+
+  // PAWFALL: SRAM persistence vs hub player, HUD label quirk, NEXT size, Celebrate.
+  assert.match(texts(paw), /cartridge SRAM/);
+  assert.match(texts(paw), /does not keep that SRAM/);
+  assert.match(texts(paw), /4×2 preview/);
+  assert.match(texts(paw), /HUD label is unreliable/);
+  assert.match(texts(paw), /also triggers \*\*Celebrate\*\* when it raises your level/);
+  assert.doesNotMatch(texts(paw), /no battery-backed save/);
+  const romHeader = readFileSync(join(ROOT, 'games/pawfall/pawfall.nes'));
+  assert.equal(romHeader[6] & 0x02, 0x02, 'PAWFALL ROM header has battery-backed SRAM');
+});
+
 test('no ROMs, Lua scratch scripts or .work directories ship under the web root', () => {
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

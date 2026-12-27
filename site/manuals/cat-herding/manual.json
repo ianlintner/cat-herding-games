@@ -38,7 +38,7 @@
           "items": [
             "At the Title Screen, press **START** (Enter) when **PRESS START** flashes to begin **Stage 1: The Park**.",
             "You begin every new game with **3 lives**, **3 hearts**, and a score of **0000**.",
-            "Clear a stage to view the Stage Complete screen, then press **START** to advance."
+            "Clear stages 1–5 to view the Stage Complete screen, then press **START** to advance. Clearing stage 6 shows the final win card."
           ]
         }
       ]
@@ -57,13 +57,13 @@
         },
         {
           "kind": "p",
-          "text": "Worse still, the path home cuts straight through the brick-lined **Alley** on the far side of town. Lace up your paws, grab a **ball of yarn**, and dash from the lakeside park to the alley exit!"
+          "text": "Worse still, the path home cuts straight through the brick-lined **Alley** on the far side of town. Lace up your paws, grab a **ball of yarn**, and dash through **six stages**—park, alley, rooftops, lakeside, foundry and mine—to the final flag!"
         },
         {
           "kind": "callout",
           "tone": "note",
           "title": "Your Mission",
-          "text": "Reach the goal marker at the end of **The Park** and **The Alley** before your 3 lives run out!"
+          "text": "Reach the flag at the end of each of the **six stages** before your 3 lives run out!"
         }
       ]
     },
@@ -77,8 +77,8 @@
             "dpad": "LEFT / RIGHT: Run across ground and ledges (Up / Down unused).",
             "a": "Jump (Keyboard: X). Tap for a short hop; hold for full height.",
             "b": "Throw Yarn (Keyboard: Z). Fires a yarn ball when armed.",
-            "start": "Start game, advance from Stage Complete, or exit Game Over (Enter).",
-            "select": "Unused during gameplay (Shift)."
+            "start": "Start game, pause / resume during play, advance from Stage Complete, or exit Game Over (Enter).",
+            "select": "Toggle background music ON / OFF during play (Shift)."
           },
           "note": "Keyboard legend: Arrow keys = D-pad, X = A (Jump), Z = B (Throw Yarn), Enter = Start, Shift = Select. Switching browser tabs auto-pauses."
         },
@@ -97,7 +97,7 @@
         {
           "kind": "img",
           "src": "img/park_start.png",
-          "caption": "Top status bar (HUD) and opening park clearing.",
+          "caption": "Opening park clearing from the committed ROM: lives, hearts, score and yarn count in the top bar.",
           "frame": "screenshot"
         },
         {
@@ -105,7 +105,7 @@
           "items": [
             "**Cat-Head & Lives (Top-Left):** Shows your remaining lives (starts at **3**).",
             "**Hearts (Left-of-Center):** **3 red hearts** show health for your current life; spent hearts turn into empty outlines.",
-            "**Fish Treat & Score (Center):** Four-digit score (**0000**–**9999**). Carries over from Stage 1 to Stage 2!",
+            "**Fish Treat & Score (Center):** Four-digit score (**0000**–**9999**). Carries over through all six stages!",
             "**Yarn Icon & Count (Top-Right):** Shows **00** when unarmed, or **01** when you hold the Yarn Ball powerup."
           ]
         }
@@ -133,7 +133,7 @@
           "kind": "callout",
           "tone": "note",
           "title": "Watch Your Coat",
-          "text": "Taking a hit from an enemy knocks the Yarn powerup loose and returns your fur to its standard orange-and-cream colors."
+          "text": "Enemy contact knocks the Yarn powerup loose. Entering the next stage or respawning after a lost life clears it too—grab a fresh ball whenever you start a run."
         }
       ]
     },
@@ -141,12 +141,6 @@
       "title": "Moves & Physics",
       "banner": "primary",
       "blocks": [
-        {
-          "kind": "img",
-          "src": "img/yarn_throw.png",
-          "caption": "Armed in black, white, and gold—firing a yarn ball across the clearing!",
-          "frame": "screenshot"
-        },
         {
           "kind": "list",
           "items": [
@@ -164,24 +158,30 @@
       "banner": "accent",
       "blocks": [
         {
-          "kind": "img",
-          "src": "img/park_treats.png",
-          "caption": "Golden Fish Treats perched on high ledges—worth +10 points apiece!",
-          "frame": "screenshot"
-        },
-        {
           "kind": "table",
-          "head": ["Item", "Appearance", "Effect"],
+          "head": [
+            "Item",
+            "Appearance",
+            "Effect"
+          ],
           "rows": [
-            ["Yarn Ball", "Red-rimmed wound ball of gold yarn", "Arms unlimited Yarn Throws (HUD 01) & recolors coat"],
-            ["Fish Treat", "Bobbing golden fish with red outline", "Awards +10 points toward your score (max 9999)"]
+            [
+              "Yarn Ball",
+              "Red-rimmed wound ball of gold yarn",
+              "Arms unlimited Yarn Throws (HUD 01) & recolors coat"
+            ],
+            [
+              "Fish Treat",
+              "Bobbing golden fish with red outline",
+              "Awards +10 points toward your score (max 9999)"
+            ]
           ]
         },
         {
           "kind": "callout",
           "tone": "tip",
           "title": "Unlimited Throws",
-          "text": "Throwing yarn never uses up your powerup! Only taking enemy contact damage makes you drop it."
+          "text": "Throwing yarn never uses up your powerup! Enemy contact, stage entry and respawning all clear it."
         }
       ]
     },
@@ -190,18 +190,13 @@
       "banner": "primary",
       "blocks": [
         {
-          "kind": "img",
-          "src": "img/death_pit.png",
-          "caption": "Mind the gaps! Falling below the ground costs a life immediately.",
-          "frame": "screenshot"
-        },
-        {
           "kind": "list",
           "items": [
-            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**, knocks you backward, strips your Yarn powerup, and gives **1.5 seconds** of blinking invulnerability.",
+            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**—not a life, as long as you still have a heart left. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability. If that hit takes your last heart, you lose a life instead.",
             "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** them!",
             "**Pits & Open Water:** Falling into a park gap or off the dock into the lake costs **1 life** right away, no matter how many hearts you had left.",
-            "**Respawn & Game Over:** Lose a life and you restart the current stage with 3 fresh hearts and your score intact. Lose all **3 lives** for **GAME OVER**."
+            "**Respawn:** After you lose a life, what happens depends on whether you have reached the stage's checkpoint yet. Before it, you restart the stage from its beginning with your score kept. After it, you resume at the checkpoint and your score rolls back to the score you had there—points scored since are lost.",
+            "**Fresh Hearts:** All 3 hearts are restored when you enter the next stage and when you respawn. Lose all **3 lives** for **GAME OVER**."
           ]
         }
       ]
@@ -260,12 +255,6 @@
               "text": "White-and-gray goose with a long neck and dark beak. Glides horizontally while bobbing in a smooth wave above rooftops and clearings."
             }
           ]
-        },
-        {
-          "kind": "img",
-          "src": "img/park_turkey.png",
-          "caption": "A turkey guards the ground route beneath the elevated park ledges.",
-          "frame": "screenshot"
         }
       ]
     },
@@ -273,6 +262,12 @@
       "title": "Stage 1: The Park",
       "banner": "primary",
       "blocks": [
+        {
+          "kind": "img",
+          "src": "img/stage_intro.png",
+          "caption": "The six-stage run opens here: the ROM's STAGE 1 intro card (\"STAGE 1  THE PARK\") with its \"PRESS START TO SKIP\" prompt.",
+          "frame": "screenshot"
+        },
         {
           "kind": "p",
           "text": "Your journey opens in a bright, breezy city park overlooking the lakefront. A distant gray skyline rises behind leafy trees, hedges, and park benches."
@@ -283,7 +278,8 @@
             "**Early Yarn:** Grab the tutorial **Yarn Ball** near the start to practice throwing before the first gaps appear.",
             "**High vs. Low Routes:** Stacked grassy ledges and blue one-way platforms hold extra **Fish Treats** high above the patroling rats and dogs.",
             "**The Lakefront Crossing:** Near the back third of the park, leap onto the white wooden dock and cross the blue bridge over open water.",
-            "**The Goal:** Clear one last narrow pit and touch the tall **Goal Post** on the far right to advance!"
+            "**The Flag:** Clear one last narrow pit and touch the tall **flag** on the far right to finish the stage!",
+            "**Six To Go:** The same flag waits at the end of each of the six stages. Stage 2 is only the beginning!"
           ]
         }
       ]
@@ -295,7 +291,7 @@
         {
           "kind": "img",
           "src": "map/stage1_park.png",
-          "caption": "Full 128-column overview of Stage 1: The Park—from the opening clearing to the lake bridge and Goal Post.",
+          "caption": "Illustrated overview of Stage 1: The Park—from the opening clearing to the lake bridge and final flag.",
           "frame": "map"
         },
         {
@@ -316,7 +312,7 @@
         },
         {
           "kind": "p",
-          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**, keeping all your remaining lives and your score."
+          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**. You keep your lives and score; your hearts are refilled to 3 and your Yarn powerup is cleared. Four more stages follow!"
         },
         {
           "kind": "list",
@@ -345,13 +341,57 @@
       ]
     },
     {
+      "title": "Stages 3-6",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Each stage flag sends you onward with your lives, hearts refilled to 3, and score intact; your Yarn powerup is cleared. The stage intro always offers **PRESS START TO SKIP**."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Stage 3 - ROOFTOP RUN:** The third intro card names this rooftop stage.",
+            "**Stage 4 - LAKESIDE:** The fourth card returns to the waterfront.",
+            "**Stage 5 - FOUNDRY:** The fifth card names the foundry run.",
+            "**Stage 6 - MINE SHAFT:** The sixth and final card before the win screen."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "On-screen proof",
+          "text": "The stage intro and Stage Complete cards name every stage: THE PARK, THE ALLEY, ROOFTOP RUN, LAKESIDE, FOUNDRY and MINE SHAFT."
+        }
+      ]
+    },
+    {
+      "title": "Finishing the Herd",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Clear the first five flags and a Stage Complete card shows your next destination; **START** moves you on. The sixth flag goes straight to one final win card reading **ALL 6 STAGES CLEAR** and **YOU WIN!**—there is no extra Stage Complete card at the end."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Fish Treats:** Collect them for points; your four-digit score carries through the whole run.",
+            "**Best Score:** The game records **BEST** and celebrates a **NEW BEST!**",
+            "**Mishaps:** A critter contact costs a heart, and your last heart costs a life; falling into a pit or off the dock costs a life right away. Losing a life before the stage checkpoint restarts the stage from its beginning with your score kept; after it you resume at the checkpoint with the score rolled back to that point.",
+            "**Game Over:** When the lives run out, press **START** to return to the title screen and try again."
+          ]
+        }
+      ]
+    },
+    {
       "title": "Herding Tips",
       "banner": "primary",
       "blocks": [
         {
           "kind": "list",
           "items": [
-            "**Protect Your Yarn:** Your Yarn Ball lasts forever until you get hit. A single throw clears dogs, turkeys, and swooping geese from afar!",
+            "**Protect Your Yarn:** Your Yarn Ball lasts through every throw, but enemy contact, stage entry and respawning all clear it. A single throw clears dogs, turkeys, and swooping geese from afar!",
             "**Use Short Hops:** Tap **A** (X) instead of holding it when hopping between stacked ledges or dodging under a Swooping Goose.",
             "**Corner the Raccoon:** Raccoons sprint away as soon as you step toward them—herd them into a crate or tree trunk, or bonk them with yarn before they bolt.",
             "**Chain Your Stomps:** You can stomp enemies even during post-hit blinking invulnerability, and every stomp bounces you safely upward.",
