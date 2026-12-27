@@ -7,6 +7,7 @@
       "blurb": "Run a cozy ramen shop for a crew of very particular cats. Prep bowls, serve tickets, and keep the broth flowing.",
       "kind": "vite",
       "label": null,
+      "statusText": null,
       "tags": [
         "cozy",
         "management",
@@ -14,7 +15,7 @@
       ],
       "private": false,
       "repo": "ianlintner/nyan-noodle",
-      "thumbnail": "/thumbnails/nyan-noodle.png",
+      "thumbnail": "/thumbnails/nyan-noodle.webp",
       "cabinetArt": "/cabinets/nyan-noodle.webp",
       "accent": "#FF2A85",
       "screenRect": {
@@ -33,6 +34,7 @@
       "blurb": "Retro-modern Halloween football with a league of lovable monsters, plus a hockey preview.",
       "kind": "vite",
       "label": null,
+      "statusText": null,
       "tags": [
         "sports",
         "arcade",
@@ -40,7 +42,7 @@
       ],
       "private": false,
       "repo": "ianlintner/monster-league-arcade",
-      "thumbnail": "/thumbnails/monster-league-arcade.png",
+      "thumbnail": "/thumbnails/monster-league-arcade.webp",
       "cabinetArt": "/cabinets/monster-league-arcade.webp",
       "accent": "#39FF88",
       "screenRect": {
@@ -59,6 +61,7 @@
       "blurb": "Build a freight empire among the stars. Planets, ships, trade routes and an unreasonable amount of paperwork.",
       "kind": "vite",
       "label": null,
+      "statusText": null,
       "tags": [
         "strategy",
         "simulation",
@@ -66,7 +69,7 @@
       ],
       "private": false,
       "repo": "ianlintner/space-tycoon",
-      "thumbnail": "/thumbnails/space-tycoon.png",
+      "thumbnail": "/thumbnails/space-tycoon.webp",
       "cabinetArt": "/cabinets/space-tycoon.webp",
       "accent": "#00E5FF",
       "screenRect": {
@@ -85,6 +88,7 @@
       "blurb": "A scientifically accurate dinosaur roguelite inspired by Odell Lake. Survive the swamp, one prehistoric meal at a time.",
       "kind": "vite",
       "label": null,
+      "statusText": null,
       "tags": [
         "roguelite",
         "dinosaurs",
@@ -92,7 +96,7 @@
       ],
       "private": false,
       "repo": "ianlintner/PrimordialSwamp",
-      "thumbnail": "/thumbnails/primordial-swamp.png",
+      "thumbnail": "/thumbnails/primordial-swamp.webp",
       "cabinetArt": "/cabinets/primordial-swamp.webp",
       "accent": "#FFC83D",
       "screenRect": {
@@ -111,6 +115,7 @@
       "blurb": "Space Logistics Tycoon: chart trade routes between star systems, run freighter fleets and outmaneuver rival shipping lines.",
       "kind": "static",
       "label": null,
+      "statusText": null,
       "tags": [
         "strategy",
         "logistics",
@@ -118,7 +123,7 @@
       ],
       "private": false,
       "repo": "ianlintner/Astrolog",
-      "thumbnail": "/thumbnails/astrolog.png",
+      "thumbnail": "/thumbnails/astrolog.webp",
       "cabinetArt": "/cabinets/astrolog.webp",
       "accent": "#B56BFF",
       "screenRect": {
@@ -136,7 +141,8 @@
       "title": "Cat Herding",
       "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
+      "statusText": "In development, playable start to finish",
       "tags": [
         "nes",
         "platformer",
@@ -144,7 +150,7 @@
       ],
       "private": true,
       "repo": null,
-      "thumbnail": "/thumbnails/cat-herding.png",
+      "thumbnail": "/thumbnails/cat-herding.webp",
       "cabinetArt": "/cabinets/cat-herding.webp",
       "accent": "#FF4D4D",
       "screenRect": {
@@ -164,7 +170,8 @@
       "title": "8bitspace",
       "blurb": "A roguelike looter-shooter RPG for the original NES: station, space overworld and dungeons, with turn-based ship and character combat. Plays right here in your browser via jsnes.",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
+      "statusText": "In development, playable start to finish",
       "tags": [
         "nes",
         "rpg",
@@ -172,14 +179,14 @@
       ],
       "private": true,
       "repo": null,
-      "thumbnail": "/thumbnails/8bitspace.png",
+      "thumbnail": "/thumbnails/8bitspace.webp",
       "cabinetArt": "/cabinets/8bitspace.webp",
       "accent": "#9D4EFF",
       "screenRect": {
-        "left": 25.4,
-        "top": 30.6,
-        "width": 49.2,
-        "height": 20.8
+        "left": 24.2,
+        "top": 27.8,
+        "width": 51.2,
+        "height": 21.4
       },
       "compact": false,
       "controls": {
@@ -192,7 +199,8 @@
       "title": "PAWFALL",
       "blurb": "A clean-room falling-block game for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
+      "statusText": "In development, playable start to finish",
       "tags": [
         "nes",
         "falling-blocks",
@@ -200,14 +208,14 @@
       ],
       "private": true,
       "repo": null,
-      "thumbnail": "/thumbnails/pawfall.png",
+      "thumbnail": "/thumbnails/pawfall.webp",
       "cabinetArt": "/cabinets/pawfall.webp",
-      "accent": "#00E5FF",
+      "accent": "#5FF5C2",
       "screenRect": {
-        "left": 22.5,
-        "top": 30.5,
-        "width": 55,
-        "height": 22
+        "left": 23.3,
+        "top": 28,
+        "width": 53.4,
+        "height": 21
       },
       "compact": false,
       "controls": {
@@ -220,7 +228,8 @@
       "title": "Guild & Greed",
       "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
+      "statusText": "In development, playable start to finish",
       "tags": [
         "nes",
         "deckbuilder",
@@ -228,7 +237,7 @@
       ],
       "private": true,
       "repo": null,
-      "thumbnail": "/thumbnails/guild-and-greed.png",
+      "thumbnail": "/thumbnails/guild-and-greed.webp",
       "cabinetArt": "/cabinets/guild-and-greed.webp",
       "accent": "#FFB020",
       "screenRect": {
@@ -249,6 +258,7 @@
       "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
       "kind": "vite",
       "label": null,
+      "statusText": null,
       "tags": [
         "roguelike",
         "deckbuilder",
@@ -256,7 +266,7 @@
       ],
       "private": false,
       "repo": "AI-Data-Slate/void-relic",
-      "thumbnail": "/thumbnails/void-relic.png",
+      "thumbnail": "/thumbnails/void-relic.webp",
       "cabinetArt": "/cabinets/void-relic.webp",
       "accent": "#D08741",
       "screenRect": {
@@ -275,6 +285,7 @@
       "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
       "kind": "godot-prebuilt",
       "label": "Godot web build",
+      "statusText": null,
       "tags": [
         "beat-em-up",
         "arcade",
@@ -282,14 +293,14 @@
       ],
       "private": true,
       "repo": null,
-      "thumbnail": "/thumbnails/shark-city-showdown.png",
+      "thumbnail": "/thumbnails/shark-city-showdown.webp",
       "cabinetArt": "/cabinets/shark-city-showdown.webp",
       "accent": "#00E5FF",
       "screenRect": {
-        "left": 25.4,
-        "top": 30.6,
-        "width": 49.2,
-        "height": 20.8
+        "left": 22.8,
+        "top": 28.2,
+        "width": 54.2,
+        "height": 22.6
       },
       "compact": false,
       "controls": null,

@@ -25,6 +25,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assertBuildSha, assertTrustPolicy, isBranchRef, isThirdParty } from './check-build-sha.mjs';
 import { shipLicenseNotice } from './license-notice.mjs';
+import { addShareTags } from './share-tags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Keep the checked-in index in sync with games.json on every build.
@@ -42,6 +43,7 @@ const SWA_FREE_LIMIT_BYTES = 250 * 1024 * 1024;
 type Game = {
   slug: string;
   title: string;
+  blurb: string;
   /** `vite` (default): clone, install, build. `static`: clone and copy files, no build.
    *  `nes-rom`: committed ROM + jsnes player, nothing is cloned. */
   kind?: 'vite' | 'static' | 'nes-rom' | 'godot-prebuilt';
@@ -247,6 +249,12 @@ function shipCabinetCss(game: Game, dest: string): void {
   console.log(`🖥 ${game.slug}: shipped ${game.cabinetCss} as ${name}`);
 }
 
+/** A link to the game shows its picture and name: see share-tags.mjs. */
+function shipShareTags(game: Game, dest: string): void {
+  const html = join(dest, 'index.html');
+  writeFileSync(html, addShareTags(readFileSync(html, 'utf8'), game));
+}
+
 /** Copy a prebuilt/static tree into dist/<slug>/ and return its size. */
 function finishStatic(game: Game, copy: (dest: string) => void): number {
   const dest = join(DIST, game.slug);
@@ -257,6 +265,7 @@ function finishStatic(game: Game, copy: (dest: string) => void): number {
   if (!existsSync(join(dest, 'index.html'))) {
     throw new Error(`${game.slug} produced no index.html in dist/${game.slug}/`);
   }
+  shipShareTags(game, dest);
   const bytes = dirSizeBytes(dest);
   console.log(`✓ ${game.slug}: ${formatBytes(bytes)} → dist/${game.slug}/`);
   return bytes;
@@ -399,6 +408,7 @@ function buildGame(game: Game): number {
   // cannot carry (see patches/*.css). The file is reviewed here and linked
   // only into this game's bundle.
   shipCabinetCss(game, dest);
+  shipShareTags(game, dest);
 
   const bytes = dirSizeBytes(dest);
   console.log(`✓ ${game.slug}: ${formatBytes(bytes)} → dist/${game.slug}/`);

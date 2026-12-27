@@ -11,7 +11,7 @@
       "build": "npm run build",
       "baseEnv": "VITE_BASE",
       "output": "apps/game/dist",
-      "thumbnail": "/thumbnails/nyan-noodle.png",
+      "thumbnail": "/thumbnails/nyan-noodle.webp",
       "blurb": "Run a cozy ramen shop for a crew of very particular cats. Prep bowls, serve tickets, and keep the broth flowing.",
       "status": "playable",
       "tags": [
@@ -19,7 +19,12 @@
         "management",
         "phaser"
       ],
-      "featured": true
+      "featured": true,
+      "genre": "Cozy restaurant sim",
+      "filters": [
+        "Cozy"
+      ],
+      "summary": "Prep bowls, serve picky cats and keep the broth flowing."
     },
     {
       "slug": "monster-league-arcade",
@@ -31,7 +36,7 @@
       "build": "npm run build -w @monster-league/arcade-hub",
       "baseEnv": null,
       "output": "dist",
-      "thumbnail": "/thumbnails/monster-league-arcade.png",
+      "thumbnail": "/thumbnails/monster-league-arcade.webp",
       "blurb": "Retro-modern Halloween football with a league of lovable monsters, plus a hockey preview.",
       "status": "playable",
       "tags": [
@@ -39,7 +44,12 @@
         "arcade",
         "multi-page"
       ],
-      "smokePath": "football/"
+      "smokePath": "football/",
+      "genre": "Arcade football",
+      "filters": [
+        "Action"
+      ],
+      "summary": "Halloween football with a full league of lovable monsters."
     },
     {
       "slug": "space-tycoon",
@@ -55,14 +65,19 @@
       "env": {
         "VITE_AUDIO_BASE_URL": "https://cdn.cat-herding.net/audio"
       },
-      "thumbnail": "/thumbnails/space-tycoon.png",
+      "thumbnail": "/thumbnails/space-tycoon.webp",
       "blurb": "Build a freight empire among the stars. Planets, ships, trade routes and an unreasonable amount of paperwork.",
       "status": "playable",
       "tags": [
         "strategy",
         "simulation",
         "space"
-      ]
+      ],
+      "genre": "Trading strategy",
+      "filters": [
+        "Strategy"
+      ],
+      "summary": "Planets, ships, trade routes and a heroic amount of paperwork."
     },
     {
       "slug": "primordial-swamp",
@@ -74,14 +89,19 @@
       "build": "npm run build",
       "baseEnv": null,
       "output": "dist",
-      "thumbnail": "/thumbnails/primordial-swamp.png",
+      "thumbnail": "/thumbnails/primordial-swamp.webp",
       "blurb": "A scientifically accurate dinosaur roguelite inspired by Odell Lake. Survive the swamp, one prehistoric meal at a time.",
       "status": "playable",
       "tags": [
         "roguelite",
         "dinosaurs",
         "retro"
-      ]
+      ],
+      "genre": "Dinosaur roguelite",
+      "filters": [
+        "Strategy"
+      ],
+      "summary": "Survive the swamp, one prehistoric meal at a time."
     },
     {
       "slug": "astrolog",
@@ -96,20 +116,25 @@
         "game.js",
         "src"
       ],
-      "thumbnail": "/thumbnails/astrolog.png",
+      "thumbnail": "/thumbnails/astrolog.webp",
       "blurb": "Space Logistics Tycoon: chart trade routes between star systems, run freighter fleets and outmaneuver rival shipping lines.",
       "status": "playable",
       "tags": [
         "strategy",
         "logistics",
         "space"
-      ]
+      ],
+      "genre": "Freight strategy",
+      "filters": [
+        "Strategy"
+      ],
+      "summary": "Chart routes between the stars and outmaneuver rival shippers."
     },
     {
       "slug": "cat-herding",
       "title": "Cat Herding",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
       "repo": "ianlintner/cat-herding",
       "private": true,
       "ref": "9887e96009520899566bf7c27f14f8aa265015a1",
@@ -118,20 +143,27 @@
       "rom": "games/cat-herding/catherding.nes",
       "provenance": "games/cat-herding/PROVENANCE.json",
       "playerConfig": "games/cat-herding/player.json",
-      "thumbnail": "/thumbnails/cat-herding.png",
+      "thumbnail": "/thumbnails/cat-herding.webp",
       "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
         "platformer",
         "homebrew"
-      ]
+      ],
+      "statusText": "In development, playable start to finish",
+      "genre": "NES platformer",
+      "filters": [
+        "NES",
+        "Action"
+      ],
+      "summary": "Grab fish, dodge dogs and reach the flag in six stages."
     },
     {
       "slug": "8bitspace",
       "title": "8bitspace",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
       "repo": "ianlintner/8bitspace",
       "private": true,
       "ref": "33394ee38df669dae4a565711e7b64765ac5198f",
@@ -140,20 +172,27 @@
       "rom": "games/8bitspace/8bitspace.nes",
       "provenance": "games/8bitspace/PROVENANCE.json",
       "playerConfig": "games/8bitspace/player.json",
-      "thumbnail": "/thumbnails/8bitspace.png",
+      "thumbnail": "/thumbnails/8bitspace.webp",
       "blurb": "A roguelike looter-shooter RPG for the original NES: station, space overworld and dungeons, with turn-based ship and character combat. Plays right here in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
         "rpg",
         "roguelike"
-      ]
+      ],
+      "statusText": "In development, playable start to finish",
+      "genre": "NES space RPG",
+      "filters": [
+        "NES",
+        "Strategy"
+      ],
+      "summary": "Fly from station to dungeon, fight turn by turn, keep the loot."
     },
     {
       "slug": "pawfall",
       "title": "PAWFALL",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
       "repo": "ianlintner/nes-tetris-spike",
       "private": true,
       "ref": "dd567eb703e0a78d05de9bfc35b4f76af9e05734",
@@ -162,20 +201,28 @@
       "rom": "games/pawfall/pawfall.nes",
       "provenance": "games/pawfall/PROVENANCE.json",
       "playerConfig": "games/pawfall/player.json",
-      "thumbnail": "/thumbnails/pawfall.png",
+      "thumbnail": "/thumbnails/pawfall.webp",
       "blurb": "A clean-room falling-block game for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
         "falling-blocks",
         "homebrew"
-      ]
+      ],
+      "statusText": "In development, playable start to finish",
+      "genre": "NES falling blocks",
+      "filters": [
+        "NES",
+        "Action",
+        "Cozy"
+      ],
+      "summary": "Falling blocks, watched by a cat with opinions."
     },
     {
       "slug": "guild-and-greed",
       "title": "Guild & Greed",
       "kind": "nes-rom",
-      "label": "NES homebrew (WIP)",
+      "label": "NES homebrew",
       "repo": "ianlintner/guild-and-greed",
       "private": true,
       "ref": "1075f48f721f268a91b378f0933ccbc476bab979",
@@ -184,14 +231,21 @@
       "rom": "games/guild-and-greed/guild-and-greed.nes",
       "provenance": "games/guild-and-greed/PROVENANCE.json",
       "playerConfig": "games/guild-and-greed/player.json",
-      "thumbnail": "/thumbnails/guild-and-greed.png",
+      "thumbnail": "/thumbnails/guild-and-greed.webp",
       "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
         "deckbuilder",
         "push-your-luck"
-      ]
+      ],
+      "statusText": "In development, playable start to finish",
+      "genre": "NES push-your-luck",
+      "filters": [
+        "NES",
+        "Strategy"
+      ],
+      "summary": "Send heroes in one by one. Cash out before the dragon wakes."
     },
     {
       "slug": "void-relic",
@@ -207,14 +261,19 @@
       "compact": true,
       "cabinetCss": "patches/void-relic-cabinet.css",
       "output": "dist",
-      "thumbnail": "/thumbnails/void-relic.png",
+      "thumbnail": "/thumbnails/void-relic.webp",
       "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
       "status": "playable",
       "tags": [
         "roguelike",
         "deckbuilder",
         "gothic"
-      ]
+      ],
+      "genre": "Gothic deckbuilder",
+      "filters": [
+        "Strategy"
+      ],
+      "summary": "Three heroes, one deck, two acts and a relic worth dying for."
     },
     {
       "slug": "shark-city-showdown",
@@ -228,14 +287,19 @@
       "output": "dist/shark-city-showdown",
       "webDir": "games/shark-city-showdown/web",
       "provenance": "games/shark-city-showdown/PROVENANCE.json",
-      "thumbnail": "/thumbnails/shark-city-showdown.png",
+      "thumbnail": "/thumbnails/shark-city-showdown.webp",
       "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
       "status": "playable",
       "tags": [
         "beat-em-up",
         "arcade",
         "godot"
-      ]
+      ],
+      "genre": "Beat 'em up",
+      "filters": [
+        "Action"
+      ],
+      "summary": "Pick a shark, brawl along the waterfront, spend the loot."
     }
   ]
 }

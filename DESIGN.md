@@ -19,16 +19,16 @@ colors:
 typography:
   h1:
     fontFamily: "Orbitron, Eurostile, Impact, system-ui, sans-serif"
-    fontSize: 3.25rem
+    fontSize: 2.35rem
     fontWeight: 900
-    lineHeight: 1.02
-    letterSpacing: "0.06em"
+    lineHeight: 1.12
+    letterSpacing: "0.03em"
   h2:
     fontFamily: "Orbitron, Eurostile, system-ui, sans-serif"
-    fontSize: 1.5rem
+    fontSize: 1.4rem
     fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "0.08em"
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
   h3:
     fontFamily: "Orbitron, Eurostile, system-ui, sans-serif"
     fontSize: 1.2rem
@@ -95,6 +95,16 @@ components:
     textColor: "{colors.secondary}"
     rounded: "{rounded.pill}"
     padding: "4px"
+  filter-chip:
+    backgroundColor: "{colors.bezel}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.pill}"
+    padding: "{spacing.sm}"
+  filter-chip-active:
+    backgroundColor: "{colors.secondary}"
+    textColor: "#07060F"
+    rounded: "{rounded.pill}"
+    padding: "{spacing.sm}"
   badge-featured:
     backgroundColor: "{colors.tertiary}"
     textColor: "#07060F"
@@ -153,7 +163,7 @@ A common mistake in "retro 80s" web design is confusing **authentic 1980s coin-o
 - **Surface (`#120F24`) & Surface Raised (`#1B1633`):** Matte cabinet body and marquee housing.
 - **Bezel (`#0C0A16`):** Recessed CRT frame, control deck wells, and LED readout backing.
 - **Primary (`#FF2A85`):** Hot Arcade Magenta — primary `PLAY` coin-op push-buttons and neon marquee tubes. Always paired with dark void ink (`#07060F`) on solid fills for high contrast.
-- **Secondary (`#00E5FF`):** Electric Laser Cyan — `CABINET MODE` action, tag chips, and vector-display highlights.
+- **Secondary (`#00E5FF`):** Electric Laser Cyan — `Cabinet view` action, the active filter, and vector-display highlights.
 - **Tertiary (`#FFC83D`):** Pinball Amber Gold — Featured Cabinet spotlights, backlit marquee headlines, and incandescent rim glow.
 - **Violet (`#9D4EDD`):** UV Blacklight Glow — ambient ceiling washes and carpet UV accents.
 - **Acid (`#39FF88`):** CRT Phosphor Green — `FREE PLAY` / `ONLINE` status LEDs.
@@ -167,12 +177,17 @@ Each game cabinet on the floor and in Cabinet Mode overrides `--cab-accent` to g
 - **Monster League Arcade:** `#39FF88` (Slime Green)
 - **Space Tycoon:** `#00E5FF` (Laser Cyan)
 - **Primordial Swamp:** `#FFC83D` (Amber Volcano Gold)
-- **Astrolog:** `#9D4EDD` (Orbital UV Violet)
+- **Astrolog:** `#B56BFF` (Orbital UV Violet)
 - **Cat Herding (NES):** `#FF4D4D` (Classic Famicom/Arcade Red)
+- **8bitspace (NES):** `#9D4EFF` (Deep Space Purple)
+- **PAWFALL (NES):** `#5FF5C2` (Mint)
+- **Guild & Greed (NES):** `#FFB020` (Treasure Gold)
+- **Void Relic:** `#D08741` (Old Bronze)
+- **Shark City Showdown:** `#00E5FF` (Harbour Cyan)
 
 ## Typography
 
-- **Display / Marquee (`h1`, `h2`, `h3`):** Bold geometric sci-fi / arcade display stack (`Orbitron`, `Eurostile`, `Impact`, system fallback) with wide uppercase tracking (`0.06em`–`0.08em`)—Zero external font blocking required; falls back gracefully to geometric system faces while keeping the arcade silhouette.
+- **Display / Marquee (`h1`, `h2`, `h3`):** Bold geometric sci-fi / arcade display stack (`Orbitron`, `Eurostile`, `Impact`, system fallback) with wide uppercase tracking (`0.06em`–`0.08em`)—Orbitron ships with the site (`site/fonts/orbitron.woff2`), so the name looks the same everywhere; no font server is contacted, and text shows in a system face until it is there.
 - **Scoreboard / Coin-Op Labels (`scoreboard`):** Tabular monospace (`ui-monospace`, `SFMono-Regular`, `Menlo`, `Consolas`) in all-caps with wide tracking (`0.14em`) for `INSERT COIN`, `FREE PLAY`, `CREDITS 99`, `1P`, and status LEDs.
 - **Body Copy (`body-md`):** Clean humanist sans-serif (`Inter`, `Segoe UI`, `system-ui`) at `0.95rem` / `1.55` line-height so game descriptions remain effortless to read on both desktop and mobile.
 
@@ -180,10 +195,12 @@ Each game cabinet on the floor and in Cabinet Mode overrides `--cab-accent` to g
 
 - **Max Arcade Hall Width:** `1220px` centered container with generous breathing room around each upright cabinet.
 - **Arcade Floor Grid (Desktop & Mobile):**
-  - Desktop (`>= 1024px`): 3-column upright cabinet row (`repeat(auto-fill, minmax(320px, 1fr))`) with `1.75rem` aisles so the blacklight carpet peeks cleanly between cabinets.
-  - Tablet (`640px–1023px`): 2-column cabinet floor.
-  - Mobile (`< 640px`): Single-column stacked cabinets with full-width thumb-friendly `PLAY` + `CABINET` buttons (`>= 44px` tap targets).
-- **In-Browser Arcade Cabinet Mode (`/cabinet/?game=<slug>`):**
+  - The games come first: emblem, name and filter buttons share one slim header row, and the first cabinets start about 110px from the top.
+  - Tablet and desktop (`>= 600px`): `repeat(auto-fill, minmax(340px, 1fr))` with `1.25rem` aisles, so two cabinets on a tablet, three on a laptop and four from `1640px`, where the hall widens to `1620px`.
+  - The featured cabinet takes two places with a larger screen. Its sign keeps the size of its neighbours' signs, so all screens in a row line up.
+  - Mobile (`< 600px`): one column. Each card is sign, screen, one line of text and one large `PLAY` button. The sign leads to Cabinet view. Two whole cabinets fit below each other from 360x640 up once the header has scrolled away: a cabinet is never taller than half the screen, and on a low phone its picture gets smaller but keeps its shape. The first screen holds the header, the featured cabinet and the start of the next.
+  - A phone held sideways (from 560px wide, at most 500px high) gets a single slim header row (54px), so the featured cabinet fits on the first screen.
+- **In-Browser Arcade Cabinet Mode (`/cabinet/<slug>/`):**
   - **Desktop:** Full upright cabinet theater — glowing backlit marquee header with custom per-game cabinet art flanks, curved recessed CRT bezel housing the live game `<iframe>`, toggleable **CRT Scanlines** and **Blacklight Dimmer**, and a tactile coin-op control bar (`FREE PLAY`, `FULLSCREEN`, `DIRECT LINK`, `BACK TO ARCADE`).
   - **Mobile:** Automatically collapses side cabinet pillars into a compact **48px neon marquee top bar** so the playable game canvas fills the maximum available viewport without cramped bezels.
 
@@ -203,16 +220,18 @@ Each game cabinet on the floor and in Cabinet Mode overrides `--cab-accent` to g
 
 ## Components
 
-- **`cabinet-card`:** Upright arcade cabinet card combining a backlit marquee header, custom generated cabinet showcase artwork + live gameplay CRT screen preview, blurb, genre chips, and dual launch actions (`▶ Play` direct link + `🕹 Cabinet` theater mode).
-- **`button-play` / `button-cabinet`:** High-contrast dark-on-neon coin-op buttons (`>= 4.5:1` WCAG AA contrast) with pressed-switch tactile feedback.
-- **`coin-slot`:** Decorative glowing red `INSERT COIN • FREE PLAY` badge in the masthead and cabinet deck.
-- **`marquee-bar`:** Glowing title header bar with per-game `--cab-accent` neon border and pinball bulb dots.
+- **`cabinet-card`:** One machine on the floor, from top to bottom like the real thing: the lit sign with the game's name (`site/signs/<slug>.webp`), the screen with a moment of real play (16:9), and the control deck with genre, one line of text and the buttons. Point at it, or reach it with the keyboard, and the screen plays a few seconds of the game (`site/clips/<slug>.webm`); never with reduced motion or data saving on.
+- **`button-play` / `button-cabinet`:** Coin-op buttons with drawn icons and pressed-switch feedback (`>= 4.5:1` contrast). `Play` is the only filled button on a card; `Cabinet view` is outlined, so the main action is clear at a glance.
+- **`filter-chip`:** Pills with the number of games in them, beside the name or, where there is little room, below it. The active one is filled cyan. Filtering never moves the page, and the choice stays in the address (`/?show=nes`).
+- **`coin-slot`:** Decorative glowing red `FREE PLAY` badge in the cabinet deck of Cabinet Mode.
+- **`marquee-bar`:** Glowing title header bar of Cabinet Mode with per-game `--cab-accent` neon border and pinball bulb dots.
 
 ## Do's and Don'ts
 
 - **Do** keep the blacklight carpet pattern low-opacity (6–10%) behind solid dark cabinet panels so text contrast always exceeds WCAG AA.
-- **Do** give every game its own custom generated cabinet image (`site/cabinets/<slug>.webp` or `.png`) AND per-game `--cab-accent` T-molding color.
+- **Do** give every game its own custom generated cabinet image (`site/cabinets/<slug>.webp`), its sign AND per-game `--cab-accent` T-molding color.
+- **Do** show play on every screen: characters large, something happening, bright enough to read at 380px. Crop to the action, without half-cut panels or text.
 - **Do** keep CRT scanline overlays subtle and toggleable (never obscure pixel art or small game text) and disable flicker/pulse animations under `@media (prefers-reduced-motion: reduce)`.
-- **Do** preserve `a.play` pointing directly to `/<slug>/` alongside Cabinet Mode (`/cabinet/?game=<slug>`) so direct links, bookmarks, and Playwright smoke checks keep working cleanly.
+- **Do** preserve `a.play` pointing directly to `/<slug>/` alongside Cabinet Mode (`/cabinet/<slug>/`; `/cabinet/?game=<slug>` keeps working) so direct links, bookmarks, and Playwright smoke checks keep working cleanly.
 - **Don't** put white text on bright neon fills (`#00E5FF`, `#FFC83D`, `#FF2A85`); always use `#07060F` void ink on glowing neon buttons/badges.
 - **Don't** waste mobile screen real estate on thick desktop cabinet side-pillars; collapse to the slim neon marquee bar below `768px`.

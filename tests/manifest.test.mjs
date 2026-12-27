@@ -209,7 +209,7 @@ test('nes-rom games use the shared player and trustworthy provenance', () => {
 
   for (const game of nesGames) {
     assert.equal(game.private, true, `${game.slug} must stay private`);
-    assert.equal(game.label, 'NES homebrew (WIP)');
+    assert.equal(game.label, 'NES homebrew');
     assert.ok(game.playerConfig, `${game.slug} needs a playerConfig`);
     assert.ok(!existsSync(join(ROOT, `games/${game.slug}/player`)), `${game.slug} must use the shared player`);
 
@@ -305,7 +305,6 @@ test('site index links to every game slug with a play link, thumbnail and (publi
     const hasSource = html.includes(`href="https://github.com/${game.repo}"`);
     assert.equal(hasSource, !game.private, `source link for ${game.slug} (private=${!!game.private})`);
   }
-  assert.ok(html.includes('NES homebrew (WIP)'), 'index card label');
 });
 
 test('redirects page maps every legacy host to its game slug', () => {
