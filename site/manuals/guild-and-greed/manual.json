@@ -320,7 +320,7 @@
           "ordered": false,
           "items": [
             "**Peek (Scout):** Reveal the top card of the pile. Press **A** to admit or **B** to turn them away for the day.",
-            "**Recall (Captain):** Pick any unit in the room to send home, removing their Fame, Gold, and Hoard. Careful: a Quartermaster or Paladin takes their calm along, and that can wake the Dragon.",
+            "**Recall (Captain):** Pick any unit in the room to send home, and today's Fame, Gold, and Hoard are counted again without them. Careful: losing a Quartermaster, Paladin, or Bard can raise the Hoard, which can wake the Dragon or even bust the day.",
             "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot. Use Left/Right to browse.",
             "**Regroup (Hornblower):** Shuffle all current room units back into the draw pile to reset Hoard."
           ]
