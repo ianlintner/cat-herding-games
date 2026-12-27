@@ -21,6 +21,18 @@ async function openFloor(page: Page, path = '/') {
     scrollTo(0, 0);
   });
 }
+/** Every filter is a thumb-sized button on the screen, with its number of games in view. */
+async function expectChips(page: Page, width: number) {
+  for (const chip of await page.locator('.filter-chip').all()) {
+    const name = await chip.getAttribute('data-filter');
+    const box = (await chip.boundingBox())!;
+    expect(box.height, `${name}`).toBeGreaterThanOrEqual(40);
+    expect(box.x + box.width, `${name} is on the screen`).toBeLessThanOrEqual(width);
+    const count = (await chip.locator('.chip-count').boundingBox())!;
+    expect(count, `${name} says how many games it has`).not.toBeNull();
+    expect(Math.min(count.x - box.x, box.x + box.width - count.x - count.width, count.y - box.y, box.y + box.height - count.y - count.height), `${name}: the number is inside`).toBeGreaterThan(0);
+  }
+}
 const shown = (page: Page) => page.locator('article.card:visible').evaluateAll((cards) => cards.map((c) => (c as HTMLElement).dataset.slug));
 const boxes = (page: Page) =>
   page.locator('article.card').evaluateAll((cards) =>
@@ -33,7 +45,21 @@ const boxes = (page: Page) =>
     }),
   );
 
-test('phone: two games per screen, one thumb-sized Play button each, short page', async ({ browser }) => {
+for (const size of [PHONE, { width: 360, height: 640 }, { width: 412, height: 780 }]) {
+  test(`phone ${size.width}x${size.height}: two whole cabinets fit below each other`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    await openFloor(page);
+    const cards = await boxes(page);
+    for (const [i, { slug, card }] of cards.slice(1).entries())
+      expect(card.bottom - cards[i].card.top, `${cards[i].slug} and ${slug}`).toBeLessThanOrEqual(size.height);
+    expect(cards[0].card.bottom, 'the featured game is complete on the first screen').toBeLessThanOrEqual(size.height);
+    expect(cards[1].card.top, 'and the next one starts there').toBeLessThan(size.height - 100);
+    await ctx.close();
+  });
+}
+
+test('phone: one thumb-sized Play button per game, short page', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   const clips: string[] = [];
@@ -47,17 +73,12 @@ test('phone: two games per screen, one thumb-sized Play button each, short page'
   const cards = await boxes(page);
   expect(cards).toHaveLength(games.length);
   for (const [i, { slug, card, play }] of cards.entries()) {
-    expect(card.height, `${slug}: two games fit on a screen`).toBeLessThan(362);
     expect(Math.min(play.width, play.height), `${slug}: Play is thumb-sized`).toBeGreaterThanOrEqual(44);
     if (i) expect(card.top, `${slug}: below the card before it`).toBeGreaterThan(cards[i - 1].card.bottom);
   }
   await expect(page.locator('.cabinet-play:visible'), 'one button per card').toHaveCount(0);
   await expect(page.locator('.sign a:visible'), 'the sign leads to the cabinet').toHaveCount(games.length);
-  for (const chip of await page.locator('.filter-chip').all()) {
-    const box = (await chip.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(40);
-    expect(box.x + box.width, 'every filter is on the screen').toBeLessThanOrEqual(PHONE.width);
-  }
+  await expectChips(page, PHONE.width);
   const missing = await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src));
   expect(missing, 'every picture loads').toEqual([]);
   expect(clips, 'a phone never downloads the clips').toEqual([]);
@@ -97,7 +118,7 @@ for (const [width, columns] of [[820, 2], [1366, 3], [1920, 4]] as const) {
   });
 }
 
-for (const size of [{ width: 667, height: 331 }, { width: 750, height: 342 }, { width: 844, height: 390 }]) {
+for (const size of [{ width: 568, height: 320 }, { width: 667, height: 331 }, { width: 750, height: 342 }, { width: 844, height: 390 }]) {
   test(`phone held sideways, ${size.width}x${size.height}: slim header, featured screen in view`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
@@ -105,13 +126,12 @@ for (const size of [{ width: 667, height: 331 }, { width: 750, height: 342 }, { 
     const header = (await page.locator('.masthead').boundingBox())!;
     expect(header.height).toBeLessThanOrEqual(60);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'no sideways scrolling').toBeLessThanOrEqual(size.width);
-    for (const chip of await page.locator('.filter-chip').all()) {
-      const box = (await chip.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(40);
-      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-    }
+    await expectChips(page, size.width);
     const [first] = await boxes(page);
     expect(first.play.bottom, 'the Play button of the featured game is on the first screen').toBeLessThan(size.height);
+    expect(first.card.bottom, 'the whole featured cabinet is').toBeLessThanOrEqual(size.height);
+    const other = (await page.locator('article.card').first().locator('.cabinet-play').boundingBox())!;
+    expect(first.card.right - other.x - other.width, 'the buttons keep away from the edge').toBeGreaterThanOrEqual(8);
     await ctx.close();
   });
 }
@@ -191,8 +211,8 @@ test('every clip can be played', async ({ page }) => {
       await v.play();
       return { seconds: v.duration, width: v.videoWidth };
     }, `/clips/${slug}.webm`);
-    expect(clip.seconds, `${slug}: a few seconds`).toBeGreaterThan(2.5);
-    expect(clip.seconds, `${slug}: a few seconds`).toBeLessThan(6);
+    expect(clip.seconds, `${slug}: 3 to 6 seconds`).toBeGreaterThanOrEqual(3);
+    expect(clip.seconds, `${slug}: 3 to 6 seconds`).toBeLessThanOrEqual(6);
     expect(clip.width, slug).toBeGreaterThanOrEqual(640);
   }
 });
@@ -214,6 +234,54 @@ test('the keyboard starts the clip too, reduced motion never does', async ({ pag
   await page.waitForTimeout(800);
   await expect(page.locator('video')).toHaveCount(0);
   expect(clips).toEqual([]);
+});
+
+test('a running clip stops when the visitor asks for less motion or less data', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { saveData: false }) });
+  });
+  await page.setViewportSize(LAPTOP);
+  await openFloor(page);
+  const card = page.locator('article.card').nth(1);
+  const start = async () => {
+    await page.mouse.move(2, 2);
+    await card.locator('.card-summary').hover();
+    await expect(card.locator('video.is-on')).toHaveCount(1, { timeout: 15_000 });
+  };
+  await start();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('video'), 'reduced motion').toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await start();
+  await page.evaluate(() => {
+    const line = (navigator as unknown as { connection: EventTarget & { saveData: boolean } }).connection;
+    line.saveData = true;
+    line.dispatchEvent(new Event('change'));
+  });
+  await expect(page.locator('video'), 'data saving').toHaveCount(0);
+
+  // The keyboard's clip stops as well.
+  await page.reload();
+  await page.locator('article.card').first().locator('.cabinet-play').focus();
+  await page.keyboard.press('Tab');
+  await expect(card.locator('video.is-on')).toHaveCount(1, { timeout: 15_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('video'), 'reduced motion, keyboard').toHaveCount(0);
+});
+
+test('the page of a cabinet shows its own game, whatever else is in the address', async ({ page, request }) => {
+  const title = page.locator('#cab-title');
+  await page.goto('/cabinet/pawfall/?game=void-relic');
+  await expect(title).toHaveText('PAWFALL');
+  expect(new URL(page.url()).search, 'the leftover goes').toBe('');
+
+  // Hosts may serve the page without the slash at the end.
+  const html = await (await request.get('/cabinet/pawfall/')).text();
+  await page.route('**/cabinet/pawfall', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto('/cabinet/pawfall');
+  await expect(title).toHaveText('PAWFALL');
+  expect(new URL(page.url()).pathname).toBe('/cabinet/pawfall/');
 });
 
 test('each cabinet has its own address, and old addresses lead there', async ({ page }) => {

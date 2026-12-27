@@ -198,8 +198,8 @@ Each game cabinet on the floor and in Cabinet Mode overrides `--cab-accent` to g
   - The games come first: emblem, name and filter buttons share one slim header row, and the first cabinets start about 110px from the top.
   - Tablet and desktop (`>= 600px`): `repeat(auto-fill, minmax(340px, 1fr))` with `1.25rem` aisles, so two cabinets on a tablet, three on a laptop and four from `1640px`, where the hall widens to `1620px`.
   - The featured cabinet takes two places with a larger screen. Its sign keeps the size of its neighbours' signs, so all screens in a row line up.
-  - Mobile (`< 600px`): one column and two games per screen. Each card is sign, screen, one line of text and one large `PLAY` button. The sign leads to Cabinet view.
-  - A phone held sideways gets a single 50px header row, so the featured cabinet fits on the first screen.
+  - Mobile (`< 600px`): one column. Each card is sign, screen, one line of text and one large `PLAY` button. The sign leads to Cabinet view. Two whole cabinets fit below each other from 360x640 up once the header has scrolled away; the first screen holds the header, the featured cabinet and the start of the next.
+  - A phone held sideways (from 560px wide, at most 500px high) gets a single slim header row (54px), so the featured cabinet fits on the first screen.
 - **In-Browser Arcade Cabinet Mode (`/cabinet/<slug>/`):**
   - **Desktop:** Full upright cabinet theater — glowing backlit marquee header with custom per-game cabinet art flanks, curved recessed CRT bezel housing the live game `<iframe>`, toggleable **CRT Scanlines** and **Blacklight Dimmer**, and a tactile coin-op control bar (`FREE PLAY`, `FULLSCREEN`, `DIRECT LINK`, `BACK TO ARCADE`).
   - **Mobile:** Automatically collapses side cabinet pillars into a compact **48px neon marquee top bar** so the playable game canvas fills the maximum available viewport without cramped bezels.
@@ -222,7 +222,7 @@ Each game cabinet on the floor and in Cabinet Mode overrides `--cab-accent` to g
 
 - **`cabinet-card`:** One machine on the floor, from top to bottom like the real thing: the lit sign with the game's name (`site/signs/<slug>.webp`), the screen with a moment of real play (16:9), and the control deck with genre, one line of text and the buttons. Point at it, or reach it with the keyboard, and the screen plays a few seconds of the game (`site/clips/<slug>.webm`); never with reduced motion or data saving on.
 - **`button-play` / `button-cabinet`:** Coin-op buttons with drawn icons and pressed-switch feedback (`>= 4.5:1` contrast). `Play` is the only filled button on a card; `Cabinet view` is outlined, so the main action is clear at a glance.
-- **`filter-chip`:** Pills with the number of games in them. The active one is filled cyan. Filtering never moves the page, and the choice stays in the address (`/?show=nes`).
+- **`filter-chip`:** Pills with the number of games in them, beside the name or, where there is little room, below it. The active one is filled cyan. Filtering never moves the page, and the choice stays in the address (`/?show=nes`).
 - **`coin-slot`:** Decorative glowing red `FREE PLAY` badge in the cabinet deck of Cabinet Mode.
 - **`marquee-bar`:** Glowing title header bar of Cabinet Mode with per-game `--cab-accent` neon border and pinball bulb dots.
 

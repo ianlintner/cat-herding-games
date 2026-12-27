@@ -106,8 +106,19 @@ test('the builder adds the preview to a game page once and keeps a game\'s own',
   assert.ok(built.includes('content="Costs $&amp; nothing &lt;really&gt;"'), 'text is escaped and never treated as a pattern');
   assert.equal(addShareTags(built, nes), built, 'running twice changes nothing');
 
-  const own = '<head><title>Mine</title><meta property="og:title" content="Mine"></head>';
-  assert.equal(addShareTags(own, { ...nes, kind: 'vite' }), own, "a game's own preview stays");
+  const keys = (html) => [...html.matchAll(/(?:og|twitter):[a-z_:]+(?=["' >])/g)].map((m) => m[0]).sort();
+  const all = keys(built);
+  assert.equal(all.length, 13);
+  const web = { ...nes, kind: 'vite' };
+  // A game's own words and picture stay, and what is missing around them is added.
+  const words = addShareTags('<head><meta content = "Mine" property = "og:title"></head>', web);
+  assert.deepEqual(keys(words), all.filter((k) => k !== 'twitter:title'), 'the picture is added to a title');
+  assert.ok(words.includes('<meta content = "Mine" property = "og:title">'), 'the title stays');
+  const picture = addShareTags("<head><meta property='og:image' content='/mine.png'></head>", web);
+  assert.deepEqual(keys(picture), all.filter((k) => !/image/.test(k) || k === 'og:image'), 'no size or text of another picture');
+  const full = addShareTags('<HTML><HEAD></HEAD><BODY></BODY></HTML>', web);
+  assert.deepEqual(keys(full), all, 'tag names in capitals');
+  assert.ok(full.endsWith('</HEAD><BODY></BODY></HTML>'));
   assert.ok(addShareTags(plain, { ...nes, kind: 'vite' }).includes('<title>NES — Cat Herding Games</title>'), 'other titles stay');
   assert.throws(() => addShareTags('<body>no head</body>', nes), /no <\/head>/);
   assert.equal(shareTags({ title: 't', description: 'd', path: '/', image: '/i.jpg' }).split('\n').length, 13);

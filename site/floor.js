@@ -36,9 +36,16 @@ for (const chip of chips) {
 /* ---------- Moving previews ---------- */
 
 // Point at a cabinet, or reach it with the keyboard, and its screen plays a few
-// seconds of the game. The clip is only downloaded then, and never when the
-// visitor asked for reduced motion or for less data.
+// seconds of the game. The clip is only downloaded then. A visitor who asks for
+// reduced motion or for less data gets none, and one that is running stops.
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const wantsLess = () => lessMotion.matches || Boolean(navigator.connection?.saveData);
+const stops = [];
+const stopIfAsked = () => {
+  if (wantsLess()) for (const stop of stops) stop();
+};
+lessMotion.addEventListener('change', stopIfAsked);
+navigator.connection?.addEventListener?.('change', stopIfAsked);
 const REST_MS = 120; // sweeping the mouse across the floor starts nothing
 
 for (const card of cards) {
@@ -48,7 +55,7 @@ for (const card of cards) {
   let clip = null;
 
   const play = () => {
-    if (clip || lessMotion.matches || navigator.connection?.saveData) return;
+    if (clip || wantsLess()) return;
     clip = document.createElement('video');
     clip.muted = true;
     clip.loop = true;
@@ -64,6 +71,7 @@ for (const card of cards) {
     clip?.remove();
     clip = null;
   };
+  stops.push(stop);
 
   card.addEventListener('pointerenter', (e) => {
     if (e.pointerType === 'mouse') timer = setTimeout(play, REST_MS);

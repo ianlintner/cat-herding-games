@@ -547,10 +547,11 @@ function loadGame(game) {
   if (url.href !== window.location.href) window.history.replaceState({}, '', url);
 }
 
-/** The game in the address: /cabinet/<slug>/, or the older /cabinet/?game=<slug>. */
+/** The game in the address: /cabinet/<slug>/, or the older /cabinet/?game=<slug>. The path
+ *  goes first, because the link preview of that page shows its game. */
 function requestedSlug() {
   const { search, pathname } = window.location;
-  return new URLSearchParams(search).get('game') ?? pathname.match(/^\/cabinet\/([a-z0-9-]+)\//)?.[1];
+  return pathname.match(/^\/cabinet\/([a-z0-9-]+)(?:\/|$)/)?.[1] ?? new URLSearchParams(search).get('game');
 }
 
 async function init() {

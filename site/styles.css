@@ -223,7 +223,7 @@ h2 {
 
 /* The featured cabinet takes two places. Its sign stays as large as the ones
    next to it, so the screens of a row line up. */
-@media (min-width: 600px) {
+@media (min-width: 600px), (min-width: 560px) and (max-height: 500px) {
   .card.is-featured {
     grid-column: span 2;
     grid-template-rows: auto 1fr;
@@ -254,7 +254,7 @@ h2 {
 }
 
 /* Large phones held sideways and small tablets: two columns. */
-@media (min-width: 600px) and (max-width: 739px) {
+@media (min-width: 600px) and (max-width: 739px), (min-width: 560px) and (max-width: 739px) and (max-height: 500px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cabinet-play { padding: 0 0.7rem; letter-spacing: 0.02em; }
   .is-featured .card-blurb { display: none; }
@@ -263,19 +263,33 @@ h2 {
 
 /* A phone held sideways: one slim header row and the short text, so the first
    cabinet fits on the screen. */
-@media (min-width: 600px) and (max-height: 500px) {
+@media (min-width: 560px) and (max-height: 500px) {
   .masthead { flex-wrap: nowrap; gap: 0.6rem; padding: 0.45rem 1.25rem; }
   .cat-emblem { width: 40px; height: 40px; }
   .sign-copy { flex: 1 1 auto; }
   h1 { font-size: clamp(0.9rem, 2.25vw, 1.4rem); letter-spacing: 0.01em; white-space: nowrap; }
-  .tagline, .chip-count { display: none; }
+  .tagline { display: none; }
   .filters { flex: none; flex-wrap: nowrap; gap: 0.3rem; }
-  .filter-chip { padding: 0 0.6rem; letter-spacing: 0.02em; }
+  .filter-chip { padding: 0 0.6rem; }
   .card.is-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .is-featured .card-blurb { display: none; }
   .is-featured .card-summary { display: block; }
   .is-featured .actions { flex-direction: row; }
   .is-featured .play { flex: 1; min-height: 44px; }
+}
+
+/* The narrowest of them, 568 px wide. */
+@media (min-width: 560px) and (max-width: 639px) and (max-height: 500px) {
+  .masthead { padding-inline: 0.75rem; }
+  h1 { font-size: 0.8rem; }
+  .filter-chip { padding: 0 0.45rem; }
+  .play, .cabinet-play { padding: 0 0.5rem; letter-spacing: 0; }
+}
+
+/* Little room: the number of games stands below the name of the filter. */
+@media (max-width: 599px), (max-height: 500px) and (max-width: 1099px) {
+  .filter-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; letter-spacing: 0.02em; }
+  .chip-count { margin: 0; font-size: 0.7rem; }
 }
 
 /* Room for a fourth cabinet in the row. */
@@ -308,10 +322,10 @@ footer {
 }
 footer p { margin: 0; }
 
-/* ---------- Phones: two games per screen ---------- */
+/* ---------- Phones: two whole cabinets fit below each other ---------- */
 
-@media (max-width: 599px) {
-  :root { --gap: 0.75rem; }
+@media (max-width: 559px), (max-width: 599px) and (min-height: 501px) {
+  :root { --gap: 0.6rem; }
   .masthead { flex-wrap: wrap; gap: 0.6rem 0.7rem; padding: 0.6rem 0.75rem; }
   .cat-emblem { width: 48px; height: 48px; }
   .sign-copy { flex-basis: 0; }
@@ -320,12 +334,12 @@ footer p { margin: 0; }
   .roomy { display: none; }
   main { padding: 0 0.75rem 1.5rem; }
   .filters { flex-wrap: nowrap; gap: 0.4rem; width: 100%; }
-  .filter-chip { flex: 1 1 auto; padding: 0 0.4rem; letter-spacing: 0.04em; }
-  .chip-count { display: none; }
+  .filter-chip { flex: 1 1 auto; padding: 0 0.4rem; }
 
-  .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.45rem 0.6rem 0.5rem; }
+  .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.3rem 0.6rem 0.35rem; }
+  .screen { aspect-ratio: 1.9; border-block-width: 2px; }
   .deck-line { display: none; }
-  .badge { position: absolute; left: 0; z-index: 1; align-self: start; margin-top: -2.2rem; padding: 0.05rem 0.55rem; color: var(--void); background: var(--tertiary); border-radius: 0 5px 5px 0; }
+  .badge { position: absolute; left: 0; z-index: 1; align-self: start; margin-top: -2rem; padding: 0.05rem 0.55rem; color: var(--void); background: var(--tertiary); border-radius: 0 5px 5px 0; }
   .card-summary { font-size: 0.88rem; line-height: 1.3; }
   .actions { margin: 0; padding: 0; }
   .play { padding: 0 1.4rem; }
