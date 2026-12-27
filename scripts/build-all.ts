@@ -136,19 +136,32 @@ function checkoutPinned(game: Game, target: string, url: string): void {
   } else {
     console.log(`↻ Reusing .build/${game.slug}; fetching pinned ${sha.slice(0, 12)} (${ref})`);
   }
+  let fetchedDirect = false;
   try {
     run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+    fetchedDirect = true;
   } catch {
-    // The pin may not be advertised directly; the reviewed branch contains it.
-    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    // The pin may not be advertised directly; fall through to the branch.
+  }
+  if (!fetchedDirect) {
+    // A depth-one branch fetch only contains the tip: on a fresh checkout it
+    // cannot recover an older pin. Fetch the full branch history instead so
+    // the reviewed commit is reachable even when the server refuses a
+    // bare-SHA fetch.
+    try {
+      run('git', ['fetch', '--unshallow', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    } catch {
+      // Already a complete clone: a normal fetch keeps the branch up to date.
+      run('git', ['fetch', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    }
   }
   try {
     run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
   } catch {
-    // A reused shallow checkout may not hold the pin; fetch the branch and
-    // retry once. Fail with an explicit message if the pin is not obtainable.
-    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+    // Last resort: ask the server for the pin by full SHA with unlimited
+    // depth, then check the pin again. Fail explicitly if it is still absent.
     try {
+      run('git', ['fetch', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
       run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
     } catch {
       throw new Error(

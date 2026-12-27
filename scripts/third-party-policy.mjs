@@ -21,15 +21,24 @@ export const COMMITTED_KINDS = new Set(['nes-rom', 'godot-prebuilt']);
 const REPO_RE = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9._-]+)$/;
 const SHA_RE = /^[0-9a-f]{40}$/;
 const REF_RE = /^[A-Za-z0-9._/-]+$/;
-/** Plain git branch/ref names only: no flags, absolute refs or '.' segments. */
+/**
+ * Plain git branch names only. Git's own check-ref-format rejects leading
+ * dots, `..`, `.lock` segments, `@{`, and `HEAD` as a branch name; reject the
+ * same set here before any value reaches a git command. Explicit
+ * `refs/heads/x` / `refs/tags/x` are refused too: the manifest uses plain
+ * branch names, and `isBranchRef` must not accept tag refs.
+ */
 function isPlainRef(ref) {
-  return typeof ref === 'string'
-    && REF_RE.test(ref)
-    && !ref.startsWith('-')
-    && !ref.startsWith('/')
-    && !ref.endsWith('/')
-    && !ref.includes('//')
-    && !ref.split('/').some((part) => part === '.' || part === '..' || part === 'HEAD');
+  if (typeof ref !== 'string' || !REF_RE.test(ref)) return false;
+  if (ref.startsWith('-') || ref.startsWith('/') || ref.endsWith('/')) return false;
+  if (ref.includes('//') || ref.includes('..') || ref.includes('@{')) return false;
+  if (ref === '@' || ref === 'HEAD' || ref.endsWith('.')) return false;
+  return ref.split('/').every((part) =>
+    part.length > 0
+    && part !== 'HEAD'
+    && !part.startsWith('.')
+    && !part.endsWith('.lock'),
+  );
 }
 
 export function repoOwner(repo) {
@@ -76,15 +85,15 @@ export function assertTrustPolicy(game) {
         `in buildSha (40 lowercase hex characters); refusing to build an unreviewed ref.`,
     );
   }
-  if (typeof game.ref !== 'string' || !isPlainRef(game.ref)) {
-    throw new Error(`${game.slug}: ref '${game.ref}' is not a plain git ref name`);
+  if (typeof game.ref !== 'string' || !isBranchRef(game.ref)) {
+    throw new Error(`${game.slug}: ref '${game.ref}' is not a plain git branch name`);
   }
   return game.buildSha;
 }
 
-/** Which manifest refs may be moved to without a manifest change: only `refs/heads/*`. */
+/** True only for git branch refs; explicit tag refs are not branch refs. */
 export function isBranchRef(ref) {
-  return isPlainRef(ref);
+  return isPlainRef(ref) && !ref.startsWith('refs/');
 }
 
 /** Fail closed when a checkout is not the reviewed commit of a pinned game. */
