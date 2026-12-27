@@ -5,6 +5,9 @@ export const BYTE_BUDGETS: Record<string, number>;
 export const DEFAULT_BYTE_BUDGET: number;
 export const START_SELECTORS: Record<string, string>;
 export const HUB_START_STEPS: Record<string, string[]>;
+export const AFTER_START_KEYS: Record<string, string[]>;
+export const CANVAS_CLICK_STEPS: Record<string, Array<[number, number]>>;
+export const PRE_START_DISMISS: Record<string, string>;
 export function startSteps(slug: string, mode: string): string[];
 export const SCREEN_SELECTORS: Record<string, string>;
 export function parseArgs(argv: string[]): {

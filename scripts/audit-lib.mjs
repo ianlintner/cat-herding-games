@@ -23,7 +23,7 @@ export const DEFAULT_BYTE_BUDGET = 1024 * 1024; // everything else stays under 1
 export const START_SELECTORS = {
   'nyan-noodle': 'canvas',
   'monster-league-arcade': '.gsn-setup__kick',
-  'space-tycoon': '.game-frame__play, .hero-pl',
+  'space-tycoon': '.game-frame__play:visible, .hero-play:visible, canvas:visible',
   'primordial-swamp': 'canvas',
   astrolog: '#welcome-start',
   'cat-herding': '#start',
@@ -32,6 +32,20 @@ export const START_SELECTORS = {
   'guild-and-greed': '#start',
   'void-relic': '.begin-button.new-button',
   'shark-city-showdown': 'canvas#canvas',
+};
+
+/** A game's own modal must be dismissed before its start control is reachable. */
+export const PRE_START_DISMISS = {
+  'primordial-swamp:phone-portrait': '#ps-continue-portrait',
+};
+
+/** Canvas-drawn menus need coordinate presses at fractions of the canvas. */
+export const CANVAS_CLICK_STEPS = {
+  'space-tycoon': [[0.16, 0.84], [0.14, 0.85]], // New Game, then Launch
+};
+
+export const AFTER_START_KEYS = {
+  'space-tycoon': ['Enter'],
 };
 
 /** Some cabinets open a hub before the game: press these in order to start. */

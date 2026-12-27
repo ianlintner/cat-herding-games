@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  SCREEN_SELECTORS, VIEWPORTS, byteBudget,
+  SCREEN_SELECTORS, VIEWPORTS, AFTER_START_KEYS, CANVAS_CLICK_STEPS, PRE_START_DISMISS, byteBudget,
   budgetLine, contactSheetHtml, hasSidewaysScroll, isReachable, parseArgs,
   screenCoverage, startSteps, summarize,
 } from './audit-lib.mjs';
@@ -46,6 +46,7 @@ type Case = {
   startControl: { selector: string; box: { x: number; y: number; width: number; height: number } | null; reachable: boolean; clicked: boolean };
   startSteps: string[];
   clickedSteps: number;
+  dismissed?: string;
   screenCoverage: number;
   before: string;
   after: string;
@@ -151,14 +152,32 @@ for (const game of selected) {
           throw new Error(`navigation HTTP ${response?.status() ?? 'no response'}`);
         }
         result.loadMs = Date.now() - started;
+        // Several pages lazy-load the game frame only when scrolled to it.
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(800);
+        const dismiss = PRE_START_DISMISS[`${game.slug}:${viewportName}`];
+        if (dismiss) {
+          const dismissHandle = mode === 'cabinet'
+            ? page.frameLocator('#game-frame').locator(dismiss).first()
+            : page.locator(dismiss).first();
+          if (await dismissHandle.isVisible().catch(() => false)) {
+            await dismissHandle.click({ timeout: 30_000 });
+            result.dismissed = dismiss;
+            await page.waitForTimeout(1000);
+          }
+        }
         const handleAt = (selector: string) => mode === 'cabinet'
           ? page.frameLocator('#game-frame').locator(selector).first()
           : page.locator(selector).first();
         const handle = handleAt(steps[0]);
+        // The control may be far above the lazy-loaded frame: bring it into
+        // view before waiting for visibility, then again before measuring.
+        await handle.scrollIntoViewIfNeeded({ timeout: 15_000 }).catch(() => {});
         await handle.waitFor({ state: 'visible', timeout: 120_000 });
         // Let the game settle: CDN audio and Godot/WASM boot after first paint.
         await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
         await page.waitForTimeout(1200);
+        await handle.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
 
         const box = await handle.boundingBox();
         result.startControl.box = box;
@@ -168,16 +187,15 @@ for (const game of selected) {
         result.sidewaysScroll = hasSidewaysScroll(result.scroll.top) ||
           (result.scroll.frame ? hasSidewaysScroll(result.scroll.frame) : false);
 
-        // Canvas when there is one; for DOM-driven games the visible game
-        // surface is the main panel (Void Relic and Monster League have no
-        // canvas at their first press).
-        const candidates = SCREEN_SELECTORS[mode].split(', ').concat(mode === 'direct' ? ['main', 'body'] : []);
+        // The CRT screen is a top-frame element in cabinets; direct pages
+        // use the first visible canvas, falling back to main/body for DOM games.
+        const candidates = mode === 'cabinet'
+          ? ['#crt-screen']
+          : SCREEN_SELECTORS.direct.split(', ').concat(['main', 'body']);
         let screenBox = null;
         for (const candidate of candidates) {
-          const loc = mode === 'cabinet'
-            ? page.frameLocator('#game-frame').locator(candidate).first()
-            : page.locator(candidate).first();
-          screenBox = await loc.boundingBox().catch(() => null);
+          const loc = page.locator(candidate).first();
+          screenBox = await loc.boundingBox({ timeout: 5000 }).catch(() => null);
           if (screenBox && screenBox.width > 0 && screenBox.height > 0) break;
         }
         result.screenCoverage = screenCoverage(screenBox, viewport);
@@ -193,6 +211,18 @@ for (const game of selected) {
             }
           }
           result.startControl.clicked = true;
+          const canvas = mode === 'cabinet'
+            ? page.frameLocator('#game-frame').locator('canvas').first()
+            : page.locator('canvas').first();
+          for (const [fx, fy] of CANVAS_CLICK_STEPS[game.slug] ?? []) {
+            const canvasBox = await canvas.boundingBox({ timeout: 10_000 }).catch(() => null);
+            if (!canvasBox) break;
+            await page.mouse.click(canvasBox.x + canvasBox.width * fx, canvasBox.y + canvasBox.height * fy);
+            await page.waitForTimeout(1200);
+          }
+          for (const key of AFTER_START_KEYS[game.slug] ?? []) {
+            await page.keyboard.press(key);
+          }
           await page.waitForTimeout(1800);
         }
         await page.screenshot({ path: afterFile, timeout: 60_000 });
