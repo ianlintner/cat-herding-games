@@ -57,13 +57,13 @@
         },
         {
           "kind": "p",
-          "text": "Worse still, the path home cuts straight through the brick-lined **Alley** on the far side of town. Lace up your paws, grab a **ball of yarn**, and dash from the lakeside park to the alley exit!"
+          "text": "Worse still, the path home cuts straight through the brick-lined **Alley** on the far side of town. Lace up your paws, grab a **ball of yarn**, and dash through **six stages**—park, alley, rooftops, lakeside, foundry and mine—to the final flag!"
         },
         {
           "kind": "callout",
           "tone": "note",
           "title": "Your Mission",
-          "text": "Reach the goal marker at the end of **The Park** and **The Alley** before your 3 lives run out!"
+          "text": "Reach the flag at the end of each of the **six stages** before your 3 lives run out!"
         }
       ]
     },
@@ -97,7 +97,7 @@
         {
           "kind": "img",
           "src": "img/park_start.png",
-          "caption": "Top status bar (HUD) and opening park clearing.",
+          "caption": "Opening park clearing from the committed ROM: lives, hearts, score and yarn count in the top bar.",
           "frame": "screenshot"
         },
         {
@@ -105,7 +105,7 @@
           "items": [
             "**Cat-Head & Lives (Top-Left):** Shows your remaining lives (starts at **3**).",
             "**Hearts (Left-of-Center):** **3 red hearts** show health for your current life; spent hearts turn into empty outlines.",
-            "**Fish Treat & Score (Center):** Four-digit score (**0000**–**9999**). Carries over from Stage 1 to Stage 2!",
+            "**Fish Treat & Score (Center):** Four-digit score (**0000**–**9999**). Carries over through all six stages!",
             "**Yarn Icon & Count (Top-Right):** Shows **00** when unarmed, or **01** when you hold the Yarn Ball powerup."
           ]
         }
@@ -142,12 +142,6 @@
       "banner": "primary",
       "blocks": [
         {
-          "kind": "img",
-          "src": "img/yarn_throw.png",
-          "caption": "Armed in black, white, and gold—firing a yarn ball across the clearing!",
-          "frame": "screenshot"
-        },
-        {
           "kind": "list",
           "items": [
             "**Momentum & Coasting:** Hold **LEFT** or **RIGHT** to build speed up to full stride; release to skid gently to a stop.",
@@ -164,17 +158,23 @@
       "banner": "accent",
       "blocks": [
         {
-          "kind": "img",
-          "src": "img/park_treats.png",
-          "caption": "Golden Fish Treats perched on high ledges—worth +10 points apiece!",
-          "frame": "screenshot"
-        },
-        {
           "kind": "table",
-          "head": ["Item", "Appearance", "Effect"],
+          "head": [
+            "Item",
+            "Appearance",
+            "Effect"
+          ],
           "rows": [
-            ["Yarn Ball", "Red-rimmed wound ball of gold yarn", "Arms unlimited Yarn Throws (HUD 01) & recolors coat"],
-            ["Fish Treat", "Bobbing golden fish with red outline", "Awards +10 points toward your score (max 9999)"]
+            [
+              "Yarn Ball",
+              "Red-rimmed wound ball of gold yarn",
+              "Arms unlimited Yarn Throws (HUD 01) & recolors coat"
+            ],
+            [
+              "Fish Treat",
+              "Bobbing golden fish with red outline",
+              "Awards +10 points toward your score (max 9999)"
+            ]
           ]
         },
         {
@@ -189,12 +189,6 @@
       "title": "Health, Lives & Hazards",
       "banner": "primary",
       "blocks": [
-        {
-          "kind": "img",
-          "src": "img/death_pit.png",
-          "caption": "Mind the gaps! Falling below the ground costs a life immediately.",
-          "frame": "screenshot"
-        },
         {
           "kind": "list",
           "items": [
@@ -260,12 +254,6 @@
               "text": "White-and-gray goose with a long neck and dark beak. Glides horizontally while bobbing in a smooth wave above rooftops and clearings."
             }
           ]
-        },
-        {
-          "kind": "img",
-          "src": "img/park_turkey.png",
-          "caption": "A turkey guards the ground route beneath the elevated park ledges.",
-          "frame": "screenshot"
         }
       ]
     },
@@ -273,6 +261,12 @@
       "title": "Stage 1: The Park",
       "banner": "primary",
       "blocks": [
+        {
+          "kind": "img",
+          "src": "img/stage_intro.png",
+          "caption": "The six-stage run opens here: \"STAGE 1 THE PARK\" with a \"PRESS START TO SKIP\" prompt.",
+          "frame": "screenshot"
+        },
         {
           "kind": "p",
           "text": "Your journey opens in a bright, breezy city park overlooking the lakefront. A distant gray skyline rises behind leafy trees, hedges, and park benches."
@@ -283,7 +277,8 @@
             "**Early Yarn:** Grab the tutorial **Yarn Ball** near the start to practice throwing before the first gaps appear.",
             "**High vs. Low Routes:** Stacked grassy ledges and blue one-way platforms hold extra **Fish Treats** high above the patroling rats and dogs.",
             "**The Lakefront Crossing:** Near the back third of the park, leap onto the white wooden dock and cross the blue bridge over open water.",
-            "**The Goal:** Clear one last narrow pit and touch the tall **Goal Post** on the far right to advance!"
+            "**The Flag:** Clear one last narrow pit and touch the tall **flag** on the far right to finish the stage!",
+            "**Six To Go:** The same flag waits at the end of each of the six stages. Stage 2 is only the beginning!"
           ]
         }
       ]
@@ -295,7 +290,7 @@
         {
           "kind": "img",
           "src": "map/stage1_park.png",
-          "caption": "Full 128-column overview of Stage 1: The Park—from the opening clearing to the lake bridge and Goal Post.",
+          "caption": "Illustrated overview of Stage 1: The Park—from the opening clearing to the lake bridge and final flag.",
           "frame": "map"
         },
         {
@@ -316,7 +311,7 @@
         },
         {
           "kind": "p",
-          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**, keeping all your remaining lives and your score."
+          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**, keeping all your remaining lives and score. Four more stages follow!"
         },
         {
           "kind": "list",
@@ -341,6 +336,50 @@
         {
           "kind": "p",
           "text": "**Route Note:** Three taller brick buildings open the alley before four shorter facades lead to the final **Goal** marker."
+        }
+      ]
+    },
+    {
+      "title": "Stages 3-6",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "The flag at the end of each stage sends you onward with your lives, hearts and score intact. The stage intro always offers **PRESS START TO SKIP**."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Stage 3 - ROOFTOP RUN:** The third intro card names this rooftop stage.",
+            "**Stage 4 - LAKESIDE:** The fourth card returns to the waterfront.",
+            "**Stage 5 - FOUNDRY:** The fifth card names the foundry run.",
+            "**Stage 6 - MINE SHAFT:** The sixth and final card before the win screen."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "On-screen proof",
+          "text": "The stage intro and Stage Complete cards name every stage: THE PARK, THE ALLEY, ROOFTOP RUN, LAKESIDE, FOUNDRY and MINE SHAFT."
+        }
+      ]
+    },
+    {
+      "title": "Finishing the Herd",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "A Stage Complete card shows your next destination, then **START** moves you on. Clear the sixth flag and the game announces **ALL 6 STAGES CLEAR** followed by **YOU WIN!**"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Fish Treats:** Collect them for points; your four-digit score carries through the whole run.",
+            "**Best Score:** The game records **BEST** and celebrates a **NEW BEST!**",
+            "**Mishaps:** A critter catches you or you fall down a hole; you lose a life and restart the current stage.",
+            "**Game Over:** When the lives run out, press **START** to return to the title screen and try again."
+          ]
         }
       ]
     },

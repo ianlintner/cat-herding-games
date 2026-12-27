@@ -555,6 +555,7 @@ async function showShelf() {
     const cover = renderCover(m);
     wrap.appendChild(cover);
     a.append(wrap, h('span', { class: 'shelf-name' }, esc(m.title)));
+    if (entry.shelfNote) a.append(h('span', { class: 'shelf-note' }, esc(entry.shelfNote)));
     row.appendChild(a);
   }
 }

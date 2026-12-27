@@ -60,6 +60,7 @@ main { position: fixed; inset: 52px 0 0 0; }
 .shelf-cover > .page { transform: scale(0.4); transform-origin: 0 0; position: absolute; top: 0; left: 0; }
 .shelf-item:hover .shelf-cover, .shelf-item:focus-visible .shelf-cover { transform: translateY(-6px) rotate(-1.5deg); }
 .shelf-name { font: 10px var(--pixel); }
+.shelf-note { font: 9px/1.5 var(--pixel); color: #ffd23f; max-width: 210px; margin-top: -6px; }
 
 /* ─────────── reader / book ─────────── */
 .reader { height: 100%; display: flex; flex-direction: column; }
@@ -153,7 +154,7 @@ main { position: fixed; inset: 52px 0 0 0; }
 .b-p { margin: 0 0 9px; }
 .b-list { margin: 0 0 10px; padding-left: 22px; }
 .b-list li { margin: 3px 0; }
-ul.b-list { list-style: none; padding-left: 18px; }
+ul.b-list { list-style: none; padding-left: 18px; display: flow-root; }
 ul.b-list li::before { content: '▶'; color: var(--primary); font-size: 0.7em; margin-left: -17px; margin-right: 6px; vertical-align: 1px; }
 .b-note { font-size: 0.88em; font-style: italic; margin: 6px 0 0; }
 .b-spacer { height: 10px; }
