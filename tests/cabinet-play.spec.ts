@@ -447,10 +447,11 @@ test.describe('cabinet Play view (desktop)', () => {
     await openGame(page, 'shark-city-showdown');
     expect(await pairs()).toEqual([
       ['W A S D', 'Move'],
+      ['Arrows', 'Move (one player)'],
       ['J', 'Attack'],
       ['K', 'Jump'],
       ['L', 'Special'],
-      ['Enter', 'Start'],
+      ['Enter', 'Start / open shop'],
     ]);
 
     // Nyan Noodle: ServiceScene adds SPACE, W, 1-6; ESC opens the Paused
