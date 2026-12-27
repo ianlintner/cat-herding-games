@@ -4,6 +4,8 @@ export const VIEWPORTS: Record<string, { width: number; height: number; isMobile
 export const BYTE_BUDGETS: Record<string, number>;
 export const DEFAULT_BYTE_BUDGET: number;
 export const START_SELECTORS: Record<string, string>;
+export const HUB_START_STEPS: Record<string, string[]>;
+export function startSteps(slug: string, mode: string): string[];
 export const SCREEN_SELECTORS: Record<string, string>;
 export function parseArgs(argv: string[]): {
   base: string;

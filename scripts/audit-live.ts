@@ -12,9 +12,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_BASE, SCREEN_SELECTORS, START_SELECTORS, VIEWPORTS, byteBudget,
+  SCREEN_SELECTORS, VIEWPORTS, byteBudget,
   budgetLine, contactSheetHtml, hasSidewaysScroll, isReachable, parseArgs,
-  screenCoverage, summarize,
+  screenCoverage, startSteps, summarize,
 } from './audit-lib.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -44,6 +44,8 @@ type Case = {
   sidewaysScroll: boolean;
   scroll: { top?: { scrollWidth: number; innerWidth: number }; frame?: { scrollWidth: number; innerWidth: number } };
   startControl: { selector: string; box: { x: number; y: number; width: number; height: number } | null; reachable: boolean; clicked: boolean };
+  startSteps: string[];
+  clickedSteps: number;
   screenCoverage: number;
   before: string;
   after: string;
@@ -131,12 +133,14 @@ for (const game of selected) {
       const slug = `${game.slug}-${mode}-${viewportName}`;
       const beforeFile = join(SHOTS, `${slug}-before.png`);
       const afterFile = join(SHOTS, `${slug}-after.png`);
+      const steps = startSteps(game.slug, mode);
       const result: Case = {
         game: game.slug, mode: mode as Case['mode'], viewport: viewportName, url,
         loadMs: -1, bytes: 0, byteBudget: byteBudget(game.slug), overBudget: false,
         consoleErrors: [], failedRequests: [], httpErrors: [],
         sidewaysScroll: false, scroll: {},
-        startControl: { selector: START_SELECTORS[game.slug] ?? 'canvas', box: null, reachable: false, clicked: false },
+        startControl: { selector: steps[0], box: null, reachable: false, clicked: false },
+        startSteps: steps, clickedSteps: 0,
         screenCoverage: 0, before: beforeFile, after: afterFile,
       };
       console.log(`→ ${game.slug} / ${mode} / ${viewportName}`);
@@ -147,10 +151,10 @@ for (const game of selected) {
           throw new Error(`navigation HTTP ${response?.status() ?? 'no response'}`);
         }
         result.loadMs = Date.now() - started;
-        const selector = result.startControl.selector;
-        const handle = mode === 'cabinet'
+        const handleAt = (selector: string) => mode === 'cabinet'
           ? page.frameLocator('#game-frame').locator(selector).first()
           : page.locator(selector).first();
+        const handle = handleAt(steps[0]);
         await handle.waitFor({ state: 'visible', timeout: 120_000 });
         // Let the game settle: CDN audio and Godot/WASM boot after first paint.
         await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
@@ -164,16 +168,30 @@ for (const game of selected) {
         result.sidewaysScroll = hasSidewaysScroll(result.scroll.top) ||
           (result.scroll.frame ? hasSidewaysScroll(result.scroll.frame) : false);
 
-        const screenSelector = SCREEN_SELECTORS[mode];
-        const screen = mode === 'cabinet'
-          ? page.locator(screenSelector).first()
-          : page.locator(screenSelector).first();
-        const screenBox = await screen.boundingBox().catch(() => null);
+        // Canvas when there is one; for DOM-driven games the visible game
+        // surface is the main panel (Void Relic and Monster League have no
+        // canvas at their first press).
+        const candidates = SCREEN_SELECTORS[mode].split(', ').concat(mode === 'direct' ? ['main', 'body'] : []);
+        let screenBox = null;
+        for (const candidate of candidates) {
+          const loc = mode === 'cabinet'
+            ? page.frameLocator('#game-frame').locator(candidate).first()
+            : page.locator(candidate).first();
+          screenBox = await loc.boundingBox().catch(() => null);
+          if (screenBox && screenBox.width > 0 && screenBox.height > 0) break;
+        }
         result.screenCoverage = screenCoverage(screenBox, viewport);
 
         await page.screenshot({ path: beforeFile, timeout: 60_000 });
         if (result.startControl.reachable) {
-          await handle.click({ timeout: 30_000 });
+          for (let i = 0; i < steps.length; i++) {
+            await handleAt(steps[i]).click({ timeout: 30_000 });
+            result.clickedSteps++;
+            if (i + 1 < steps.length) {
+              await handleAt(steps[i + 1]).waitFor({ state: 'visible', timeout: 120_000 });
+              await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+            }
+          }
           result.startControl.clicked = true;
           await page.waitForTimeout(1800);
         }
@@ -216,7 +234,14 @@ const report = {
   base: opts.base,
   viewports: VIEWPORTS,
   note: 'Phone viewports are Chromium emulation; not tested on a real phone.',
-  budgets: { default: byteBudget(''), specific: { 'space-tycoon': byteBudget('space-tycoon'), 'shark-city-showdown': byteBudget('shark-city-showdown') } },
+  budgets: Object.fromEntries(selected.map((g) => {
+    const observed = cases.filter((c) => c.game === g.slug).map((c) => c.bytes);
+    return [g.slug, {
+      bytesBudget: byteBudget(g.slug),
+      observedMaxBytes: observed.length ? Math.max(...observed) : null,
+      overBudget: observed.some((b) => b > byteBudget(g.slug)),
+    }];
+  })),
   ok,
   reasons,
   cases,

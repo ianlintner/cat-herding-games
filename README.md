@@ -121,4 +121,17 @@ npm run generate:site              # rewrites the front page and the cabinet pag
 npm test                           # unit tests: manifest, generated pages, pictures
 npm run smoke                      # Playwright smoke (needs a server or SMOKE_BASE_URL)
 SMOKE_BASE_URL=https://games.cat-herding.net npm run smoke
+npm run audit                      # whole-site audit of the live site (66 cases)
+npm run audit -- --base http://127.0.0.1:4173   # same audit against a local build
 ```
+
+`npm run audit` visits every game in `games.json`, direct and in its cabinet, at
+1366x768 plus emulated phone portrait/landscape. It records console errors,
+failed requests, load time, download bytes, sideways scroll, whether the first
+start control is inside the window, the share of the window covered by the game
+screen, and before/after screenshots. Output goes to the gitignored `.audit/`:
+`audit-report.json` (incl. per-game byte budgets) and a self-contained
+`contact-sheet.html` with every screenshot embedded. It exits 1 on console
+errors, failed/HTTP-error requests, sideways scroll or an unreachable start
+control. Phones are emulated in Chromium, not real devices. The audit is not in
+CI.

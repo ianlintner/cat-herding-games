@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
   budgetLine, byteBudget, contactSheetHtml, escapeHtml, hasSidewaysScroll,
-  isReachable, parseArgs, screenCoverage, summarize,
+  isReachable, parseArgs,  screenCoverage, startSteps, summarize,
 } from '../scripts/audit-lib.mjs';
 
 test('default base is the live site; --base accepts a local URL', () => {
@@ -71,17 +71,26 @@ test('every manifest game has a declared first-press selector', async () => {
   }
 });
 
+test('cabinet hub games press the hub control before the game control', () => {
+  assert.deepEqual(startSteps('pawfall', 'cabinet'), ['#start']);
+  assert.deepEqual(startSteps('monster-league-arcade', 'direct'), ['.gsn-setup__kick']);
+  assert.deepEqual(startSteps('monster-league-arcade', 'cabinet'), [
+    "a.gsn-btn--cta[href*='football']", '.gsn-setup__kick',
+  ]);
+});
+
 test('summarize fails on every required condition and passes on a clean case', () => {
   assert.equal(summarize([{}]).ok, true);
   const bad = summarize([{
     game: 'pawfall', mode: 'direct', viewport: 'desktop',
     consoleErrors: ['boom'], failedRequests: ['/x'], httpErrors: ['500 /y'],
-    sidewaysScroll: true, startControl: { reachable: false }, overBudget: true,
-    bytes: 99999999, byteBudget: 1024, error: 'timeout',
+    sidewaysScroll: true, startControl: { reachable: false }, error: 'timeout',
   }]);
   assert.equal(bad.ok, false);
-  assert.equal(bad.reasons.length, 7);
+  assert.equal(bad.reasons.length, 6);
   assert.ok(bad.reasons.every((r) => r.startsWith('pawfall/direct/desktop:')));
+  // Budgets are tracked in the report but are not in the spec's exit-1 list.
+  assert.equal(summarize([{ overBudget: true }]).ok, true);
 });
 
 test('contact sheet escapes text and embeds both screenshots as data URLs', () => {
