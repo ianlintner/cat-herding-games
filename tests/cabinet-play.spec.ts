@@ -20,11 +20,66 @@ async function openGame(page: import('@playwright/test').Page, slug: string) {
   await page.goto(`/cabinet/?game=${slug}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('body')).toHaveClass(/play-view/);
   // Wait for the metadata fetch and the correct iframe src, not just DOM ready.
+  // Read all three facts in one evaluation: the game shares the page's main
+  // thread, and Shark City's engine start-up can hold it for longer than a
+  // second assertion's own 5 s limit right after the iframe reports loaded.
   await expect
-    .poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30000 })
-    .toBe(slug);
-  await expect(page.locator('#game-frame')).toHaveAttribute('src', `/${slug}/`);
-  await expect.poll(() => page.locator('#cabinet-viewport').getAttribute('data-play-sized')).toBe('1');
+    .poll(
+      () =>
+        page.evaluate(() => ({
+          ready: (window as any).__cabinetReady ?? false,
+          src: document.getElementById('game-frame')!.getAttribute('src'),
+          sized: document.getElementById('cabinet-viewport')!.getAttribute('data-play-sized'),
+        })),
+      { timeout: 30000 },
+    )
+    .toEqual({ ready: slug, src: `/${slug}/`, sized: '1' });
+}
+
+// A standard-mapping gamepad every frame sees through navigator.getGamepads
+// (addInitScript runs in the iframe too, with its own copy of the object).
+async function installPad(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    (window as any).__fakePad = {
+      index: 0,
+      id: 'cabinet-test-pad',
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    };
+    navigator.getGamepads = () => [(window as any).__fakePad, null, null, null];
+  });
+}
+
+const PAD_START = 9; // standard mapping
+const PAD_RIGHT = 15;
+
+async function setPad(page: import('@playwright/test').Page, button: number, pressed: boolean) {
+  await page.evaluate(
+    ([b, down]) => {
+      const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+      win.__fakePad.buttons[b as number].pressed = down;
+    },
+    [button, pressed] as const,
+  );
+}
+
+/** NES button events the player sent to the emulator so far. */
+async function nesEvents(page: import('@playwright/test').Page) {
+  return page.evaluate(() => {
+    const d = ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__nesPlayer;
+    return {
+      state: d.state as string,
+      downs: d.buttonDowns.map((e: any) => e.button) as string[],
+      ups: d.buttonUps.map((e: any) => e.button) as string[],
+    };
+  });
+}
+
+async function startNes(page: import('@playwright/test').Page) {
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await nesEvents(page)).state).toBe('running');
 }
 
 async function frameBox(page: import('@playwright/test').Page) {
@@ -153,19 +208,7 @@ test.describe('cabinet Play view (desktop)', () => {
 
   test('gamepad input reaches the game after switching views', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    // A standard-mapping gamepad every frame sees through navigator.getGamepads
-    // (addInitScript runs in the iframe too, with its own copy of the object).
-    await page.addInitScript(() => {
-      (window as any).__fakePad = {
-        index: 0,
-        id: 'cabinet-test-pad',
-        connected: true,
-        mapping: 'standard',
-        axes: [0, 0, 0, 0],
-        buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
-      };
-      navigator.getGamepads = () => [(window as any).__fakePad, null, null, null];
-    });
+    await installPad(page);
     await openGame(page, 'cat-herding');
     await page.keyboard.press('Enter'); // start the NES game
     await expect
@@ -211,6 +254,137 @@ test.describe('cabinet Play view (desktop)', () => {
     await page.locator('#btn-view').click();
     await expect(page.locator('body')).toHaveClass(/play-view/);
     expect(await padStart(), 'gamepad START reaches the NES after returning to Play').toContain(3);
+  });
+
+  // The press above can land before, inside or after the moment the click moves
+  // focus. These hold the mouse button down so the press is always inside it.
+  test('a gamepad press made while a cabinet button is being clicked reaches the game', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await installPad(page);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    for (const id of ['#btn-view', '#btn-view', '#btn-crt', '#rail-toggle', '#rail-close', '#cab-mute']) {
+      const box = (await page.locator(id).boundingBox())!;
+      const before = await nesEvents(page);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await setPad(page, PAD_START, true);
+      await page.waitForTimeout(120);
+      await setPad(page, PAD_START, false);
+      await page.waitForTimeout(60);
+      await page.mouse.up();
+      const after = await nesEvents(page);
+      expect(after.downs.slice(before.downs.length), `${id}: START pressed once during the click`).toEqual(['START']);
+      expect(after.ups.slice(before.ups.length), `${id}: START released once`).toEqual(['START']);
+    }
+  });
+
+  test('a held gamepad direction survives a click on a cabinet button', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await installPad(page);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    await setPad(page, PAD_RIGHT, true);
+    await expect.poll(async () => (await nesEvents(page)).downs).toEqual(['RIGHT']);
+    for (const id of ['#btn-view', '#btn-view', '#btn-crt', '#rail-toggle', '#rail-close']) {
+      await page.locator(id).click();
+      await page.waitForTimeout(80);
+    }
+    const held = await nesEvents(page);
+    expect(held.downs, 'RIGHT is never pressed a second time').toEqual(['RIGHT']);
+    expect(held.ups, 'RIGHT is never let go').toEqual([]);
+    await setPad(page, PAD_RIGHT, false);
+    await expect.poll(async () => (await nesEvents(page)).ups).toEqual(['RIGHT']);
+  });
+
+  test('clicking any cabinet button leaves keyboard focus in the game', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    await page.evaluate(() => {
+      const win = (document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any;
+      win.__blurs = 0;
+      win.addEventListener('blur', () => win.__blurs++);
+    });
+    for (const id of ['#btn-view', '#btn-view', '#btn-crt', '#btn-crt', '#rail-toggle', '#rail-close', '#cab-mute', '#btn-full']) {
+      await page.locator(id).click();
+      const state = await page.evaluate(() => ({
+        active: document.activeElement?.id,
+        blurs: ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).__blurs,
+      }));
+      expect(state, `${id}: the game never loses focus`).toEqual({ active: 'game-frame', blurs: 0 });
+    }
+    // The next key plays the game instead of pressing the last button again.
+    const before = (await nesEvents(page)).downs.length;
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await nesEvents(page)).downs.slice(before)).toEqual(['START']);
+  });
+
+  test('dragging the volume slider hands the keyboard back to the game', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    const box = (await page.locator('#cab-volume').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    const volume = Number(await page.locator('#cab-volume').inputValue());
+    expect(volume, 'the drag moved the slider').toBeLessThan(40);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('game-frame');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await nesEvents(page)).downs).toContain('RIGHT');
+    expect(Number(await page.locator('#cab-volume').inputValue()), 'arrows no longer move the slider').toBe(volume);
+    // Reached with Tab or a script, the slider keeps focus for its own keys.
+    await page.locator('#cab-volume').focus();
+    await page.keyboard.press('ArrowRight');
+    expect(Number(await page.locator('#cab-volume').inputValue())).toBe(volume + 1);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('cab-volume');
+  });
+
+  test('the gamepad plays on while a cabinet control has focus, and stops when the window loses it', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    // Headless pages always report focus, so the window's own state is scripted.
+    await page.addInitScript(() => {
+      (window as any).__windowFocused = true;
+      if (window.top === window) document.hasFocus = () => (window as any).__windowFocused;
+    });
+    await installPad(page);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    const windowFocused = (on: boolean) => page.evaluate((v) => { (window as any).__windowFocused = v; }, on);
+
+    await page.locator('#cab-switcher').focus(); // for example an open game list
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('cab-switcher');
+    await setPad(page, PAD_RIGHT, true);
+    await expect.poll(async () => (await nesEvents(page)).downs).toEqual(['RIGHT']);
+
+    // Now the player switches to another program. The game frame lost focus
+    // earlier, so it gets no second blur event and has to notice by itself.
+    await windowFocused(false);
+    await expect.poll(async () => (await nesEvents(page)).ups).toEqual(['RIGHT']);
+    await page.waitForTimeout(300);
+    expect((await nesEvents(page)).downs, 'a still-held button is not pressed again').toEqual(['RIGHT']);
+
+    await windowFocused(true);
+    await expect.poll(async () => (await nesEvents(page)).downs).toEqual(['RIGHT', 'RIGHT']);
+  });
+
+  test('Play sizing is in place before the game list arrives', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/cabinet/games-meta.json', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#cabinet-viewport')).toHaveAttribute('data-play-sized', '1');
+    expect(await page.evaluate(() => (window as any).__cabinetReady)).toBe(false);
+    release();
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false), { timeout: 30000 })
+      .toBe('cat-herding');
   });
 
   test('info rail collapses under 1500px with the NES key legend', async ({ page }) => {

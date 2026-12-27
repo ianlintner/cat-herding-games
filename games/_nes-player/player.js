@@ -259,8 +259,11 @@
     if (changed) syncButtons();
   }
 
-  function releaseAll() {
-    held.code = {}; held.pad = {}; held.touch = {}; held.latch = {};
+  function releaseAll(keepPad) {
+    held.code = {}; held.touch = {};
+    // A gamepad that is still being read keeps its buttons, and keeps the latch
+    // that carries a short press into the next frame.
+    if (!keepPad) { held.pad = {}; held.latch = {}; }
     touchPointerBtn = {};
     syncButtons();
     Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (el) {
@@ -284,7 +287,7 @@
       }
       return;
     }
-    if (e.code === 'Enter' && debug.state === 'ready') { e.preventDefault(); start(); return; }
+    if (e.code === 'Enter' && (debug.state === 'ready' || debug.state === 'loading')) { e.preventDefault(); start(); return; }
     var name = KEYS[e.code];
     if (!name) return;
     // Do not steal browser shortcuts (Ctrl/Cmd/Alt combos).
@@ -313,9 +316,19 @@
 
   // A blurred window must not have its gamepad buttons re-asserted by the next
   // poll: getGamepads() still reports physically held buttons while unfocused.
-  var inputBlocked = false;
+  // Inside the cabinet this frame also blurs when the player clicks a cabinet
+  // control. The browser window is still in front then, and a gamepad is not
+  // tied to an element the way a keyboard is, so it stays live. This is asked on
+  // every poll because a frame that is already blurred gets no second event when
+  // the player goes on to leave the window.
+  var frameBlurred = false;
+  function padBlocked() {
+    if (!frameBlurred) return false;
+    if (window.parent === window) return true; // own page: the window lost focus
+    try { return !window.top.document.hasFocus(); } catch (err) { return true; }
+  }
   function pollGamepad() {
-    if (inputBlocked) { setSource('pad', {}); return; }
+    if (padBlocked()) { setSource('pad', {}); return; }
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
     var pad = {};
     for (var i = 0; i < pads.length; i++) {
@@ -373,7 +386,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('#touch [data-btn]'), function (el) {
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
-      if (debug.state === 'ready') start();
+      if (debug.state === 'ready' || debug.state === 'loading') start();
       try { touchEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
       setTouchBtn(e.pointerId, el);
     });
@@ -470,21 +483,31 @@
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) pause('hidden');
-    else { inputBlocked = false; rescale(); }
+    else { frameBlurred = false; rescale(); }
   });
   window.addEventListener('blur', function () {
-    // Keep emulating on blur, but never leave a key stuck down (card item 4).
-    // releaseAll() also lifts the gamepad source and touch highlights.
-    inputBlocked = true;
-    releaseAll();
+    // Keep emulating on blur, but never leave a key stuck down (card item 4):
+    // its keyup goes to whatever has focus now. The gamepad is lifted too,
+    // unless padBlocked() says it can still be read.
+    frameBlurred = true;
+    releaseAll(!padBlocked());
   });
-  window.addEventListener('focus', function () { inputBlocked = false; });
+  window.addEventListener('focus', function () { frameBlurred = false; });
   pausedEl.addEventListener('click', resume);
 
+  var startRequested = false;
   function start() {
+    if (debug.state === 'loading') {
+      // Pressed before the ROM arrived: remember it and begin once it is in.
+      // Sound is set up now, because browsers only allow that during a press.
+      startRequested = true;
+      if (!audioCtx) initAudio();
+      statusEl.textContent = 'Loading ROM… the game starts by itself.';
+      return;
+    }
     if (debug.state !== 'ready') return;
     startBtn.hidden = true;
-    initAudio(); // must happen inside a user gesture
+    if (!audioCtx) initAudio(); // must happen inside a user gesture
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     debug.state = 'paused';
     resume();
@@ -509,6 +532,7 @@
     nes.loadROM(s);
     debug.state = 'ready';
     statusEl.textContent = 'ROM loaded (' + buf.byteLength + ' bytes). Ready.';
+    if (startRequested) { start(); return; }
     startBtn.focus();
   }).catch(function (err) {
     debug.state = 'error';

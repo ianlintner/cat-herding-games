@@ -284,6 +284,35 @@ test('a pre-start key tap is not replayed by the frame latch', async ({ page }) 
   expect(tapUp, 'running tap is held for at least one emulated frame').toBeTruthy();
 });
 
+// On a slow connection the page is up well before the ROM. Starting in that
+// moment must not be ignored: the game begins as soon as the ROM is in.
+for (const how of ['Enter key', 'Start button', 'touch button'] as const) {
+  test(`starting with the ${how} while the ROM still loads begins once it is in`, async ({ browser }) => {
+    const ctx = await touchCtx(browser, PHONES.portrait);
+    const page = await ctx.newPage();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/*.nes', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/cat-herding/', { waitUntil: 'load' });
+    const state = () => page.evaluate(() => (window as any).__nesPlayer?.state);
+    expect(await state()).toBe('loading');
+    if (how === 'Enter key') await page.keyboard.press('Enter');
+    else if (how === 'Start button') await page.locator('#start').tap();
+    else await page.locator('#touch [data-btn=START]').tap();
+    expect(await state(), 'nothing runs without the ROM').toBe('loading');
+    release();
+    await expect.poll(state, { timeout: 10_000 }).toBe('running');
+    await expect.poll(async () => (await dbg(page)).frames, { timeout: 5_000 }).toBeGreaterThan(5);
+    const d = await dbg(page);
+    expect(d.downs, 'the start press is not passed on to the game').toEqual([]);
+    expect(d.audio.ctx, 'sound was set up by the press').toBe(true);
+    await ctx.close();
+  });
+}
+
 // A button held across start must reach the ROM straight away: the press
 // happened in the ready state (so it was not latched), but the finger/key is
 // still down when the emulator starts, so resume() syncs the held state.

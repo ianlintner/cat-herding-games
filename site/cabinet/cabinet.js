@@ -260,6 +260,15 @@ function focusGame() {
   }
 }
 
+// Cabinet buttons are used in the middle of a game. Pressing one with a mouse or
+// a finger must not pull focus out of the game frame: that drops held keys, and
+// the next Enter or Space would press the button again instead of playing.
+// Only the pointer's focus change is cancelled; the click itself still happens,
+// and keyboard users can still Tab to every button.
+document.addEventListener('mousedown', (e) => {
+  if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
+});
+
 function applyView() {
   const effective = effectiveView();
   const play = effective === 'play';
@@ -432,6 +441,16 @@ volEl.addEventListener('input', () => {
   const v = Math.max(0, Math.min(1, Number(volEl.value) / 100));
   setCabAudio({ volume: v, muted: v > 0 ? false : cabMuted });
   sendAudio();
+});
+// The slider needs real focus to be dragged. Hand it back when a drag ends, so
+// the arrow keys move the player again and not the volume. A slider reached
+// with Tab keeps focus.
+let volDragged = false;
+volEl.addEventListener('pointerdown', () => { volDragged = true; });
+volEl.addEventListener('keydown', () => { volDragged = false; });
+volEl.addEventListener('change', () => {
+  if (volDragged) focusGame();
+  volDragged = false;
 });
 window.addEventListener('message', (e) => {
   if (e.origin !== window.location.origin || e.source !== frameEl.contentWindow) return;
