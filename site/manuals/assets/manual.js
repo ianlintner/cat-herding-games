@@ -550,12 +550,21 @@ async function showShelf() {
       console.warn(e);
       continue;
     }
-    const a = h('a', { class: 'shelf-item', href: `#/${entry.slug}/0`, 'aria-label': `Open the ${m.title} manual` });
+    const noteId = entry.shelfNote ? `shelf-note-${entry.slug}` : undefined;
+    const label = entry.shelfNote
+      ? `Open the ${m.title} manual. ${entry.shelfNote}`
+      : `Open the ${m.title} manual`;
+    const a = h('a', {
+      class: 'shelf-item',
+      href: `#/${entry.slug}/0`,
+      'aria-label': label,
+      'aria-describedby': noteId,
+    });
     const wrap = h('div', { class: 'shelf-cover' });
     const cover = renderCover(m);
     wrap.appendChild(cover);
     a.append(wrap, h('span', { class: 'shelf-name' }, esc(m.title)));
-    if (entry.shelfNote) a.append(h('span', { class: 'shelf-note' }, esc(entry.shelfNote)));
+    if (entry.shelfNote) a.append(h('span', { class: 'shelf-note', id: noteId }, esc(entry.shelfNote)));
     row.appendChild(a);
   }
 }

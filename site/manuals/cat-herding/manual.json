@@ -38,7 +38,7 @@
           "items": [
             "At the Title Screen, press **START** (Enter) when **PRESS START** flashes to begin **Stage 1: The Park**.",
             "You begin every new game with **3 lives**, **3 hearts**, and a score of **0000**.",
-            "Clear a stage to view the Stage Complete screen, then press **START** to advance."
+            "Clear stages 1–5 to view the Stage Complete screen, then press **START** to advance. Clearing stage 6 shows the final win card."
           ]
         }
       ]
@@ -77,8 +77,8 @@
             "dpad": "LEFT / RIGHT: Run across ground and ledges (Up / Down unused).",
             "a": "Jump (Keyboard: X). Tap for a short hop; hold for full height.",
             "b": "Throw Yarn (Keyboard: Z). Fires a yarn ball when armed.",
-            "start": "Start game, advance from Stage Complete, or exit Game Over (Enter).",
-            "select": "Unused during gameplay (Shift)."
+            "start": "Start game, pause / resume during play, advance from Stage Complete, or exit Game Over (Enter).",
+            "select": "Toggle background music ON / OFF during play (Shift)."
           },
           "note": "Keyboard legend: Arrow keys = D-pad, X = A (Jump), Z = B (Throw Yarn), Enter = Start, Shift = Select. Switching browser tabs auto-pauses."
         },
@@ -133,7 +133,7 @@
           "kind": "callout",
           "tone": "note",
           "title": "Watch Your Coat",
-          "text": "Taking a hit from an enemy knocks the Yarn powerup loose and returns your fur to its standard orange-and-cream colors."
+          "text": "Enemy contact knocks the Yarn powerup loose. Entering the next stage or respawning after a lost life clears it too—grab a fresh ball whenever you start a run."
         }
       ]
     },
@@ -181,7 +181,7 @@
           "kind": "callout",
           "tone": "tip",
           "title": "Unlimited Throws",
-          "text": "Throwing yarn never uses up your powerup! Only taking enemy contact damage makes you drop it."
+          "text": "Throwing yarn never uses up your powerup! Enemy contact, stage entry and respawning all clear it."
         }
       ]
     },
@@ -192,10 +192,11 @@
         {
           "kind": "list",
           "items": [
-            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**, knocks you backward, strips your Yarn powerup, and gives **1.5 seconds** of blinking invulnerability.",
+            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**—not a life. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability.",
             "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** them!",
             "**Pits & Open Water:** Falling into a park gap or off the dock into the lake costs **1 life** right away, no matter how many hearts you had left.",
-            "**Respawn & Game Over:** Lose a life and you restart the current stage with 3 fresh hearts and your score intact. Lose all **3 lives** for **GAME OVER**."
+            "**Checkpoint Respawn:** Lose a life and you return at your last checkpoint, not the stage start; the score rolls back to the score you had there.",
+            "**Fresh Hearts:** All 3 hearts are restored when you enter the next stage and when you respawn. Lose all **3 lives** for **GAME OVER**."
           ]
         }
       ]
@@ -311,7 +312,7 @@
         },
         {
           "kind": "p",
-          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**, keeping all your remaining lives and score. Four more stages follow!"
+          "text": "Press **START** after clearing The Park to enter **Stage 2: The Alley**. You keep your lives and score; your hearts are refilled to 3 and your Yarn powerup is cleared. Four more stages follow!"
         },
         {
           "kind": "list",
@@ -345,7 +346,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "The flag at the end of each stage sends you onward with your lives, hearts and score intact. The stage intro always offers **PRESS START TO SKIP**."
+          "text": "Each stage flag sends you onward with your lives, hearts refilled to 3, and score intact; your Yarn powerup is cleared. The stage intro always offers **PRESS START TO SKIP**."
         },
         {
           "kind": "list",
@@ -370,14 +371,14 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "A Stage Complete card shows your next destination, then **START** moves you on. Clear the sixth flag and the game announces **ALL 6 STAGES CLEAR** followed by **YOU WIN!**"
+          "text": "Clear the first five flags and a Stage Complete card shows your next destination; **START** moves you on. The sixth flag goes straight to one final win card reading **ALL 6 STAGES CLEAR** and **YOU WIN!**—there is no extra Stage Complete card at the end."
         },
         {
           "kind": "list",
           "items": [
             "**Fish Treats:** Collect them for points; your four-digit score carries through the whole run.",
             "**Best Score:** The game records **BEST** and celebrates a **NEW BEST!**",
-            "**Mishaps:** A critter catches you or you fall down a hole; you lose a life and restart the current stage.",
+            "**Mishaps:** A critter contact costs a heart; falling into a pit or off the dock costs a life and returns you to your last checkpoint with the score rolled back to that point.",
             "**Game Over:** When the lives run out, press **START** to return to the title screen and try again."
           ]
         }
@@ -390,7 +391,7 @@
         {
           "kind": "list",
           "items": [
-            "**Protect Your Yarn:** Your Yarn Ball lasts forever until you get hit. A single throw clears dogs, turkeys, and swooping geese from afar!",
+            "**Protect Your Yarn:** Your Yarn Ball lasts through every throw, but enemy contact, stage entry and respawning all clear it. A single throw clears dogs, turkeys, and swooping geese from afar!",
             "**Use Short Hops:** Tap **A** (X) instead of holding it when hopping between stacked ledges or dodging under a Swooping Goose.",
             "**Corner the Raccoon:** Raccoons sprint away as soon as you step toward them—herd them into a crate or tree trunk, or bonk them with yarn before they bolt.",
             "**Chain Your Stomps:** You can stomp enemies even during post-hit blinking invulnerability, and every stomp bounces you safely upward.",

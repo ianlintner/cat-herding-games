@@ -56,6 +56,28 @@ test('every manual.json parses and its asset references exist', () => {
   }
 });
 
+test('Cat Herding and PAWFALL manuals agree with the committed ROM behaviour', () => {
+  const cat = readFileSync(join(MANUALS, 'cat-herding/manual.json'), 'utf8');
+  const paw = readFileSync(join(MANUALS, 'pawfall/manual.json'), 'utf8');
+  for (const label of ['STAGE 1  THE PARK', 'STAGE 6  MINE SHAFT', 'ALL 6 STAGES CLEAR', 'YOU WIN!']) {
+    assert.ok(cat.includes(label) || readFileSync(join(ROOT, 'games/cat-herding/catherding.nes'), 'latin1').includes(label));
+  }
+  assert.match(cat, /pause \/ resume during play/);
+  assert.match(cat, /Toggle background music ON \/ OFF/);
+  assert.match(cat, /checkpoint/);
+  assert.match(cat, /score rolls back/);
+  assert.doesNotMatch(cat, /Unused during gameplay/);
+  assert.doesNotMatch(cat, /Only taking enemy contact damage makes you drop it/);
+  assert.match(paw, /cartridge SRAM/);
+  assert.match(paw, /does not keep that SRAM/);
+  assert.match(paw, /4×2 preview/);
+  assert.match(paw, /HUD label is unreliable/);
+  assert.match(paw, /also triggers \*\*Celebrate\*\* when it raises your level/);
+  assert.doesNotMatch(paw, /no battery-backed save/);
+  const romHeader = readFileSync(join(ROOT, 'games/pawfall/pawfall.nes'));
+  assert.equal(romHeader[6] & 0x02, 0x02, 'PAWFALL ROM header has battery-backed SRAM');
+});
+
 test('no ROMs, Lua scratch scripts or .work directories ship under the web root', () => {
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

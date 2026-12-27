@@ -27,6 +27,16 @@ test('a replacement cover is visible and zoomable', async ({ page }) => {
   await expect(page.locator('#lightbox')).toBeVisible();
 });
 
+test('the archive shelf card announces its status as well as showing it', async ({ page }) => {
+  await page.goto('/manuals/#/');
+  await expect(page.locator('#shelf')).toBeVisible();
+  const link = page.locator('.shelf-item[href="#/colins-quest/0"]');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('aria-label', /Archive only.*no game on this site/i);
+  await expect(link).toHaveAttribute('aria-describedby', 'shelf-note-colins-quest');
+  await expect(page.locator('#shelf-note-colins-quest')).toHaveText(/Archive only/i);
+});
+
 test('leaving during a turn keeps the shelf URL and allows reopening', async ({ page }) => {
   await page.clock.install();
   await page.goto('/manuals/#/pawfall/0');
