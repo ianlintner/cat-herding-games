@@ -231,7 +231,7 @@
       "label": "Godot web build",
       "repo": "ianlintner/fission-city-brawl",
       "private": true,
-      "ref": "042682899c1180a8097e8256344105e446ee6b0c",
+      "ref": "b36b10a0f2930cbe253beb6cf46723287cadc312",
       "workdir": ".",
       "output": "dist/shark-city-showdown",
       "webDir": "games/shark-city-showdown/web",
