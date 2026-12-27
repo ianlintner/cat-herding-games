@@ -68,12 +68,12 @@
           "kind": "controller",
           "buttons": {
             "dpad": "Pick an adventurer in the dungeon / Up and Down in the Guild Hall",
-            "a": "Draw the next adventurer / use a ready ability / buy",
+            "a": "Draw the next adventurer / use an ability / buy, or go on at NEXT DAY",
             "b": "Retreat and bank / refuse or cancel / HOW TO PLAY on the title",
             "start": "Begin a run / next day from the Guild Hall / play again",
             "select": "Sound off or on during a run. [MUTE] shows when it is off"
           },
-          "note": "Move the brackets with the D-Pad to an adventurer with a lit pip, then press A to use the ability. If no pip is lit there, A draws a card. The bar at the bottom tells you which: [A] USE or [A] DRAW."
+          "note": "A lit pip marks an ability that is still unspent. Move the brackets there with the D-Pad and read the bar at the bottom: [A] USE uses the ability, [A] DRAW draws a card. The bar is always right. With an empty pile a Scout or Herald has nothing left to do, so it says [A] DRAW, and A takes the party home."
         }
       ]
     },
@@ -92,7 +92,7 @@
             ["Title", "-", "HOW TO PLAY / Back", "Begin Day 1"],
             ["Dungeon Gate", "Draw / Use Ability", "Retreat & Bank", "-"],
             ["Peek", "Admit", "Refuse", "-"],
-            ["Recall / Summon", "Choose", "Cancel (ability stays ready)", "-"],
+            ["Recall / Summon", "Choose", "Cancel (keeps the ability)", "-"],
             ["Dragon Bust", "Rest Chosen Unit", "-", "-"],
             ["Cash-Out", "Skip to Guild Hall", "Skip to Guild Hall", "-"],
             ["Guild Hall", "Buy / Next Day", "-", "Next Day"],
@@ -114,7 +114,7 @@
           "ordered": true,
           "items": [
             "**Morning Shuffle:** Your entire Guild Roster (minus any adventurer resting from yesterday's bust) is shuffled into today's draw pile.",
-            "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or trigger a ready ability.",
+            "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or to use the selected adventurer's ability.",
             "**Cash Out or Bust:** Press **B** to Retreat safely. **BANKED** shows the Fame & Gold you brought home. If the **Hoard reaches 6**, it's a bust!",
             "**Guild Hall:** Spend banked Fame on new recruits or Legendary Heroes, spend Gold on **+1 Slot** camp upgrades, then press **START** for the next day."
           ]
@@ -154,7 +154,7 @@
         {
           "kind": "img",
           "src": "img/info_bar.png",
-          "caption": "A Herald is selected. Her lit pip means SUMMON is ready, so the bar says [A] USE.",
+          "caption": "A Herald is selected. Her pip is lit and the pile has cards left, so the bar says [A] USE.",
           "frame": "screenshot"
         },
         {
@@ -307,7 +307,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Specialists with a ready ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A**. Each card's ability is **once per expedition** (even after Regroup). Changed your mind about Recall or Summon? Press **B** and the ability stays ready."
+          "text": "Specialists with an unspent ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A** when the bar says **[A] USE**. Peek and Summon need a card in the pile: without one the bar says **[A] DRAW**. Each card's ability is **once per expedition** (even after Regroup). Changed your mind about Recall or Summon? Press **B** and the ability stays unspent."
         },
         {
           "kind": "img",
@@ -333,7 +333,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to scroll through 13 items, **A** to buy, and **START** to begin the next day. The box below the list explains the item you are on."
+          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to scroll through 13 lines and **A** to buy. On the last line, **NEXT DAY**, A begins the next day instead. **START** does that from every line. The box below the list explains the item you are on."
         },
         {
           "kind": "img",

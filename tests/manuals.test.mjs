@@ -118,7 +118,9 @@ test('Cat Herding and PAWFALL manuals agree with the committed ROM behaviour', (
   assert.match(texts(paw), /4×2 preview/);
   assert.match(texts(paw), /shows \*\*SOUND ON\*\* or \*\*SOUND OFF\*\*/);
   assert.match(texts(paw), /\*\*B\*\* from 1,000, \*\*A\*\* from 4,000 and \*\*S\*\* from 10,000/);
-  assert.doesNotMatch(texts(paw), /unreliable|no separate on-screen return prompt/);
+  assert.doesNotMatch(texts(paw), /unreliable|stale|listen rather|no separate on-screen return prompt/);
+  assert.match(texts(paw, (p) => p.title === 'Controls'), /label at the bottom right shows SOUND ON or SOUND OFF/);
+  assert.match(texts(paw), /18 frames\*\* \(~0\.3 seconds\), then the cat mascot cheers/);
   assert.match(texts(paw), /also triggers \*\*Celebrate\*\* when it raises your level/);
   assert.doesNotMatch(texts(paw), /no battery-backed save/);
   const romHeader = readFileSync(join(ROOT, 'games/pawfall/pawfall.nes'));
@@ -176,4 +178,13 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   // Things earlier builds had and these ROMs do not.
   assert.doesNotMatch(space.text, /Sector 62|8x8|SaveData/i);
   assert.doesNotMatch(load('guild-and-greed').text, /Title Showcase|\bSTOCK\b|ability is spent/);
+
+  // The pip only says "unspent". With an empty pile A draws on a lit pip, and A buys nothing on NEXT DAY.
+  const guild = load('guild-and-greed').text;
+  assert.doesNotMatch(guild, /ready ability|pip means|no pip is lit/i);
+  assert.match(guild, /A lit pip marks an ability that is still unspent/);
+  assert.match(guild, /\*\*NEXT DAY\*\*, A begins the next day/);
+  const { legendNote } = JSON.parse(readFileSync(join(ROOT, 'games/guild-and-greed/player.json'), 'utf8'));
+  assert.match(legendNote, /ability when the bar says \[A\] USE/);
+  assert.match(legendNote, /A buys the selected line, or goes on when that is NEXT DAY/);
 });
