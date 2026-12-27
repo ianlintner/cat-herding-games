@@ -66,4 +66,8 @@ link in `site/cabinet/index.html` / its generator.
   both viewports (390×844 phone and 1280×800 desktop): `before-*` is the
   reviewed head 15e1029, `after-*` is this fix round. Each pair was inspected
   with the image viewer, not merely asserted by layout tests.
+- Round 2 re-generated `after-ch-health-*` and `after-ch-finishing-*` from the
+  rebuilt `dist/` after the respawn/last-heart wording change and confirmed the
+  rendered pages at both viewports (page 10 "Health, Lives & Hazards", spread
+  17-18 "Stages 3-6" / "Finishing the Herd").
 - Emulated phones only: not tested on a real phone.
