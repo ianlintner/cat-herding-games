@@ -2,12 +2,12 @@
   "name": "PAWFALL",
   "sourceRepo": "ianlintner/nes-tetris-spike",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "dd567eb703e0a78d05de9bfc35b4f76af9e05734",
+  "sourceCommit": "ccf81f4eaa810d0ac99bb0ae513a17cf7d61ac8d",
   "sourcePath": "build/pawfall.nes",
   "file": "pawfall.nes",
   "bytes": 40976,
-  "sha256": "faa89194774f81bff60828c7389358f910d623c62c539d7555e1903a689a025a",
-  "buildDate": "2026-12-25",
+  "sha256": "3f4f850c53e4eddea3c7da5d0dd618a4d6361e4edb3d5ca346e33b705aa077fe",
+  "buildDate": "2026-12-27",
   "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
-  "buildNote": "CI artifact from the main run on this commit; an independent clean rebuild is byte-identical."
+  "buildNote": "CI artifact from the main run on this commit."
 }

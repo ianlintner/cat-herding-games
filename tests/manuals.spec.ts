@@ -27,6 +27,16 @@ test('a replacement cover is visible and zoomable', async ({ page }) => {
   await expect(page.locator('#lightbox')).toBeVisible();
 });
 
+test('a game picture shrinks smoothly on the page and keeps hard pixels when enlarged', async ({ page }) => {
+  await page.goto('/manuals/#/guild-and-greed/9');
+  await expect(page.locator('#book h2')).toContainText('Reading the Dungeon Screen');
+  const shot = page.locator('#book .frame-screenshot img');
+  await expect(shot).toHaveCSS('image-rendering', 'auto');
+  await shot.click();
+  await expect(page.locator('#lightbox')).toBeVisible();
+  await expect(page.locator('#lightbox img')).toHaveCSS('image-rendering', /pixelated|crisp-edges/);
+});
+
 test('the archive shelf card announces its status as well as showing it', async ({ page }) => {
   await page.goto('/manuals/#/');
   await expect(page.locator('#shelf')).toBeVisible();
