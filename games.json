@@ -39,16 +39,7 @@
         "arcade",
         "multi-page"
       ],
-      "smokePath": "football/",
-      "controls": {
-        "stick": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD" },
-        "buttons": [
-          { "label": "A", "code": "KeyJ" },
-          { "label": "B", "code": "KeyK" },
-          { "label": "C", "code": "KeyL" }
-        ],
-        "meta": [{ "label": "Start", "code": "KeyP" }]
-      }
+      "smokePath": "football/"
     },
     {
       "slug": "space-tycoon",
@@ -207,13 +198,14 @@
       "title": "Void Relic",
       "repo": "AI-Data-Slate/void-relic",
       "ref": "main",
-      "buildSha": "ee697ef6e7c52fdc967a9bd75a711df8b0b6e8a3",
+      "buildSha": "1b5471835a434586dc5dcbc68f72d526b57659a0",
       "cacheRoutes": false,
       "workdir": ".",
       "install": "npm ci",
       "build": "npm run build",
       "baseEnv": "VITE_BASE",
       "compact": true,
+      "cabinetCss": "patches/void-relic-cabinet.css",
       "output": "dist",
       "thumbnail": "/thumbnails/void-relic.png",
       "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
