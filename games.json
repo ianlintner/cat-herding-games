@@ -214,6 +214,7 @@
       "build": "npm run build",
       "baseEnv": "VITE_BASE",
       "compact": true,
+      "cabinetCss": "patches/void-relic-cabinet.css",
       "output": "dist",
       "thumbnail": "/thumbnails/void-relic.png",
       "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",

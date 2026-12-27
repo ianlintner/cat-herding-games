@@ -76,6 +76,12 @@ test('third-party sources are pinned to a reviewed commit', () => {
   assert.match(builder, /shipLicenseNotice\(game\.slug, licenseRoot, dest\)/, 'static games ship LICENSE.txt');
   assert.match(builder, /shipLicenseNotice\(game\.slug, repoRoot, dest\)/, 'vite games ship LICENSE.txt');
 
+  for (const game of manifest.games) {
+    if (!game.cabinetCss) continue;
+    assert.ok(existsSync(join(ROOT, game.cabinetCss)), `${game.slug}: cabinetCss file exists`);
+    assert.match(game.cabinetCss, /^patches\/[a-z0-9-]+\.css$/, `${game.slug}: cabinetCss path`);
+  }
+
   // The scheduled upstream check lives in .github/workflows/deploy.yml, which
   // this card must not edit. It still compares the branch tip (REMOTE_SHA) with
   // the live SHA, so an ordinary push upstream will set should_deploy=true and

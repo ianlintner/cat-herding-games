@@ -1,0 +1,105 @@
+/*
+ * Cabinet compatibility for Void Relic's pinned phone-readability build.
+ *
+ * The hub's opt-in compact stylesheet (site/cabinet/cabinet.js) compresses a
+ * short touch frame by hiding the enemy intent's target rule, while the
+ * upstream build hides the move name below 700px of frame height. Between
+ * them a short cabinet frame shows only the damage chip: neither the move's
+ * name nor who it targets can be read. The same compression also caps the
+ * hand at 5.4rem while the card's upstream min-height keeps its rules text
+ * below the bottom of the iframe.
+ *
+ * This overlay is served with the game bundle and only acts inside the
+ * cabinet's compact frame (the hub marks its documentElement with
+ * data-chg-compact). The direct page and desktop cabinets render exactly as
+ * upstream. Every declaration is !important because the hub appends its own
+ * compact stylesheet to <head> after this file has loaded.
+ */
+/*
+ * Desktop cabinets have a frame just under 700px (about 619px at 1366x768),
+ * which trips upstream's short-screen .intent-name rule even though there is
+ * room for it. Restore the move name on any short frame, compact or not; the
+ * direct phone page keeps its readable upstream layout.
+ */
+@media (max-height: 700px) {
+  html:not([data-chg-compact]) .combat .intent-name {
+    display: block !important;
+    font-size: 0.72rem !important;
+    line-height: 1.1 !important;
+  }
+}
+
+html[data-chg-compact] .combat .intent-name,
+html[data-chg-compact] .combat .intent-rule,
+html[data-chg-compact] .combat .card-text {
+  display: block !important;
+}
+
+/* Let the hand grow to fit the card text instead of clipping it. */
+html[data-chg-compact] .combat .hand,
+html[data-chg-compact] .combat .hand-wrap {
+  height: auto !important;
+  min-height: 0 !important;
+}
+html[data-chg-compact] .combat .hand .card {
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 0.15rem 0.25rem 0.15rem 1.25rem !important;
+  gap: 0.05rem !important;
+  flex: 0 0 9.5rem !important;
+}
+html[data-chg-compact] .combat .card-name {
+  font-size: 0.7rem !important;
+  line-height: 1.05 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-chg-compact] .combat .card-type {
+  font-size: 0.6rem !important;
+}
+html[data-chg-compact] .combat .card-text {
+  font-size: 0.62rem !important;
+  line-height: 1.1 !important;
+}
+
+/* Recover the height the taller hand needs from the unit rows. */
+html[data-chg-compact] .combat .stage,
+html[data-chg-compact] .combat .side,
+html[data-chg-compact] .combat .unit,
+html[data-chg-compact] .combat .puppet {
+  min-height: 0 !important;
+}
+html[data-chg-compact] .combat .puppet {
+  height: 1.5rem !important;
+  flex: 0 0 auto !important;
+}
+html[data-chg-compact] .combat .intent {
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+html[data-chg-compact] .combat .intent-btn {
+  min-height: 1.1rem !important;
+  padding: 0 !important;
+  font-size: 0.55rem !important;
+}
+html[data-chg-compact] .combat .intent-rule {
+  font-size: 0.55rem !important;
+  line-height: 1.05 !important;
+}
+html[data-chg-compact] .combat .intent-name {
+  font-size: 0.6rem !important;
+  line-height: 1.05 !important;
+}
+html[data-chg-compact] .combat .unit-name {
+  font-size: 0.6rem !important;
+  line-height: 1.05 !important;
+}
+html[data-chg-compact] .combat .status-line {
+  font-size: 0.6rem !important;
+  min-height: 0 !important;
+}
+html[data-chg-compact] .combat .console {
+  padding: 0 0.25rem !important;
+  gap: 0.05rem !important;
+}

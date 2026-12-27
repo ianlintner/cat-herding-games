@@ -64,6 +64,8 @@ type Game = {
    *  commit here. The builder checks out exactly this commit — never the branch
    *  tip — so an upstream push can neither publish unreviewed code nor break
    *  the build for the rest of the arcade. */
+  /** Optional hub-only stylesheet: fixes compact cabinet frames without editing the game source. */
+  cabinetCss?: string;
   buildSha?: string;
   submodules?: boolean;
   env?: Record<string, string>;
@@ -219,12 +221,39 @@ function prepareSource(game: Game): string {
   return sha;
 }
 
+/**
+ * Ship a hub-only compatibility stylesheet with the game bundle. It is
+ * linked from the game's index.html and guarded by the cabinet's compact
+ * marker, so the direct page and desktop cabinets are untouched. Only
+ * declared, reviewed files from this repository are copied.
+ */
+function shipCabinetCss(game: Game, dest: string): void {
+  if (!game.cabinetCss) return;
+  const source = resolve(ROOT, game.cabinetCss);
+  if (!source.startsWith(ROOT + '/') || !existsSync(source)) {
+    throw new Error(`${game.slug}: cabinetCss '${game.cabinetCss}' is missing or outside the hub`);
+  }
+  const name = `chg-${game.slug}-cabinet.css`;
+  cpSync(source, join(dest, name));
+  const html = join(dest, 'index.html');
+  const markup = readFileSync(html, 'utf8');
+  const link = `<link rel="stylesheet" href="./${name}">`;
+  if (!markup.includes(link)) {
+    if (!markup.includes('</head>')) {
+      throw new Error(`${game.slug}: index.html has no </head> for the cabinet stylesheet`);
+    }
+    writeFileSync(html, markup.replace('</head>', `  ${link}\n  </head>`));
+  }
+  console.log(`🖥 ${game.slug}: shipped ${game.cabinetCss} as ${name}`);
+}
+
 /** Copy a prebuilt/static tree into dist/<slug>/ and return its size. */
 function finishStatic(game: Game, copy: (dest: string) => void): number {
   const dest = join(DIST, game.slug);
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   copy(dest);
+  shipCabinetCss(game, dest);
   if (!existsSync(join(dest, 'index.html'))) {
     throw new Error(`${game.slug} produced no index.html in dist/${game.slug}/`);
   }
@@ -365,6 +394,11 @@ function buildGame(game: Game): number {
   if (isThirdParty(game)) {
     shipLicenseNotice(game.slug, repoRoot, dest);
   }
+
+  // Short touch cabinets need a few opt-in overrides that the upstream build
+  // cannot carry (see patches/*.css). The file is reviewed here and linked
+  // only into this game's bundle.
+  shipCabinetCss(game, dest);
 
   const bytes = dirSizeBytes(dest);
   console.log(`✓ ${game.slug}: ${formatBytes(bytes)} → dist/${game.slug}/`);
