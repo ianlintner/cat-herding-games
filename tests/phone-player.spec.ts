@@ -506,6 +506,37 @@ test('mute + volume: 60% default, keyboard and touch reachable, remembered acros
   await ctx.close();
 });
 
+test('direct page: using the audio controls with a mouse leaves the keys to the game', async ({ page }) => {
+  await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
+  await startRom(page);
+  const downs = async () => (await dbg(page)).downs.map((e) => e.button);
+  await page.locator('#mute').click();
+  expect((await dbg(page)).audio.muted).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(downs, { message: 'arrow plays the game after Mute' }).toEqual(['RIGHT']);
+  await page.keyboard.press('Enter');
+  await expect.poll(downs, { message: 'Enter is START, not Mute again' }).toEqual(['RIGHT', 'START']);
+  expect((await dbg(page)).audio.muted, 'Enter did not press Mute').toBe(true);
+
+  const box = (await page.locator('#volume').boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const volume = await page.locator('#volume').inputValue();
+  expect(Number(volume), 'the drag moved the slider').toBeLessThan(40);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(downs, { message: 'arrow plays the game after a drag' }).toEqual(['RIGHT', 'START', 'LEFT']);
+  expect(await page.locator('#volume').inputValue(), 'and leaves the volume alone').toBe(volume);
+
+  // With Tab focus each control keeps its own keys, and only those.
+  await page.locator('#volume').focus();
+  await page.keyboard.press('ArrowRight');
+  expect(Number(await page.locator('#volume').inputValue())).toBe(Number(volume) + 1);
+  await page.keyboard.press('x');
+  await expect.poll(downs, { message: 'X still plays with the slider focused' }).toEqual(['RIGHT', 'START', 'LEFT', 'A']);
+});
+
 // ---------------------------------------------------------------- item 5b
 test('native audio controls keep Space/Home/End and start from saved mute level', async ({ page }) => {
   await page.goto('/cat-herding/', { waitUntil: 'domcontentloaded' });
@@ -612,6 +643,43 @@ test('cabinet has working NES audio controls mirrored into the iframe', async ({
     await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe(nonNes);
     await expect(page.locator('#cab-audio')).toBeHidden();
   }
+  await ctx.close();
+});
+
+// Sideways on a phone with a notch the header moves down by the inset. The audio
+// controls must stay thumb-sized and clear of the controller and the game there.
+test('landscape audio controls stay clear of the game and the pad below a notch', async ({ browser }) => {
+  const ctx = await touchCtx(browser, PHONES.landscape);
+  const page = await ctx.newPage();
+  await page.goto('/cabinet/?game=cat-herding', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '26px'));
+  await expect.poll(() => page.evaluate(() => (window as any).__cabinetReady ?? false)).toBe('cat-herding');
+  await expect(page.locator('#pad')).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+    const audio = rect('#cab-audio');
+    const parts = ['#pad-buttons', '#pad-stick', '#pad-meta', '#crt-screen'];
+    return {
+      overlaps: parts.filter((sel) => {
+        const b = rect(sel);
+        return Math.min(audio.right, b.right) > Math.max(audio.left, b.left) &&
+          Math.min(audio.bottom, b.bottom) > Math.max(audio.top, b.top);
+      }),
+      offScreen: ['#cab-audio', ...parts].filter((sel) => {
+        const b = rect(sel);
+        return b.left < 0 || b.top < 26 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1;
+      }),
+      mute: rect('#cab-mute').height,
+      volume: rect('#cab-volume').height,
+      screen: rect('#crt-screen').height,
+    };
+  });
+  expect(layout.overlaps, 'nothing lies under the audio controls').toEqual([]);
+  expect(layout.offScreen, 'everything is on screen and below the notch').toEqual([]);
+  expect(layout.mute).toBeGreaterThanOrEqual(44);
+  expect(layout.volume).toBeGreaterThanOrEqual(44);
+  expect(layout.screen, 'the game keeps most of the height').toBeGreaterThan(PHONES.landscape.height * 0.6);
+  await page.screenshot({ path: 'test-results/cabinet-landscape-notch.png' });
   await ctx.close();
 });
 
