@@ -3,7 +3,9 @@
  * Repeatable whole-site audit: every game, direct and in its cabinet, at
  * desktop and emulated phone viewports. Records failures, download size,
  * layout coverage and before/after screenshots, and writes a standalone
- * contact sheet. Exits 1 when the site is broken by the audit's criteria.
+ * contact sheet. Exits 1 on console errors, failed/HTTP-error requests,
+ * sideways scroll or an unreachable start control. Byte budgets are recorded
+ * in the report but do not affect the exit code.
  *
  * No real phone is involved: phone results are Chromium emulation only.
  */
@@ -12,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  SCREEN_SELECTORS, VIEWPORTS, AFTER_START_KEYS, CANVAS_CLICK_STEPS, PRE_START_DISMISS, byteBudget,
+  SCREEN_SELECTORS, VIEWPORTS, AFTER_START_KEYS, canvasClickPositions, PRE_START_DISMISS, byteBudget,
   budgetLine, contactSheetHtml, hasSidewaysScroll, isReachable, parseArgs,
   screenCoverage, startSteps, summarize,
 } from './audit-lib.mjs';
@@ -214,10 +216,8 @@ for (const game of selected) {
           const canvas = mode === 'cabinet'
             ? page.frameLocator('#game-frame').locator('canvas').first()
             : page.locator('canvas').first();
-          for (const [fx, fy] of CANVAS_CLICK_STEPS[game.slug] ?? []) {
-            const canvasBox = await canvas.boundingBox({ timeout: 10_000 }).catch(() => null);
-            if (!canvasBox) break;
-            await page.mouse.click(canvasBox.x + canvasBox.width * fx, canvasBox.y + canvasBox.height * fy);
+          for (const position of canvasClickPositions(game.slug, await canvas.boundingBox({ timeout: 10_000 }).catch(() => null))) {
+            await canvas.click({ position, timeout: 30_000 });
             await page.waitForTimeout(1200);
           }
           for (const key of AFTER_START_KEYS[game.slug] ?? []) {
@@ -264,6 +264,7 @@ const report = {
   base: opts.base,
   viewports: VIEWPORTS,
   note: 'Phone viewports are Chromium emulation; not tested on a real phone.',
+  budgetPolicy: 'informational: over-budget games are recorded but do not change the exit code',
   budgets: Object.fromEntries(selected.map((g) => {
     const observed = cases.filter((c) => c.game === g.slug).map((c) => c.bytes);
     return [g.slug, {

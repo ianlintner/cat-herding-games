@@ -44,6 +44,20 @@ export const CANVAS_CLICK_STEPS = {
   'space-tycoon': [[0.16, 0.84], [0.14, 0.85]], // New Game, then Launch
 };
 
+/**
+ * Element-relative click positions for canvas-drawn menus. Playwright's
+ * locator.click({ position }) resolves these against the element itself, so
+ * they stay correct inside an iframe whose origin is not the page origin.
+ */
+export function canvasClickPositions(slug, canvasBox) {
+  const steps = CANVAS_CLICK_STEPS[slug] ?? [];
+  if (!canvasBox || canvasBox.width <= 0 || canvasBox.height <= 0) return [];
+  return steps.map(([fx, fy]) => ({
+    x: canvasBox.width * fx,
+    y: canvasBox.height * fy,
+  }));
+}
+
 export const AFTER_START_KEYS = {
   'space-tycoon': ['Enter'],
 };

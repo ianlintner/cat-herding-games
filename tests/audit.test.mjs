@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
   budgetLine, byteBudget, contactSheetHtml, escapeHtml, hasSidewaysScroll,
-  isReachable, parseArgs,  screenCoverage, startSteps, summarize,
+  isReachable, parseArgs,  screenCoverage, startSteps, summarize, canvasClickPositions,
 } from '../scripts/audit-lib.mjs';
 
 test('default base is the live site; --base accepts a local URL', () => {
@@ -77,6 +77,22 @@ test('cabinet hub games press the hub control before the game control', () => {
   assert.deepEqual(startSteps('monster-league-arcade', 'cabinet'), [
     "a.gsn-btn--cta[href*='football']", '.gsn-setup__kick',
   ]);
+});
+
+test('canvas menu clicks are element-relative and ignore the frame origin', () => {
+  const box = { x: 136.765, y: 253, width: 570, height: 321 };
+  const positions = canvasClickPositions('space-tycoon', box);
+  assert.equal(positions.length, 2);
+  for (const [i, [fx, fy]] of [[0.16, 0.84], [0.14, 0.85]].entries()) {
+    assert.ok(Math.abs(positions[i].x - 570 * fx) < 1e-9);
+    assert.ok(Math.abs(positions[i].y - 321 * fy) < 1e-9);
+  }
+  // A canvas moved inside a cabinet iframe must produce the same positions;
+  // page.mouse.click(box.x + position.x, ...) would add the frame offset twice.
+  assert.deepEqual(canvasClickPositions('space-tycoon', { ...box, x: 999, y: -42 }), positions);
+  assert.deepEqual(canvasClickPositions('pawfall', box), []);
+  assert.deepEqual(canvasClickPositions('space-tycoon', null), []);
+  assert.deepEqual(canvasClickPositions('space-tycoon', { width: 0, height: 100 }), []);
 });
 
 test('phone modals and canvas menus have declared start helpers', async () => {

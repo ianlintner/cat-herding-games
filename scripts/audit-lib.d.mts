@@ -8,6 +8,7 @@ export const HUB_START_STEPS: Record<string, string[]>;
 export const AFTER_START_KEYS: Record<string, string[]>;
 export const CANVAS_CLICK_STEPS: Record<string, Array<[number, number]>>;
 export const PRE_START_DISMISS: Record<string, string>;
+export function canvasClickPositions(slug: string, box: { width: number; height: number } | null): Array<{ x: number; y: number }>;
 export function startSteps(slug: string, mode: string): string[];
 export const SCREEN_SELECTORS: Record<string, string>;
 export function parseArgs(argv: string[]): {

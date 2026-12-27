@@ -133,5 +133,6 @@ screen, and before/after screenshots. Output goes to the gitignored `.audit/`:
 `audit-report.json` (incl. per-game byte budgets) and a self-contained
 `contact-sheet.html` with every screenshot embedded. It exits 1 on console
 errors, failed/HTTP-error requests, sideways scroll or an unreachable start
-control. Phones are emulated in Chromium, not real devices. The audit is not in
-CI.
+control. Byte budgets are informational in the report and do not change the
+exit code. Phones are emulated in Chromium, not real devices. The audit is not
+in CI.
