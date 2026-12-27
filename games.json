@@ -39,16 +39,7 @@
         "arcade",
         "multi-page"
       ],
-      "smokePath": "football/",
-      "controls": {
-        "stick": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD" },
-        "buttons": [
-          { "label": "A", "code": "KeyJ" },
-          { "label": "B", "code": "KeyK" },
-          { "label": "C", "code": "KeyL" }
-        ],
-        "meta": [{ "label": "Start", "code": "KeyP" }]
-      }
+      "smokePath": "football/"
     },
     {
       "slug": "space-tycoon",

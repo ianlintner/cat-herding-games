@@ -55,7 +55,7 @@ On a touch screen, Cabinet Mode (`/cabinet/?game=<slug>`) drops the cabinet art 
 The controller sends real `KeyboardEvent`s (with `code`, `key` and `keyCode`) into the same-origin game iframe, so games need no changes. Each game picks its layout with an optional `controls` entry in `games.json`:
 
 - `nes-rom` games get the NES preset by default: stick → arrows, B → `KeyZ`, A → `KeyX`, Select → `ShiftRight`, Start → `Enter`.
-- A custom layout lists `stick` (`up`/`down`/`left`/`right` → `KeyboardEvent.code`), up to four `buttons` and any `meta` pills, each `{ "label", "code" }`. See `monster-league-arcade`.
+- A custom layout lists `stick` (`up`/`down`/`left`/`right` → `KeyboardEvent.code`), up to four `buttons` and any `meta` pills, each `{ "label", "code" }`. No game needs one at the moment: Monster League has its own touch controls, and a second controller under them left no room for the game.
 - No `controls` means a tap-driven game: the screen fills the page and no controller is shown.
 
 The direct NES player page (`/<slug>/`) also scales to fill a phone screen and uses thumb-sized buttons. `tests/mobile-pad.spec.ts` checks the layouts on a Pixel 7 in both orientations and checks that the buttons reach the game.

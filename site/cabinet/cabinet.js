@@ -44,12 +44,25 @@ function keyLabel(code) {
 // in the info rail when a game has no pad layout. Only keys the game really
 // binds belong here: a legend row that does nothing is worse than no row.
 const KEYBOARD_HINTS = {
+  // Monster League ships its own in-game touch deck; the hub pad is gone, but
+  // the same bindings remain the authoritative keyboard hints.
+  'monster-league-arcade': [
+    ['W S A D', 'Move'],
+    ['J', 'A'],
+    ['K', 'B'],
+    ['L', 'C'],
+    ['P', 'Start'],
+  ],
+  // Shark City Showdown: scripts/input_director.gd. The arrows move player 1
+  // only until a second player joins, who then owns them. Enter also opens a
+  // shop door (scripts/shop_door.gd).
   'shark-city-showdown': [
     ['W A S D', 'Move'],
+    ['Arrows', 'Move (one player)'],
     ['J', 'Attack'],
     ['K', 'Jump'],
     ['L', 'Special'],
-    ['Enter', 'Start'],
+    ['Enter', 'Start / open shop'],
   ],
   // Nyan Noodle: apps/game/src/service/ServiceScene.ts binds SPACE/W (heat
   // broth) and the topping keys 1-6; ESC opens the Paused overlay
@@ -251,6 +264,15 @@ function focusGame() {
   }
 }
 
+// Cabinet buttons are used in the middle of a game. Pressing one with a mouse or
+// a finger must not pull focus out of the game frame: that drops held keys, and
+// the next Enter or Space would press the button again instead of playing.
+// Only the pointer's focus change is cancelled; the click itself still happens,
+// and keyboard users can still Tab to every button.
+document.addEventListener('mousedown', (e) => {
+  if (e.target instanceof Element && e.target.closest('button')) e.preventDefault();
+});
+
 function applyView() {
   const effective = effectiveView();
   const play = effective === 'play';
@@ -281,11 +303,15 @@ viewBtn.addEventListener('click', () => {
 });
 
 /* ---------- Info rail: collapsed toggle on narrower desktops ---------- */
+// Below this window width the rail starts closed, because beside a 16:9 game it
+// takes room the screen could use. That covers 14 and 16 inch MacBooks (1512 and
+// 1728 px wide). At full HD the window height is the limit, so it starts open.
+const RAIL_OPEN_MIN_WIDTH = 1800;
 let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
 
 function applyRail({ moveFocus = false } = {}) {
   const desktop = desktopLayout();
-  const narrow = window.innerWidth < 1500;
+  const narrow = window.innerWidth < RAIL_OPEN_MIN_WIDTH;
   // The rail only collapses on desktop layouts; touch and small layouts keep
   // the original markup untouched (pixel-identical phones).
   const collapsed = desktop && (narrow || railPreference === 'closed');
@@ -293,7 +319,7 @@ function applyRail({ moveFocus = false } = {}) {
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
   // Only one control is shown at a time: the edge toggle when the rail is
-  // collapsed and closed, the close button when it is open. At 961-1499px
+  // collapsed and closed, the close button when it is open. On narrow desktops
   // showing both would wrap the info panel into a new grid row and collapse
   // the stage; on wide desktops the toggle by itself would be a dead control.
   railToggle.hidden = !collapsed || open;
@@ -373,6 +399,73 @@ padBtn.addEventListener('click', () => {
 });
 coarse.addEventListener?.('change', applyPadVisibility);
 
+// ---- NES audio: the iframe hides its own bar in cabinet mode, so the
+// cabinet topbar carries the same controls and mirrors them over postMessage.
+const audioEl = document.getElementById('cab-audio');
+const muteBtn = document.getElementById('cab-mute');
+const volEl = document.getElementById('cab-volume');
+const VOLUME_KEY = 'chg-nes-volume';
+const MUTE_KEY = 'chg-nes-muted';
+let nesAudioReady = false;
+let cabVolume = 0.6;
+let cabMuted = false;
+try {
+  const savedVol = Number(localStorage.getItem(VOLUME_KEY));
+  if (isFinite(savedVol) && localStorage.getItem(VOLUME_KEY) !== null) cabVolume = Math.max(0, Math.min(1, savedVol));
+  cabMuted = localStorage.getItem(MUTE_KEY) === '1';
+} catch { /* storage disabled */ }
+
+function renderAudio() {
+  muteBtn.textContent = cabMuted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', String(cabMuted));
+  muteBtn.setAttribute('aria-label', cabMuted ? 'Unmute game audio' : 'Mute game audio');
+  volEl.value = String(Math.round(cabVolume * 100));
+  volEl.setAttribute('aria-valuetext', `${Math.round(cabVolume * 100)} percent`);
+}
+
+function sendAudio() {
+  try {
+    frameEl.contentWindow?.postMessage({ type: 'nes-audio-set', volume: cabVolume, muted: cabMuted }, window.location.origin);
+  } catch { /* iframe not ready */ }
+}
+
+function setCabAudio(next) {
+  if (typeof next.volume === 'number' && isFinite(next.volume)) {
+    cabVolume = Math.max(0, Math.min(1, next.volume));
+    try { localStorage.setItem(VOLUME_KEY, String(cabVolume)); } catch { /* ignore */ }
+  }
+  if (typeof next.muted === 'boolean') {
+    cabMuted = next.muted;
+    try { localStorage.setItem(MUTE_KEY, cabMuted ? '1' : '0'); } catch { /* ignore */ }
+  }
+  renderAudio();
+}
+
+muteBtn.addEventListener('click', () => {
+  setCabAudio({ muted: !cabMuted });
+  sendAudio();
+});
+volEl.addEventListener('input', () => {
+  const v = Math.max(0, Math.min(1, Number(volEl.value) / 100));
+  setCabAudio({ volume: v, muted: v > 0 ? false : cabMuted });
+  sendAudio();
+});
+// The slider needs real focus to be dragged. Hand it back when a drag ends, so
+// the arrow keys move the player again and not the volume. A slider reached
+// with Tab keeps focus.
+let volDragged = false;
+volEl.addEventListener('pointerdown', () => { volDragged = true; });
+volEl.addEventListener('keydown', () => { volDragged = false; });
+volEl.addEventListener('change', () => {
+  if (volDragged) focusGame();
+  volDragged = false;
+});
+window.addEventListener('message', (e) => {
+  if (e.origin !== window.location.origin || e.source !== frameEl.contentWindow) return;
+  if (e.data?.type === 'nes-audio-state') setCabAudio({ volume: e.data.volume, muted: e.data.muted });
+});
+renderAudio();
+
 function loadGame(game) {
   currentGame = game;
   const root = document.documentElement;
@@ -418,6 +511,12 @@ function loadGame(game) {
   cabImg.alt = `${game.title} upright 1980s arcade cabinet`;
 
   const gamePath = `/${game.slug}/`;
+  // Hiding the player's in-iframe bar leaves NES games without audio controls;
+  // the cabinet bar is the single control surface for these games.
+  nesAudioReady = game.kind === 'nes-rom' || game.controls?.preset === 'nes';
+  audioEl.hidden = !nesAudioReady;
+  document.body.classList.toggle('has-audio', nesAudioReady);
+  if (nesAudioReady) renderAudio();
   pad.releaseAll(); // lift held keys in the old game before it unloads
   window.__cabinetReady = false; // never report ready for the previous game
   pendingReadySlug = game.slug;
@@ -506,6 +605,7 @@ frameEl.addEventListener('load', () => {
   applyCompact(currentGame);
   window.__cabinetReady = pendingReadySlug;
   pendingReadySlug = null;
+  if (nesAudioReady) setTimeout(sendAudio, 0); // seed the new player's audio state
   try {
     frameEl.contentWindow?.focus();
   } catch {
