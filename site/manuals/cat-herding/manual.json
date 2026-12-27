@@ -192,10 +192,10 @@
         {
           "kind": "list",
           "items": [
-            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**—not a life. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability.",
+            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**—not a life, as long as you still have a heart left. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability. If that hit takes your last heart, you lose a life instead.",
             "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** them!",
             "**Pits & Open Water:** Falling into a park gap or off the dock into the lake costs **1 life** right away, no matter how many hearts you had left.",
-            "**Checkpoint Respawn:** Lose a life and you return at your last checkpoint, not the stage start; the score rolls back to the score you had there.",
+            "**Respawn:** After you lose a life, what happens depends on whether you have reached the stage's checkpoint yet. Before it, you restart the stage from its beginning with your score kept. After it, you resume at the checkpoint and your score rolls back to the score you had there—points scored since are lost.",
             "**Fresh Hearts:** All 3 hearts are restored when you enter the next stage and when you respawn. Lose all **3 lives** for **GAME OVER**."
           ]
         }
@@ -265,7 +265,7 @@
         {
           "kind": "img",
           "src": "img/stage_intro.png",
-          "caption": "The six-stage run opens here: \"STAGE 1 THE PARK\" with a \"PRESS START TO SKIP\" prompt.",
+          "caption": "The six-stage run opens here: the ROM's STAGE 1 intro card (\"STAGE 1  THE PARK\") with its \"PRESS START TO SKIP\" prompt.",
           "frame": "screenshot"
         },
         {
@@ -378,7 +378,7 @@
           "items": [
             "**Fish Treats:** Collect them for points; your four-digit score carries through the whole run.",
             "**Best Score:** The game records **BEST** and celebrates a **NEW BEST!**",
-            "**Mishaps:** A critter contact costs a heart; falling into a pit or off the dock costs a life and returns you to your last checkpoint with the score rolled back to that point.",
+            "**Mishaps:** A critter contact costs a heart, and your last heart costs a life; falling into a pit or off the dock costs a life right away. Losing a life before the stage checkpoint restarts the stage from its beginning with your score kept; after it you resume at the checkpoint with the score rolled back to that point.",
             "**Game Over:** When the lives run out, press **START** to return to the title screen and try again."
           ]
         }
