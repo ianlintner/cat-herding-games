@@ -117,7 +117,7 @@
             "**Supply Depot**: buy and sell gear and field kits.",
             "**Shipyard**: permanent ship upgrades for this run.",
             "**Bounty Board**: contracts for pay and Rank. It may be blank until your first launch.",
-            "**Vault Hatch**: the 2-floor vault under the station.",
+            "**Vault Hatch**: the 3-floor vault under the station.",
             "**Airlock**: out to space. Docking again repairs your **Hull**, refills AP and saves, all free."
           ]
         }
@@ -288,7 +288,7 @@
         },
         {
           "kind": "p",
-          "text": "Press **A** to take a job. Carry up to **four**. When one says **DONE**, press **A** on it at any board to get paid. Pay and Rank grow with each ring:"
+          "text": "Press **A** to take a job. Carry up to **three**, or **four** at Rank S (220 points). When one says **DONE**, press **A** on it at any board to get paid. Pay and Rank grow with each ring:"
         },
         {
           "kind": "table",
@@ -363,18 +363,18 @@
         {
           "kind": "img",
           "src": "img/dungeon.png",
-          "caption": "Vault B1. The entry pad is at Vega's feet. Each red tile costs 2 HP.",
+          "caption": "Vault B1. The entry pad is at Vega's feet. The red rubble is harmless.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Floors depend on the ring: **2** in the station vault and ring 0, then **3**, **4** and **5** farther out. Press **Select** for the floor map."
+          "text": "The station vault has **3** floors. Other dungeons have **2** in ring 0, then **3**, **4** and **5** farther out. Press **Select** for the floor map."
         },
         {
           "kind": "list",
           "items": [
             "**Caches**: face the chest and press **A** for **20 CR** or more. Deeper floors pay better, and half hold an item.",
-            "**Keys & Locks**: from the second floor, some doors stay locked. Walk into the key room to collect its key.",
+            "**Other dungeons** add tiles that cost 2 HP and, from the second floor, locked doors. Walk into the key room to collect its key.",
             "**Guardians**: a **WARMECH** blocks the stairs on each floor until the last, where the boss waits.",
             "**Retreat**: on the first room's entry pad, press **A**, read the warning, then press **A** again. You keep all XP and loot."
           ]
