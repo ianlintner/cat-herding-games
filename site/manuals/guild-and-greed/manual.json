@@ -94,6 +94,7 @@
             ["Peek", "Admit", "Refuse", "-"],
             ["Recall / Summon", "Choose", "Cancel (ability is spent)", "-"],
             ["Dragon Bust", "Rest Chosen Unit", "-", "-"],
+            ["Cash-Out", "Skip to Guild Hall", "Skip to Guild Hall", "-"],
             ["Guild Hall", "Buy / Next Day", "-", "Next Day"],
             ["Win / Game Over", "-", "-", "New Run"]
           ]
@@ -114,7 +115,7 @@
           "items": [
             "**Morning Shuffle:** Your entire Guild Roster (minus any adventurer resting from yesterday's bust) is shuffled into today's draw pile.",
             "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or trigger a ready ability.",
-            "**Cash Out or Bust:** Press **B** to Retreat safely and bank the day's Fame & Gold. If the **Hoard reaches 6**, it's a bust!",
+            "**Cash Out or Bust:** Press **B** to Retreat safely. **BANKED** shows the Fame & Gold you brought home. If the **Hoard reaches 6**, it's a bust!",
             "**Guild Hall:** Spend banked Fame on new recruits or Legendary Heroes, spend Gold on **+1 Slot** camp upgrades, then press **START** for the next day."
           ]
         },
@@ -319,7 +320,7 @@
           "ordered": false,
           "items": [
             "**Peek (Scout):** Reveal the top card of the pile. Press **A** to admit or **B** to turn them away for the day.",
-            "**Recall (Captain):** Pick any unit in the room to send home, removing their Fame, Gold, and Hoard.",
+            "**Recall (Captain):** Pick any unit in the room to send home, removing their Fame, Gold, and Hoard. Careful: a Quartermaster or Paladin takes their calm along, and that can wake the Dragon.",
             "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot. Use Left/Right to browse.",
             "**Regroup (Hornblower):** Shuffle all current room units back into the draw pile to reset Hoard."
           ]
@@ -380,7 +381,7 @@
           "kind": "callout",
           "tone": "warning",
           "title": "Day 20 Deadline",
-          "text": "Leave the Guild Hall after Day 20 without a win and the Guild Charter expires. That is **GAME OVER**. Press **START** to try again."
+          "text": "The last morning warns you: **FINAL DAY! GET 4 HEROES**. Leave the Guild Hall after Day 20 without a win and the Guild Charter expires. That is **GAME OVER**. Press **START** to try again."
         }
       ]
     },
