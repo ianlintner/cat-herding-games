@@ -125,7 +125,7 @@ for (const game of games.filter((g: { kind?: string }) => g.kind === 'nes-rom'))
     await expect(page.locator('#start')).toBeVisible();
     await expect(page.locator('#touch')).toBeAttached();
     await expect(page.locator('#game-title')).toContainText(playerConfig.title);
-    await expect(page.locator('#game-label')).toContainText('NES homebrew (WIP)');
+    await expect(page.locator('#game-label')).toContainText('NES homebrew');
     await expect(page.locator('.legend')).toContainText('Arrow keys');
     await expect(page.locator('a[href="PROVENANCE.json"]')).toHaveAttribute('href', 'PROVENANCE.json');
     await expect(page.locator('a[href="/"]').first()).toBeVisible();

@@ -1,7 +1,7 @@
 {
   "slug": "cat-herding",
   "title": "Cat Herding",
-  "label": "NES homebrew (WIP)",
+  "label": "NES homebrew",
   "rom": "catherding.nes",
   "canvasLabel": "Cat Herding NES game screen",
   "debugGlobal": "__catHerding",

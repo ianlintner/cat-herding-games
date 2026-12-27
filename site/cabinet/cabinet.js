@@ -115,6 +115,7 @@ const frameEl = document.getElementById('game-frame');
 const screenEl = document.getElementById('crt-screen');
 const cabImg = document.getElementById('cabinet-img');
 const labelEl = document.getElementById('cab-label');
+const statusEl = document.getElementById('cab-status');
 const blurbEl = document.getElementById('cab-blurb');
 const tagsEl = document.getElementById('cab-tags');
 const directLink = document.getElementById('direct-link');
@@ -482,6 +483,8 @@ function loadGame(game) {
   playTitle.textContent = game.title;
   playUnit.textContent = `CAB-${game.number}`;
   labelEl.textContent = game.label || 'ARCADE CABINET';
+  statusEl.textContent = game.statusText || '';
+  statusEl.hidden = !game.statusText;
   blurbEl.textContent = game.blurb;
 
   playAspect = game.aspect ?? GAME_ASPECTS[game.slug] ?? (game.kind === 'nes-rom' ? 256 / 240 : null);
@@ -537,11 +540,17 @@ function loadGame(game) {
   applyView();
   focusGame();
 
+  // Every cabinet has its own page, so a copied link previews this game.
   const url = new URL(window.location.href);
-  if (url.searchParams.get('game') !== game.slug) {
-    url.searchParams.set('game', game.slug);
-    window.history.replaceState({}, '', url);
-  }
+  url.pathname = `/cabinet/${game.slug}/`;
+  url.searchParams.delete('game');
+  if (url.href !== window.location.href) window.history.replaceState({}, '', url);
+}
+
+/** The game in the address: /cabinet/<slug>/, or the older /cabinet/?game=<slug>. */
+function requestedSlug() {
+  const { search, pathname } = window.location;
+  return new URLSearchParams(search).get('game') ?? pathname.match(/^\/cabinet\/([a-z0-9-]+)\//)?.[1];
 }
 
 async function init() {
@@ -563,7 +572,7 @@ async function init() {
     switcherEl.appendChild(opt);
   }
 
-  const requested = new URLSearchParams(window.location.search).get('game');
+  const requested = requestedSlug();
   const current =
     games.find((g) => g.slug === requested) ||
     games.find((g) => g.slug === meta.featured) ||

@@ -9,11 +9,11 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/space-tycoon/` | [ianlintner/space-tycoon](https://github.com/ianlintner/space-tycoon) |
 | `/primordial-swamp/` | [ianlintner/PrimordialSwamp](https://github.com/ianlintner/PrimordialSwamp) |
 | `/astrolog/` | [ianlintner/Astrolog](https://github.com/ianlintner/Astrolog) (static, no build) |
-| `/cat-herding/` | NES homebrew (WIP), private repo `ianlintner/cat-herding`; ROM committed here and played with [jsnes](https://github.com/bfirsh/jsnes) |
-| `/8bitspace/` | NES roguelike RPG (WIP), private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
-| `/guild-and-greed/` | NES push-your-luck guild deckbuilder (WIP), private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
+| `/cat-herding/` | NES homebrew, private repo `ianlintner/cat-herding`; ROM committed here and played with [jsnes](https://github.com/bfirsh/jsnes) |
+| `/8bitspace/` | NES roguelike RPG, private repo `ianlintner/8bitspace`; ROM committed here, shared jsnes player |
+| `/guild-and-greed/` | NES push-your-luck guild deckbuilder, private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
 | `/shark-city-showdown/` | Godot beat-'em-up, private repo `ianlintner/fission-city-brawl`; prebuilt web export committed here |
-| `/pawfall/` | PAWFALL, a clean-room NES falling-block game (WIP), private repo `ianlintner/nes-tetris-spike`; ROM committed here, shared jsnes player |
+| `/pawfall/` | PAWFALL, a clean-room NES falling-block game, private repo `ianlintner/nes-tetris-spike`; ROM committed here, shared jsnes player |
 | `/void-relic/` | Gothic roguelike deckbuilder, public repo `AI-Data-Slate/void-relic@main` pinned to reviewed commit `1b54718` via `buildSha` |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
@@ -23,12 +23,14 @@ The games remain in separate repositories — this hub is a build-and-deploy orc
 ```
 games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
      │                                        │
-     └──▶ scripts/generate-site.mjs ──▶ dist/index.html
+     └──▶ scripts/generate-site.mjs ──▶ dist/index.html, dist/cabinet/<slug>/
                                               │
                          Azure SWA deploy ◀───┘  (app_location: dist)
 ```
 
 `scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The total bundle size is checked against the SWA Free 250 MiB app limit (currently ~109 MiB).
+
+Every page has its own link preview (Open Graph and Twitter tags) with a 1200x630 picture from `site/share/`. `scripts/share-tags.mjs` writes them: the generator uses it for the front page and the cabinet pages, the builder adds it to each game's `index.html` unless the game brings its own.
 
 `staticwebapp.config.json` supplies security headers, cache rules, a 404 page, and immutable caching for hashed assets. All game repos use real static files rather than history-based client routing, so no per-game SPA fallback rewrite is needed.
 
@@ -44,13 +46,13 @@ Known follow-up (tracked here, not only in a test): `/void-relic/` sets `cacheRo
 - `static`: clone, no install/build; copy only the paths in `include` (relative to `workdir`) to `dist/<slug>/`. Used by **astrolog** (`index.html`, `game.js`, `src/`). Its page loads `src/game.js` and ES modules by relative URL and has no root-absolute references, so it works under `/astrolog/` with no source changes.
 - `nes-rom`: the ROM and its `PROVENANCE.json` are **committed in this repo**; the build never clones the source repo (private). The **shared player** lives at `games/_nes-player/` — one copy of `index.html`, `player.js` and `player.css` for every NES game. Each game supplies `playerConfig` (e.g. `games/cat-herding/player.json`) with its ROM filename, title, badge text, controls legend and credits; the build writes that as `config.js` into `dist/<slug>/` and copies the shared player, ROM, provenance and `node_modules/jsnes/dist/jsnes.min.js` (+ its Apache-2.0 licence) alongside it. The build fails if the ROM's sha256 or size differs from `PROVENANCE.json`, or if the config's `slug`/`rom` disagree with the manifest. Cards may set `label` (shown as a badge) and `private: true` (hides the Source link).
 
-- `godot-prebuilt`: a Godot 4.7.2 single-threaded web export committed under `games/<slug>/web/` (the source repo is private and never cloned from CI). `games/<slug>/PROVENANCE.json` records the source commit and the size and sha256 of every exported file; the build and `npm test` fail if any file differs or is unlisted. Used by **shark-city-showdown** (source `ianlintner/fission-city-brawl@b36b10a`). To update: run `tools/export_web.sh` in the source repo at the new commit, replace `games/<slug>/web/`, set `ref` in `games.json` to that commit, run `node scripts/godot-provenance.mjs <slug> --source-commit <sha>` (it refuses when `ref` differs), refresh the thumbnail with a 1280x720 screenshot of `/<slug>/?preview=fight` (a frozen fight with no touch controls), and open a PR. The bundle is about 60 MiB (the `.pck` is ~22 MiB), so every update adds roughly that much to the git history and the total dist must stay under the 250 MiB SWA limit. The smoke test boots the export, presses Enter through Title and Character Select into gameplay, and checks that holding D moves player 1 (it opts into the game's `window.__fcb` state hook via `window.__fcbTelemetry`).
+- `godot-prebuilt`: a Godot 4.7.2 single-threaded web export committed under `games/<slug>/web/` (the source repo is private and never cloned from CI). `games/<slug>/PROVENANCE.json` records the source commit and the size and sha256 of every exported file; the build and `npm test` fail if any file differs or is unlisted. Used by **shark-city-showdown** (source `ianlintner/fission-city-brawl@b36b10a`). To update: run `tools/export_web.sh` in the source repo at the new commit, replace `games/<slug>/web/`, set `ref` in `games.json` to that commit, run `node scripts/godot-provenance.mjs <slug> --source-commit <sha>` (it refuses when `ref` differs), refresh the preview pictures if the game looks different now (see "Adding a game"; `/<slug>/?preview=fight` is a frozen fight with no touch controls), and open a PR. The bundle is about 60 MiB (the `.pck` is ~22 MiB), so every update adds roughly that much to the git history and the total dist must stay under the 250 MiB SWA limit. The smoke test boots the export, presses Enter through Title and Character Select into gameplay, and checks that holding D moves player 1 (it opts into the game's `window.__fcb` state hook via `window.__fcbTelemetry`).
 
 Because the export is an opaque binary, `/shark-city-showdown/*` gets its own route-scoped Content-Security-Policy in `staticwebapp.config.json`: no `unsafe-eval` and no `unsafe-inline` scripts (only `wasm-unsafe-eval` plus the sha256 of the export's single inline `<script>`). `npm test` checks that the hash matches `web/index.html`, so re-exporting needs the hash updated in the same PR. `scripts/serve.ts` applies the same route headers locally, so the smoke test runs the game under production's policy.
 
 ## Touch controls (phones and tablets)
 
-On a touch screen, Cabinet Mode (`/cabinet/?game=<slug>`) drops the cabinet art and gives the game a large screen plus an on-screen arcade controller (`site/cabinet/pad.js`). Portrait puts the controller under the screen; landscape puts the stick on the left and the buttons on the right. The 🎮 button hides or shows it, and the choice is remembered. `?pad=1` / `?pad=0` forces it on or off for testing on a desktop.
+On a touch screen, Cabinet Mode (`/cabinet/<slug>/`, and the older `/cabinet/?game=<slug>`) drops the cabinet art and gives the game a large screen plus an on-screen arcade controller (`site/cabinet/pad.js`). Portrait puts the controller under the screen; landscape puts the stick on the left and the buttons on the right. The 🎮 button hides or shows it, and the choice is remembered. `?pad=1` / `?pad=0` forces it on or off for testing on a desktop.
 
 The controller sends real `KeyboardEvent`s (with `code`, `key` and `keyCode`) into the same-origin game iframe, so games need no changes. Each game picks its layout with an optional `controls` entry in `games.json`:
 
@@ -76,10 +78,16 @@ Each ROM's source commit, hash and build note are in `games/<slug>/PROVENANCE.js
 
 ## Adding a game
 
-1. Add one entry to `games.json` with `slug`, `title`, `repo`, `ref`, `workdir`, `install`, `build`, `output`, `thumbnail`, `blurb`, `status` and `tags`. Optionally set `env` (public build-time values), `submodules`, `baseEnv`, `smokePath` and, for third-party repos, `buildSha` (required; see the trust policy above). Set `cacheRoutes: false` only when a config change is explicitly out of scope and record the follow-up in this README. Set `compact: true` for a page-style game whose own layout needs the cabinet to inject its opt-in short-frame stylesheet (title and combat sizing on touch frames shorter than the desktop cabinet, e.g. `void-relic`). If a game needs extra rules inside the cabinet that cannot live in the game's upstream source, set `cabinetCss` to a reviewed `patches/<slug>-cabinet.css` file; the builder copies it into `dist/<slug>/` and links it from the game's `index.html`. Its selectors must be gated on the cabinet's `data-chg-compact` marker (or a short frame) and use `!important`, since the cabinet appends its own compact style after the game's stylesheets.
+1. Add one entry to `games.json` with `slug`, `title`, `repo`, `ref`, `workdir`, `install`, `build`, `output`, `thumbnail`, `blurb`, `status` and `tags`, and for its place on the arcade floor `genre`, `filters` (one or more of NES, Action, Strategy, Cozy) and `summary` (one line, at most 64 characters). Optionally set `env` (public build-time values), `submodules`, `baseEnv`, `smokePath` and, for third-party repos, `buildSha` (required; see the trust policy above). Set `cacheRoutes: false` only when a config change is explicitly out of scope and record the follow-up in this README. Set `compact: true` for a page-style game whose own layout needs the cabinet to inject its opt-in short-frame stylesheet (title and combat sizing on touch frames shorter than the desktop cabinet, e.g. `void-relic`). If a game needs extra rules inside the cabinet that cannot live in the game's upstream source, set `cabinetCss` to a reviewed `patches/<slug>-cabinet.css` file; the builder copies it into `dist/<slug>/` and links it from the game's `index.html`. Its selectors must be gated on the cabinet's `data-chg-compact` marker (or a short frame) and use `!important`, since the cabinet appends its own compact style after the game's stylesheets.
 2. Run `npm run build` — the index page is regenerated from the manifest automatically.
-3. Add a real gameplay screenshot at `site/thumbnails/<slug>.png` (1280x720), an original cabinet illustration at `site/cabinets/<slug>.webp` (420x752), and a short manual under `site/manuals/<slug>/` registered in `site/manuals/manuals.json`. Keep every game's accent color and CRT rect unique in `scripts/generate-site.mjs` (measure the rect against that cabinet's own artwork, never copy another cabinet's), and register the game's aspect in `site/cabinet/cabinet.js` if it is not a tall page-style game.
-4. Commit and let CI build and smoke-test. For tap-driven games with no `controls` entry, check the cabinet at desktop and phone sizes; the `tests/void-relic.spec.ts` suite is the pattern: play a card with real touch input on a phone context, assert the card is consumed, reload and resume with Continue, and that the deployed bundle carries the upstream `LICENSE` notice. Storage-key namespacing is asserted with that game's own key prefix (the suite hard-codes `void-relic.save.v1`), so a new game needs its own literal in its own test; copying the pattern alone does not assert anything.
+3. Make its pictures. `python3 scripts/preview-media.py --help` (needs Pillow and `ffmpeg`) cuts them to the right size and folder, and `npm test` checks sizes and weights:
+   - Record real play as single frames, 30 a second, and pick a moment that shows what the game is about. Crop to the action. `still` writes the preview `site/thumbnails/<slug>.webp`, `clip` the 3 to 6 second loop `site/clips/<slug>.webm` that plays on hover. `--lift 1.2` brightens a dark game a little.
+   - An original cabinet illustration at `site/cabinets/<slug>.webp` (420x752 or 840x1504) with a dark, empty screen, and its marquee as a flat sign with the name on one line: `sign` writes `site/signs/<slug>.webp` (1040x200).
+   - `share` draws all link previews from these files. It needs the Orbitron TTF from Google Fonts.
+
+   Previews and clips are recorded play. Cabinets, signs and the emblem are illustrations made with an image model after the games' own art. The bundled font in `site/fonts/` is Orbitron, SIL Open Font License.
+4. Add a short manual under `site/manuals/<slug>/` registered in `site/manuals/manuals.json`. Keep every game's accent color and CRT rect unique in `scripts/generate-site.mjs` (measure the rect against that cabinet's own artwork, never copy another cabinet's), and register the game's aspect in `site/cabinet/cabinet.js` if it is not a tall page-style game.
+5. Commit and let CI build and smoke-test. For tap-driven games with no `controls` entry, check the cabinet at desktop and phone sizes; the `tests/void-relic.spec.ts` suite is the pattern: play a card with real touch input on a phone context, assert the card is consumed, reload and resume with Continue, and that the deployed bundle carries the upstream `LICENSE` notice. Storage-key namespacing is asserted with that game's own key prefix (the suite hard-codes `void-relic.save.v1`), so a new game needs its own literal in its own test; copying the pattern alone does not assert anything.
 
 ## Deploy triggers
 
@@ -107,9 +115,10 @@ Until that fix lands, the game's JS bundle and canvas render correctly, but some
 
 ```sh
 npm ci
-npm run build                      # builds all eight games into dist/
+npm run build                      # builds all games into dist/
 npm run serve                      # serves dist/ on 127.0.0.1:4173
-npm test                           # manifest unit tests
+npm run generate:site              # rewrites the front page and the cabinet pages from games.json
+npm test                           # unit tests: manifest, generated pages, pictures
 npm run smoke                      # Playwright smoke (needs a server or SMOKE_BASE_URL)
 SMOKE_BASE_URL=https://games.cat-herding.net npm run smoke
 ```
