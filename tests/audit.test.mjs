@@ -4,6 +4,7 @@ import {
   BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
   budgetLine, byteBudget, contactSheetHtml, escapeHtml, hasSidewaysScroll,
   isReachable, parseArgs,  screenCoverage, startSteps, summarize, canvasClickPositions,
+  sumBytes, safeImageSrc,
 } from '../scripts/audit-lib.mjs';
 
 test('default base is the live site; --base accepts a local URL', () => {
@@ -19,6 +20,36 @@ test('CLI rejects bad flags, values, viewports and modes', () => {
   assert.throws(() => parseArgs(['--viewports', 'tablet']), /unknown viewport/);
   assert.throws(() => parseArgs(['--modes', 'arcade']), /unknown mode/);
   assert.throws(() => parseArgs(['--only', '']), /at least one value/);
+  assert.throws(() => parseArgs(['--out', '/tmp/x']), /inside the worktree/);
+  assert.throws(() => parseArgs(['--out', '../../elsewhere']), /inside the worktree/);
+  assert.throws(() => parseArgs(['--out', 'C:\\temp']), /inside the worktree/);
+  assert.equal(parseArgs(['--out', '.work/audit-probe']).out, '.work/audit-probe');
+});
+
+test('chunked byte counts ignore missing and non-finite sizes', () => {
+  assert.equal(sumBytes([100, 200, undefined, NaN, Number.POSITIVE_INFINITY, '']), 300);
+  assert.equal(sumBytes(null), 0);
+  assert.equal(sumBytes([]), 0);
+});
+
+test('a start control clipped by its iframe is not reachable', () => {
+  const viewport = { width: 390, height: 844 };
+  const frame = { x: 0, y: 100, width: 390, height: 600 };
+  assert.ok(isReachable({ x: 20, y: 150, width: 100, height: 40 }, viewport, frame));
+  assert.ok(!isReachable({ x: 20, y: 50, width: 100, height: 40 }, viewport, frame));
+  assert.ok(!isReachable({ x: 20, y: 675, width: 100, height: 40 }, viewport, frame));
+  // Without a frame box the original window-only behaviour is preserved.
+  assert.ok(isReachable({ x: 20, y: 50, width: 100, height: 40 }, viewport));
+});
+
+test('contact sheet rejects non-image data URLs and script schemes', () => {
+  const small = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  assert.equal(safeImageSrc(small), small);
+  assert.equal(safeImageSrc('javascript:alert(1)'), '');
+  assert.equal(safeImageSrc('data:text/html,<script>alert(1)</script>'), '');
+  const html = contactSheetHtml([{ label: 'x', before: 'javascript:alert(1)', after: small, detail: '' }], 'http://localhost');
+  assert.ok(!html.includes('src="javascript:'));
+  assert.ok(html.includes(`src="${small}"`));
 });
 
 test('CLI narrows the run to selected games, modes and viewports', () => {

@@ -18,11 +18,13 @@ export function parseArgs(argv: string[]): {
   modes: string[];
   viewports: string[];
 };
+export function sumBytes(values: unknown[] | null | undefined): number;
+export function safeImageSrc(value: unknown): string;
 export function byteBudget(slug: string): number;
 export function budgetLine(slug: string, bytes?: number): string;
 export function hasSidewaysScroll(metrics: { scrollWidth: number; innerWidth: number }): boolean;
 export function screenCoverage(screen: { width: number; height: number } | null, viewport: { width: number; height: number }): number;
-export function isReachable(box: { x: number; y: number; width: number; height: number } | null, viewport: { width: number; height: number }): boolean;
+export function isReachable(box: { x: number; y: number; width: number; height: number } | null, viewport: { width: number; height: number }, frameBox?: { x: number; y: number; width: number; height: number } | null): boolean;
 export function summarize(cases: Array<Record<string, any>>): { ok: boolean; reasons: string[] };
 export function escapeHtml(value: unknown): string;
 export function contactSheetHtml(

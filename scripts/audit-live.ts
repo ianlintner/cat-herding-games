@@ -16,13 +16,16 @@ import { fileURLToPath } from 'node:url';
 import {
   SCREEN_SELECTORS, VIEWPORTS, AFTER_START_KEYS, canvasClickPositions, PRE_START_DISMISS, byteBudget,
   budgetLine, contactSheetHtml, hasSidewaysScroll, isReachable, parseArgs,
-  screenCoverage, startSteps, summarize,
+  screenCoverage, startSteps, summarize, sumBytes,
 } from './audit-lib.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 type Game = { slug: string; title: string; smokePath?: string; kind?: string };
 const { games } = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8')) as { games: Game[] };
 const opts = parseArgs(process.argv.slice(2));
+for (const slug of opts.only) {
+  if (!games.some((g) => g.slug === slug)) throw new Error(`unknown --only game: ${slug}`);
+}
 const selected = games.filter((g) => !opts.only.length || opts.only.includes(g.slug));
 if (!selected.length) throw new Error(`no games matched --only ${opts.only.join(',')}`);
 
@@ -64,6 +67,7 @@ function track(page: Page) {
   const failedRequests: string[] = [];
   const httpErrors: string[] = [];
   const sizes: number[] = [];
+  const pending = new Set<Promise<void>>();
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 400));
   });
@@ -78,10 +82,22 @@ function track(page: Page) {
       sizes.push(length);
     } else {
       // Chunked responses have no content-length; count the actual body.
-      void r.body().then((body) => { sizes.push(body.byteLength); }).catch(() => {});
+      // Keep the promise: bytes() must not be read while it is still pending,
+      // or chunked WASM/clip downloads are under-counted in the report.
+      const task = r.body().then((body) => { sizes.push(body.byteLength); })
+        .catch(() => {}).finally(() => { pending.delete(task); });
+      pending.add(task);
     }
   });
-  return { consoleErrors, failedRequests, httpErrors, bytes: () => sizes.reduce((a, b) => a + b, 0) };
+  return {
+    consoleErrors, failedRequests, httpErrors,
+    /** Sum only finite byte counts; call after settle(). */
+    bytes: () => sumBytes(sizes),
+    settle: async () => {
+      // New responses can arrive while we wait (lazy assets, audio CDNs).
+      while (pending.size) await Promise.all([...pending]);
+    },
+  };
 }
 
 async function mainPageMetrics(page: Page) {
@@ -182,8 +198,11 @@ for (const game of selected) {
         await handle.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
 
         const box = await handle.boundingBox();
+        const frameBox = mode === 'cabinet'
+          ? await page.locator('#game-frame').boundingBox().catch(() => null)
+          : null;
         result.startControl.box = box;
-        result.startControl.reachable = isReachable(box, viewport);
+        result.startControl.reachable = isReachable(box, viewport, frameBox);
         result.scroll.top = await mainPageMetrics(page);
         if (mode === 'cabinet') result.scroll.frame = await frameMetrics(page);
         result.sidewaysScroll = hasSidewaysScroll(result.scroll.top) ||
@@ -232,8 +251,8 @@ for (const game of selected) {
         await page.screenshot({ path: beforeFile, timeout: 30_000 }).catch(() => {});
         await page.screenshot({ path: afterFile, timeout: 30_000 }).catch(() => {});
       }
-      // Body-size promises settle during the run; give late chunks a moment.
-      await page.waitForTimeout(300);
+      // All chunked body reads must settle before bytes/budgets are frozen.
+      await tracker.settle();
       result.consoleErrors = tracker.consoleErrors;
       result.failedRequests = tracker.failedRequests;
       result.httpErrors = tracker.httpErrors;

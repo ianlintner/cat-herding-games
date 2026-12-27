@@ -99,8 +99,14 @@ export function parseArgs(argv) {
     if (!KNOWN_FLAGS.has(flag)) throw new Error(`unknown flag: --${flag}`);
     const value = argv[++i];
     if (value === undefined || value.startsWith('--')) throw new Error(`--${flag} needs a value`);
-    if (flag === 'base' || flag === 'out') {
-      opts[flag] = value;
+    if (flag === 'base') {
+      opts.base = value;
+    } else if (flag === 'out') {
+      // Results must stay inside the worktree: no absolute paths or traversal.
+      if (value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value) || value.split(/[\\/]/).includes('..')) {
+        throw new Error('--out must be a relative path inside the worktree');
+      }
+      opts.out = value;
     } else {
       const list = value.split(',').map((s) => s.trim()).filter(Boolean);
       if (!list.length) throw new Error(`--${flag} needs at least one value`);
@@ -128,6 +134,14 @@ export function byteBudget(slug) {
   return BYTE_BUDGETS[slug] ?? DEFAULT_BYTE_BUDGET;
 }
 
+/** Sum byte counts, ignoring missing/non-finite values. */
+export function sumBytes(values) {
+  return (values ?? []).reduce((total, value) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? total + n : total;
+  }, 0);
+}
+
 /** Human-readable budget line for the report and contact sheet. */
 export function budgetLine(slug, bytes) {
   const budget = byteBudget(slug);
@@ -153,14 +167,20 @@ export function screenCoverage(screen, viewport) {
 
 /**
  * True when a start control's box is fully inside the window and big enough
- * to be pressed. Boxes in an iframe use iframe-relative coordinates.
+ * to be pressed. Playwright reports boxes relative to the main frame viewport
+ * even for elements inside an iframe; pass the iframe's box as `frameBox` so
+ * a control clipped by the frame is not counted as reachable.
  */
-export function isReachable(box, viewport) {
+export function isReachable(box, viewport, frameBox = null) {
   if (!box || box.width <= 0 || box.height <= 0) return false;
   const slack = 1;
-  return box.x >= -slack && box.y >= -slack &&
-    box.x + box.width <= viewport.width + slack &&
-    box.y + box.height <= viewport.height + slack;
+  const left = Math.max(0, frameBox?.x ?? 0);
+  const top = Math.max(0, frameBox?.y ?? 0);
+  const right = Math.min(viewport.width, frameBox ? frameBox.x + frameBox.width : viewport.width);
+  const bottom = Math.min(viewport.height, frameBox ? frameBox.y + frameBox.height : viewport.height);
+  return box.x >= left - slack && box.y >= top - slack &&
+    box.x + box.width <= right + slack &&
+    box.y + box.height <= bottom + slack;
 }
 
 /** Compact failure summary used to set the process exit code. */
@@ -180,6 +200,12 @@ export function summarize(cases) {
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+/** Only embedded data images are allowed in the self-contained sheet. */
+export function safeImageSrc(value) {
+  const src = String(value ?? '');
+  return /^data:image\/(png|jpeg|gif);base64,[a-z0-9+/=\s]+$/i.test(src) ? src : '';
+}
+
 /** Escape text for embedding in the self-contained HTML report. */
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ESCAPES[ch]);
@@ -195,8 +221,8 @@ export function contactSheetHtml(rows, meta = {}) {
     <figure class="case">
       <figcaption>${escapeHtml(row.label)}</figcaption>
       <div class="shots">
-        <div><span>before</span><img src="${escapeHtml(row.before)}" alt="before starting ${escapeHtml(row.label)}"></div>
-        <div><span>after</span><img src="${escapeHtml(row.after)}" alt="after starting ${escapeHtml(row.label)}"></div>
+        <div><span>before</span><img src="${escapeHtml(safeImageSrc(row.before))}" alt="before starting ${escapeHtml(row.label)}"></div>
+        <div><span>after</span><img src="${escapeHtml(safeImageSrc(row.after))}" alt="after starting ${escapeHtml(row.label)}"></div>
       </div>
       <p>${escapeHtml(row.detail)}</p>
     </figure>`).join('\n');
