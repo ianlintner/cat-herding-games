@@ -7,7 +7,8 @@ const meta = JSON.parse(readFileSync(join(ROOT, 'site/cabinet/games-meta.json'),
 const games: { slug: string; title: string }[] = meta.games;
 
 const NES = new Set(['cat-herding', '8bitspace', 'pawfall', 'guild-and-greed']);
-const WIDE = new Set(['nyan-noodle', 'primordial-swamp', 'shark-city-showdown']);
+// Void Relic is a DOM/SVG roguelike with a 16:9 layout, not a tall page game.
+const WIDE = new Set(['nyan-noodle', 'primordial-swamp', 'shark-city-showdown', 'void-relic']);
 const PAGE = new Set(['monster-league-arcade', 'space-tycoon', 'astrolog']);
 const SIZES = [
   { width: 1366, height: 768 },
@@ -418,7 +419,7 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).not.toHaveClass(/rail-open/);
   });
 
-  test('before/after screenshots of all 10 games at 1366x768', async ({ page }) => {
+  test('before/after screenshots of all 11 games at 1366x768', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     for (const game of games) {
       await openGame(page, game.slug);

@@ -14,7 +14,7 @@
   },
   "cover": {
     "art": "cover",
-    "tagline": "Chart the Rim. Crack the Vaults. Burn the Dreadnought."
+    "tagline": "Chart the Rim. Crack the Vaults. Break the Drednot."
   },
   "roguelike": true,
   "pages": [
@@ -25,26 +25,27 @@
         {
           "kind": "img",
           "src": "img/title.png",
-          "caption": "The 8BITSPACE title screen. Choose Continue, New Run, or enter a 4-digit Seed.",
+          "caption": "The 8BITSPACE title screen. Continue stays grey until you have a save.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Welcome to the Outer Rim, merc! On boot, press **A** or **Start** on the title menu:"
+          "text": "Welcome to the Outer Rim, salvager! Move the cursor and press **A** or **Start**:"
         },
         {
           "kind": "list",
           "items": [
-            "**Continue** — Resume your battery-backed run (dimmed if no save exists).",
-            "**New Run** — Generate a fresh galaxy. If a save exists, press **A** twice to confirm **Erase save?**.",
-            "**Seed** — Dial any 4-hex-digit **Run Seed** (`0x0001`–`0xFFFF`) with the D-pad to share or replay a galaxy."
+            "**Continue**: pick up your battery-saved run.",
+            "**New Run**: a fresh galaxy. If a save exists, press **A** again at **Erase save?**",
+            "**Seed**: dial four digits (`0`–`F`) with the D-pad to share or replay a galaxy.",
+            "**Kit**: once you reach Rank C, total 25 kills over finished runs, or win once, New Run also offers new starting kits."
           ]
         },
         {
           "kind": "callout",
           "tone": "tip",
           "title": "Signal Log",
-          "text": "Leave the title screen idle for 20 seconds to view the Signal Log attract transmission."
+          "text": "Leave the title screen alone for 20 seconds and a transmission comes through."
         }
       ]
     },
@@ -56,19 +57,19 @@
           "kind": "art",
           "id": "pilot_portrait",
           "float": "right",
-          "caption": "Vega and Quartermaster Oya at the Station Ops Board."
+          "caption": "Vega and the Quartermaster aboard Halcyon Station."
         },
         {
           "kind": "p",
-          "text": "**The Outer Rim went dark sixty cycles ago.** Only drifting vaults, gutted derelicts, and pirate skiffs remain along the dead shipping lanes."
+          "text": "**The Outer Rim went dark sixty cycles ago.** Only drifting vaults, dead wrecks and pirate fleets remain along the old shipping lanes."
         },
         {
           "kind": "p",
-          "text": "You are **Vega**, a freelance bounty hunter operating out of the last functioning orbital station. Quartermaster Oya's long-range sensors just picked up a capital-class signature far to the southeast."
+          "text": "You are **Vega**, a salvager flying out of **Halcyon**, the station at the middle of the map. Halcyon hands out contracts, and a better Rank opens more of the galaxy."
         },
         {
           "kind": "p",
-          "text": "Salvage credits from the station vault, upgrade your ship and sidearm, raid deep-space wrecks, and hunt down the **Drednot**—it's a one-way fight."
+          "text": "Out on the Rim the pirates gather under the **Crown**. Win the **Nav Key** from the Frigate in its lair, reach the Crown, and break the flagship **Drednot**. The Crown moves every run, so check your chart!"
         }
       ]
     },
@@ -79,19 +80,19 @@
         {
           "kind": "controller",
           "buttons": {
-            "dpad": "Move Vega / Fly ship / Navigate menus (Arrow keys)",
-            "a": "Talk, interact, confirm, advance dialog (X key)",
+            "dpad": "Walk, fly, move menu cursors (Arrow keys)",
+            "a": "Talk, open, confirm, next message (X key)",
             "b": "Cancel, go back, close menus (Z key)",
-            "start": "Open 5-tab Status & Inventory menu (Enter)",
-            "select": "Sector Map in space / Minimap in dungeons (Shift)"
+            "start": "Open the 5-tab status menu (Enter)",
+            "select": "Sector Map in space, floor map in dungeons (Shift)"
           },
-          "note": "Keyboard defaults shown in parentheses for the web emulator."
+          "note": "Keyboard keys for the web player are in brackets."
         },
         {
           "kind": "callout",
           "tone": "note",
-          "title": "Tip on Dialogs",
-          "text": "Press **A** to advance Ops Comms transmissions when the downward triangle appears in the lower-right corner."
+          "title": "Reading Messages",
+          "text": "Press **A** to move on when the little marker shows in the lower-right corner of a message."
         }
       ]
     },
@@ -102,73 +103,151 @@
         {
           "kind": "img",
           "src": "img/station.png",
-          "caption": "Your home station (Sector 0) with Ops Comms briefing you on controls.",
+          "caption": "The Station Concourse. The airlock is the door at the bottom.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Every run begins aboard the orbital station. Explore the deck and press **A** when facing a fixture or officer:"
+          "text": "Every run begins here. Touch a fixture and press **A**:"
         },
         {
           "kind": "list",
           "items": [
-            "**Med Bay** — **PATCH UP** restores full **HP** and **AP** for **15 CR** (and saves your game).",
-            "**Supply Depot** — Buy and sell gear, ammo, and field kits.",
-            "**Quartermaster Oya** — Checks the Ops Board and reminds you of the southeast capital signature.",
-            "**Vault Hatch** — Upper-left bay entrance to a 3-floor **Vault** dungeon.",
-            "**Airlock** — Launch into **Deep Space**."
+            "**Med Bay**: refills HP and AP for **15 CR**. All four choices do the same job.",
+            "**Supply Depot**: buy and sell gear and field kits.",
+            "**Shipyard**: permanent ship upgrades for this run.",
+            "**Bounty Board**: contracts for pay and Rank. It may be blank until your first launch.",
+            "**Vault Hatch**: the 3-floor vault under the station.",
+            "**Airlock**: out to space. Docking again repairs your **Hull**, refills AP and saves, all free."
           ]
         }
       ]
     },
     {
-      "title": "The Overworld",
+      "title": "Deep Space",
       "banner": "secondary",
       "blocks": [
         {
           "kind": "img",
           "src": "img/space.png",
-          "caption": "Flying through Deep Space past a station dock and a habitable green planet.",
+          "caption": "A planet in sector 7-5. The panel shows Hull, AP, credits, ammo and sector.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Once through the airlock, you pilot your starfighter across **63 space sectors** (`0` to `62`) in an 8x8 grid."
+          "text": "Space is a **16x16** chart of **256 sectors**, with the station at **7-7**. Fly off one edge of the screen to reach the next sector, and fly into an icon to enter it."
         },
         {
           "kind": "list",
           "items": [
-            "**Random Encounters** — Hostile raiders ambush you as you cruise between sectors.",
-            "**Planets** — Fly into a green world to touch down on the surface for salvage.",
-            "**Dungeon Portals** — Enter **Derelict**, **Mines**, or **Ruins** sites floating in space.",
-            "**Station Dock** — Return to Sector 0 to dock, heal, and resupply."
+            "**Ambushes**: each new sector may hide a raider, about 1 in 17 near home and 1 in 8 on the Rim.",
+            "**Asteroids**: cost 1 Hull and double the ambush risk.",
+            "**Nebulas**: halve the ambush risk.",
+            "**Ion clouds**: cost 1 ship AP.",
+            "**Sites**: Derelicts, Mines, Ruins and Vaults. A cleared site stays closed."
           ]
         }
       ]
     },
     {
-      "title": "How Sectors Connect",
+      "title": "Rings, Rank & the Crown",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "The galaxy is built in rings around the station. Farther out means tougher foes and better pay. Comms will turn you back if you lack the right papers:"
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Ring",
+            "Distance",
+            "You Need"
+          ],
+          "rows": [
+            [
+              "0: Home",
+              "0–2 sectors",
+              "Nothing"
+            ],
+            [
+              "1",
+              "3–4 sectors",
+              "Rank D (6 points)"
+            ],
+            [
+              "2",
+              "5–6 sectors",
+              "Rank C (25 points)"
+            ],
+            [
+              "3: The Rim",
+              "7+ sectors",
+              "Rank B (60 points) + Nav Key"
+            ]
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Rank points** come from contracts, dungeon guardians and bosses, and some signals.",
+            "**Rank is yours to keep** from run to run. The Nav Key is not.",
+            "**The Nav Key** belongs to the **Frigate** in the ring 2 **Lair**.",
+            "**The Crown** is always in ring 3, in a new sector each run. The **Drednot** waits there."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reading the Sector Map",
       "banner": "accent",
       "blocks": [
         {
           "kind": "img",
           "src": "img/sector_map.png",
-          "caption": "Press SELECT in space to open the fog-of-war Sector Map.",
+          "caption": "SELECT opens the Sector Map. The Crown is marked from the start.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Space sectors connect edge-to-edge on an 8x8 chart (63 active sectors; the bottom-right corner cell is void). Press **Select** anytime in space to read your chart:"
+          "text": "Every symbol is named in the on-screen **KEY**. Move the brackets with the **D-pad**. **TARGET** tells you what is there, how many jumps away it is and what blocks you. **B** closes the map."
         },
         {
           "kind": "table",
-          "head": ["Glyph", "Meaning", "Notes"],
+          "head": [
+            "On the KEY",
+            "What It Marks"
+          ],
           "rows": [
-            ["X", "Here", "Your current sector"],
-            ["O / .", "Seen / Near", "Visited sectors and adjacent neighbors"],
-            ["D / P", "Dock / Gate", "Station dock and themed dungeon portals"],
-            ["!", "Deep Signal", "Sector 62 (6, 7): the Drednot beacon"]
+            [
+              "YOU / STATION / OUTPOST",
+              "You, home, and friendly docks"
+            ],
+            [
+              "PLANET / SITE",
+              "Landings and dungeons"
+            ],
+            [
+              "LAIR / CROWN",
+              "The Frigate and the Drednot"
+            ],
+            [
+              "HAZARD / SIGNAL",
+              "Rough space and timed events"
+            ],
+            [
+              "CACHE",
+              "The planet for a RETRIEVE contract"
+            ],
+            [
+              "VISITED / UNKNOWN",
+              "Charted space and fog"
+            ]
           ]
+        },
+        {
+          "kind": "p",
+          "text": "The map counts rings from **R1**. Contracts count from **R0**."
         }
       ]
     },
@@ -179,19 +258,71 @@
         {
           "kind": "img",
           "src": "img/overworld.png",
-          "caption": "Landing on a planet surface. Watch for hostile fauna near the LZ!",
+          "caption": "A supply cache at upper left, and hostile fauna to the right.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Touch a planet in space to land on foot. Your surface scan orders are simple: **clear the LZ, crack the supply cache, and return to your ship.**"
+          "text": "Fly into a planet to land. Each surface is **4x4 screens**, with trails joining them all. Wild things attack as you walk, so keep an eye on HP."
         },
         {
           "kind": "list",
           "items": [
-            "**Supply Cache** — Press **A** on the crate to salvage **20–35 CR** plus a 50% chance at a field item (**MEDKIT**, **STIMPACK**, **NANO REP**, or **EMP GRN**).",
-            "**Takeoff Pad** — Walk back onto your ship pad to launch into orbit."
+            "**Supply Caches**: 2 to 4 per planet. Press **A** at one for **20–35 CR** and a 50% chance of a field item.",
+            "**Cave**: a dungeon entrance in the corner farthest from your ship.",
+            "**Bad ground**: ice and thorns cost 1 HP, lava costs 3, and quicksand brings more fights. None of it can finish you off.",
+            "**Landing Pad**: step back onto it to take off."
           ]
+        }
+      ]
+    },
+    {
+      "title": "Contracts & Outposts",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/board.png",
+          "caption": "The Bounty Board. Offers are on top, and jobs you have taken are below.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Press **A** to take a job. Carry up to **three**, or **four** at Rank S (220 points). When one says **DONE**, press **A** on it at any board to get paid. Pay and Rank grow with each ring:"
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Job",
+            "Do This",
+            "Ring 0 Pay"
+          ],
+          "rows": [
+            [
+              "CLEAR",
+              "Beat the site's final boss",
+              "80 CR"
+            ],
+            [
+              "RETRIEVE",
+              "Crack the marked planet's cache, one screen right of the landing pad",
+              "40 CR"
+            ],
+            [
+              "ANSWER",
+              "Reach a signal in time",
+              "30 CR"
+            ],
+            [
+              "HUNT",
+              "Beat a bounty (ring 1 and out)",
+              "120 CR in ring 1"
+            ]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "**Outposts** have a board, a shop, an inn, a paid repair dock and locals with rumours. Stock, inn price and repair price rise with the ring."
         }
       ]
     },
@@ -202,21 +333,26 @@
         {
           "kind": "img",
           "src": "img/ship_combat.png",
-          "caption": "Ship-to-ship combat against a Corsair. Ammo and EN appear on your HUD.",
+          "caption": "A WSPDRN closes in. Your Hull and AP are in the SHIP window.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Battles are turn-based against packs of **1–3** identical vessels. Faster ships act first with a pre-emptive strike."
+          "text": "Space battles are turn-based and always **one on one**. A faster enemy strikes first."
         },
         {
           "kind": "list",
           "items": [
-            "**SHOOT** — Fires cannons using Ship **MIGHT** (+1 AP regen).",
-            "**MISSILE** — Spends 1 **MISSILES** ammo for **1.5x** Ship **AIM** damage.",
-            "**SHIELD / EVADE** — Defensive stance (+2 total AP on SHIELD).",
-            "**SKILL / ITEM / RUN** — Activate ship skills, use **NANO REP**, or flee."
+            "**SHOOT**: fire cannons with ship **MIGHT**.",
+            "**MISSILE**: spend one missile for **1.5x** damage using ship **AIM**.",
+            "**SHIELD**: halve the hit and gain an extra AP.",
+            "**EVADE**: a chance to dodge the attack. **REFLEX** helps.",
+            "**MORE**: keep pressing Down for **SKILL**, **ITEM** and **RUN**."
           ]
+        },
+        {
+          "kind": "p",
+          "text": "You regain **1 AP** each turn you attack or defend."
         }
       ]
     },
@@ -227,19 +363,20 @@
         {
           "kind": "img",
           "src": "img/dungeon.png",
-          "caption": "Vault B1: procedurally generated rooms with hazards, caches, and stairs.",
+          "caption": "Vault B1. The entry pad is at Vega's feet. The red rubble is harmless.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Every dungeon—**Vault**, **Derelict**, **Mines**, or **Ruins**—generates **3 floors** (`B1`–`B3`) from your run seed. Press **Select** to check the floor minimap."
+          "text": "The station vault has **3** floors. Other dungeons have **2** in ring 0, then **3**, **4** and **5** farther out. Press **Select** for the floor map."
         },
         {
           "kind": "list",
           "items": [
-            "**Branch Caches** — Side rooms hold chests with **20–65 CR** (scales by depth) and a 50% item drop.",
-            "**Guardians** — Defeat the **Warmech** on B1/B2 or the floor-3 **Boss** to unlock the stairs.",
-            "**Retreat Pad** — Stand on the entry pad and press **A** twice to abort the run and keep all earned XP and loot."
+            "**Caches**: face the chest and press **A** for **20 CR** or more. Deeper floors pay better, and half hold an item.",
+            "**Other dungeons** add tiles that cost 2 HP and, from the second floor, locked doors. Walk into the key room to collect its key.",
+            "**Guardians**: a **WARMECH** blocks the stairs on each floor until the last, where the boss waits.",
+            "**Retreat**: on the first room's entry pad, press **A**, read the warning, then press **A** again. You keep all XP and loot."
           ]
         }
       ]
@@ -251,21 +388,27 @@
         {
           "kind": "img",
           "src": "img/char_combat.png",
-          "caption": "Vega faces a trio of Reavers. Use Left/Right to target A, B, or C.",
+          "caption": "Two Reavers! Use Left and Right to pick target A or B.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "On foot, Vega fights packs of **1–3** enemies. Damage is `ATK - DEF/2` with ±7 variance and a ~6% **Critical Hit** (+50% damage)."
+          "text": "On foot, Vega meets packs of **1–3**. Early foes come in ones and twos. Damage is attack minus half of defense, give or take about 7, with a 1-in-16 chance of a **critical hit** (+50%)."
         },
         {
           "kind": "list",
           "items": [
-            "**MELEE** — Strike with **MIGHT** (+1 AP).",
-            "**SHOOT** — Fire your sidearm using **AIM** (+1 AP).",
-            "**BLOCK** — Brace for impact and gain **+2 AP** total.",
-            "**SKILL / ITEM / RUN** — Use merc skills, consumables, or flee (pack size lowers flee odds)."
+            "**MELEE**: strike with **MIGHT**.",
+            "**SHOOT**: fire your sidearm with **AIM**.",
+            "**BLOCK**: halve the next hit and gain an extra AP.",
+            "**MORE**: keep pressing Down for **SKILL**, **ITEM** and **RUN**. Bigger packs are harder to flee."
           ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Burn, Poison & Shock",
+          "text": "Burn and poison sting each round, and shock can cost a turn. A **STIMPACK** cures poison."
         }
       ]
     },
@@ -276,48 +419,162 @@
         {
           "kind": "img",
           "src": "img/shop.png",
-          "caption": "The Supply Depot compares equipment bonuses before you spend credits.",
+          "caption": "COMPARE shows the change before you spend a credit.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Use **Left/Right** to switch between **BUY**, **SELL** (50% value), and **EXIT**. Both Vega and your ship hold **6 inventory slots** (stacks up to 9)."
+          "text": "**Left/Right** picks **BUY**, **SELL** (half price) or **EXIT**. Vega and the ship carry **6 stacks** each, up to 9 per stack. Gear you buy goes on at once and replaces the old piece."
         },
         {
           "kind": "table",
-          "head": ["Item", "Track / Effect", "Cost"],
+          "head": [
+            "Item",
+            "Effect",
+            "Cost"
+          ],
           "rows": [
-            ["MEDKIT / NANO REP", "Heal 20 HP (Merc / Ship)", "10 CR"],
-            ["STIMPACK", "Restore 5 AP (Both)", "8 CR"],
-            ["EMP GRN", "12 combat dmg (Merc)", "15 CR"],
-            ["MISSILES", "Ship missile ammo (per unit)", "2 CR"],
-            ["PLASMA R / CBT SUIT", "+3 AIM / +3 ARMOR (Merc)", "40 / 35 CR"],
-            ["TECH MOD", "+2 TECH (Merc)", "30 CR"]
+            [
+              "MEDKIT / NANO REP",
+              "Heal 20 HP / 20 Hull",
+              "10 CR"
+            ],
+            [
+              "STIMPACK",
+              "Restore 5 AP",
+              "8 CR"
+            ],
+            [
+              "EMP GRN",
+              "12 damage in a fight on foot",
+              "15 CR"
+            ],
+            [
+              "MISSILES",
+              "Ship ammo, sold in threes",
+              "6 CR"
+            ],
+            [
+              "PLASMA R / CBT SUIT",
+              "+3 AIM / +3 ARMOR",
+              "40 / 35 CR"
+            ],
+            [
+              "TECH MOD",
+              "+2 TECH",
+              "30 CR"
+            ],
+            [
+              "HULL PLT / BOOST EN",
+              "Ship +3 ARMOR / +2 REFLEX",
+              "40 / 35 CR"
+            ]
           ]
         }
       ]
     },
     {
-      "title": "Status, Skills & Your Ship",
+      "title": "The Shipyard",
       "banner": "primary",
       "blocks": [
         {
           "kind": "img",
-          "src": "img/pause.png",
-          "caption": "Press Start for the 5-tab menu: STATUS, EQUIP, ITEMS, SKILLS, and SHIP.",
+          "src": "img/shipyard.png",
+          "caption": "Four upgrade tracks and a missile selector.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Vega and your ship each track five stats: **MIGHT** (attack), **AIM** (ranged/missiles), **TECH** (max AP & heal bonus), **ARMOR** (defense & max HP/Hull), and **REFLEX** (speed & flee)."
+          "text": "Upgrades last for the whole run. The yard sells **Mark 1** and **Mark 2** of each track, and Mark 2 needs **Rank D**."
         },
         {
           "kind": "table",
-          "head": ["Track", "Skills (Unlock Lv / AP)", "Ship Gear"],
+          "head": [
+            "Track",
+            "Each Mark Adds",
+            "Mk 1 / Mk 2"
+          ],
           "rows": [
-            ["Merc", "MEDKIT (L1/3), PWRSTRIK (L2/4), FOCUS (L4/3)", "—"],
-            ["Ship", "REPAIR (L1/3), BARRAGE (L2/5), OVRCHARG (L4/4)", "HULL PLT (+3 ARM, 40 CR)"],
-            ["Ship", "—", "BOOST EN (+2 REF, 35 CR)"]
+            [
+              "CANNON",
+              "+4 ship MIGHT",
+              "60 / 150 CR"
+            ],
+            [
+              "HULL",
+              "+3 ship ARMOR and more Hull",
+              "60 / 150 CR"
+            ],
+            [
+              "ENGINE",
+              "+2 ship REFLEX, easier escapes",
+              "50 / 120 CR"
+            ],
+            [
+              "SYSTEMS",
+              "+2 ship TECH and more AP",
+              "70 / 170 CR"
+            ]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "**SYSTEMS Mark 2** unlocks **EMP** missiles, which can shock a target. Then use the **MISSILES** row to pick a type."
+        }
+      ]
+    },
+    {
+      "title": "Status & Skills",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/pause.png",
+          "caption": "Start opens STATUS, EQUIP, ITEMS, SKILLS and SHIP. Left/Right changes tabs.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "**MIGHT** and **AIM** deal damage. **TECH** adds AP and healing. **ARMOR** adds defense and HP. **REFLEX** is speed. You can also turn **SFX** and **MUSIC** on or off here."
+        },
+        {
+          "kind": "table",
+          "head": [
+            "Level",
+            "Vega (AP)",
+            "Ship (AP)"
+          ],
+          "rows": [
+            [
+              "1",
+              "MEDKIT (3), heal",
+              "REPAIR (3), heal"
+            ],
+            [
+              "3",
+              "PWRSTRIK (4), 2x hit",
+              "BARRAGE (5), 2x hit"
+            ],
+            [
+              "6",
+              "FRAG (5), hits all",
+              "FLAK (6), hits all"
+            ],
+            [
+              "9",
+              "FOCUS (3), next hit +50%",
+              "OVRCHARG (4), next hit +50%"
+            ],
+            [
+              "12",
+              "RAILSHOT (5), 3x hit",
+              "RAILGUN (6), 3x hit"
+            ],
+            [
+              "15",
+              "TRIAGE (5), big heal",
+              "NANOBOTS (5), big heal"
+            ]
           ]
         }
       ]
@@ -328,35 +585,39 @@
       "blocks": [
         {
           "kind": "h",
-          "text": "Dungeon Hostiles & Floor Bosses"
+          "text": "Dungeon Hostiles & Site Bosses"
         },
         {
           "kind": "p",
-          "text": "Deeper floors (`B1` → `B3`) pull from tougher enemy tiers. Mid-floor exit rooms are guarded by a **WARMECH** (26 HP), and floor 3 holds the site boss:"
+          "text": "Bosses are weaker near home and reach full strength in ring 3. Each one powers up at half health!"
         },
         {
           "kind": "grid",
           "cols": 2,
           "items": [
             {
-              "name": "RAT-BOT & SECDRON",
-              "text": "Tier 0 scouts (6–7 HP). Fast, fragile, and often drop NANO REP."
-            },
-            {
-              "name": "REAVER & RAIDER",
-              "text": "Tier 1 bruisers (14–16 HP) patrolling early vault corridors."
+              "name": "RAT-BOT, SECDRON & SCRAPER",
+              "text": "Small station machines, 6–8 HP alone. A SCRAPER can burn you."
             },
             {
               "name": "BIOHORR & PHANTOM",
-              "text": "Tier 3 hazards (20–24 HP) lurking in deep ruins and derelicts."
+              "text": "Deep-dungeon horrors, 20–24 HP. BIOHORR poisons and heals. PHANTOM may slip away."
             },
             {
-              "name": "WRECKER (48 HP)",
-              "text": "Derelict & Mines boss. Guaranteed CBT SUIT drop on defeat."
+              "name": "WARDEN",
+              "text": "Vault boss, up to 60 HP. Always drops a PLASMA R."
             },
             {
-              "name": "WARDEN (60 HP)",
-              "text": "Vault & Ruins boss. Guaranteed PLASMA R drop on defeat."
+              "name": "BROODMA",
+              "text": "Derelict boss, up to 54 HP, with an acid second wind. Drops a LEECHFNG."
+            },
+            {
+              "name": "WRECKER",
+              "text": "Mines boss, up to 48 HP. Slow and heavy. Drops a CBT SUIT."
+            },
+            {
+              "name": "ORACLE",
+              "text": "Ruins boss, up to 54 HP, and very quick. Drops an OCULUS."
             }
           ]
         }
@@ -368,12 +629,12 @@
       "blocks": [
         {
           "kind": "h",
-          "text": "Void Raiders & The Dreadnought"
+          "text": "Void Raiders & the Drednot"
         },
         {
           "kind": "img",
           "src": "img/medbay.png",
-          "caption": "Patch up at the Med Bay (15 CR) before challenging Sector 62!",
+          "caption": "Before a big fight, PATCH UP refills HP and AP for 15 CR.",
           "frame": "screenshot"
         },
         {
@@ -382,48 +643,54 @@
           "items": [
             {
               "name": "SKIFF & WSPDRN",
-              "text": "Fast Outer-Rim interceptors (9–10 HP, SPD 6) near the station."
+              "text": "Quick little raiders near home, 9–10 HP."
             },
             {
-              "name": "CORSAIR & MARAUDR",
-              "text": "Heavy pirate raiders (24–28 HP) prowling mid and far sectors."
+              "name": "CORSAIR, CRUISER & MARAUDR",
+              "text": "Heavy ships from ring 1 outward, 24–28 HP."
             },
             {
-              "name": "FRIGATE (50 HP)",
-              "text": "Armored warship. Guaranteed BOOST EN drop (100%)."
+              "name": "FRIGATE",
+              "text": "Holds the ring 2 Lair with 147 HP. Beat it for the Nav Key and a BOOST EN."
             },
             {
-              "name": "DREDNOT (64 HP)",
-              "text": "Final boss at Sector 62 (!). Destroy it to win the run!"
+              "name": "DREDNOT",
+              "text": "The final boss, under the Crown in ring 3. 64 HP behind thick armor. Destroy it to win the run!"
             }
           ]
         }
       ]
     },
     {
-      "title": "Death & Battery Save",
+      "title": "Death, Victory & Saving",
       "banner": "primary",
       "blocks": [
         {
           "kind": "img",
           "src": "img/gameover.png",
-          "caption": "Game Over: your last battery save keeps your credits, level, and gear.",
+          "caption": "The run summary. A tenth of your credits goes to the bank.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "8BITSPACE uses battery-backed SRAM (`SaveData v4`) to auto-save after every **battle victory**, **shop or Med Bay visit**, **cache crack**, and **station dock**."
+          "text": "The battery saves as you go: after each sector jump, victory, purchase, cache and docking. Switch off any time and choose **Continue**."
         },
         {
           "kind": "callout",
           "tone": "warning",
-          "title": "What Happens When You Fall",
-          "text": "If Vega's **HP** or your ship's **HULL** hits `0`, your current dungeon and step progress are lost—but all **credits, gear, level, and XP** from your last save survive! Press **Start** to reload."
+          "title": "When You Fall",
+          "text": "At **0 HP** or **0 Hull** the run is over. Credits, gear, level and galaxy are gone, and there is no Continue. **10%** of your credits is banked, and your **Rank** stays."
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "When You Win",
+          "text": "Half of your credits is banked, and the next run becomes **New Game+** with tougher enemies and richer rewards. The bank is a running record. There is nothing to spend it on yet."
         }
       ]
     },
     {
-      "title": "Bounty Hunter's Tips",
+      "title": "Salvager's Tips",
       "banner": "accent",
       "blocks": [
         {
@@ -436,10 +703,12 @@
           "kind": "list",
           "ordered": true,
           "items": [
-            "**Farm the Station Vault First** — Clear B1 caches and retreat via the entry pad (press **A** twice) to bank safe early credits.",
-            "**Guard for AP** — **BLOCK** and **SHIELD** grant **+2 AP** total, letting you chain **PWRSTRIK** or **BARRAGE** (2x damage).",
-            "**Focus Up** — **FOCUS** and **OVRCHARG** boost your next attack by **+50%**.",
-            "**Pack Missiles** — At **2 CR** each, a 9-pack of **MISSILES** melts the **DREDNOT** fast."
+            "**Launch, then dock.** The Bounty Board fills up, and a job near home pays 40 to 80 CR.",
+            "**Work the station vault.** Open its caches, then use the entry pad to walk out with your loot.",
+            "**Guard for AP.** **BLOCK** and **SHIELD** give **2 AP** in all and halve the hit.",
+            "**Mind the clock.** Signals run out. A jump costs 1 tick, a new dungeon floor 2 and the Med Bay 4.",
+            "**Dock when hurt.** Hull repairs at the station are free.",
+            "**Save missiles for the big ships.** The Frigate and the Drednot are worth every one."
           ]
         }
       ]

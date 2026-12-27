@@ -22,6 +22,7 @@ const ACCENTS = {
   '8bitspace': '#9D4EFF',
   'guild-and-greed': '#FFB020',
   'shark-city-showdown': '#00E5FF',
+  'void-relic': '#D08741',
 };
 
 /**
@@ -41,6 +42,13 @@ const SCREEN_RECTS = {
   'guild-and-greed':       { left: 26.4, top: 29.2, width: 47.2, height: 21.2 },
   // Derived from the 8bitspace cabinet frame (same CRT position).
   'shark-city-showdown':   { left: 25.4, top: 30.6, width: 49.2, height: 20.8 },
+  // Void Relic has its own cabinet artwork: the CRT bezel lines in
+  // site/cabinets/void-relic.webp are measured at cols 67–68 / 351–352 and rows
+  // 169–170 / 384–387 (420x752), so its glass is x 69–351, y 171–384
+  // (16.43% left, 22.74% top, 67.14% wide, 28.32% tall). The Play view shows
+  // the game at 16:9 letterboxed inside the glass; the floor card's preview
+  // uses the glass itself.
+  'void-relic':            { left: 16.43, top: 22.74, width: 67.14, height: 28.32 },
 };
 
 const esc = (s) =>
@@ -189,6 +197,9 @@ const cabinetMeta = {
     cabinetArt: cabinetArtFor(g.slug),
     accent: accentFor(g),
     screenRect: screenFor(g),
+    // Page-style games that need a compact title on short touch screens (see
+    // site/cabinet/cabinet.js installCompactStyle) declare it in games.json.
+    compact: Boolean(g.compact),
     // On-screen controller layout for touch screens (see site/cabinet/pad.js).
     // nes-rom games default to the NES preset; null means tap-the-screen.
     controls: g.controls ?? (g.kind === 'nes-rom' ? { preset: 'nes' } : null),

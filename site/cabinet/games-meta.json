@@ -23,6 +23,7 @@
         "width": 55.8,
         "height": 21.8
       },
+      "compact": false,
       "controls": null,
       "number": "01"
     },
@@ -48,6 +49,7 @@
         "width": 53,
         "height": 21.8
       },
+      "compact": false,
       "controls": null,
       "number": "02"
     },
@@ -73,6 +75,7 @@
         "width": 55.8,
         "height": 24
       },
+      "compact": false,
       "controls": null,
       "number": "03"
     },
@@ -98,6 +101,7 @@
         "width": 53,
         "height": 21.8
       },
+      "compact": false,
       "controls": null,
       "number": "04"
     },
@@ -123,6 +127,7 @@
         "width": 58.6,
         "height": 24
       },
+      "compact": false,
       "controls": null,
       "number": "05"
     },
@@ -148,6 +153,7 @@
         "width": 49.2,
         "height": 20.8
       },
+      "compact": false,
       "controls": {
         "preset": "nes"
       },
@@ -175,6 +181,7 @@
         "width": 49.2,
         "height": 20.8
       },
+      "compact": false,
       "controls": {
         "preset": "nes"
       },
@@ -202,6 +209,7 @@
         "width": 55,
         "height": 22
       },
+      "compact": false,
       "controls": {
         "preset": "nes"
       },
@@ -229,10 +237,37 @@
         "width": 47.2,
         "height": 21.2
       },
+      "compact": false,
       "controls": {
         "preset": "nes"
       },
       "number": "09"
+    },
+    {
+      "slug": "void-relic",
+      "title": "Void Relic",
+      "blurb": "A gothic roguelike deckbuilder aboard a derelict void ship. Three heroes, one deck, two acts and a relic worth dying for.",
+      "kind": "vite",
+      "label": null,
+      "tags": [
+        "roguelike",
+        "deckbuilder",
+        "gothic"
+      ],
+      "private": false,
+      "repo": "AI-Data-Slate/void-relic",
+      "thumbnail": "/thumbnails/void-relic.png",
+      "cabinetArt": "/cabinets/void-relic.webp",
+      "accent": "#D08741",
+      "screenRect": {
+        "left": 16.43,
+        "top": 22.74,
+        "width": 67.14,
+        "height": 28.32
+      },
+      "compact": true,
+      "controls": null,
+      "number": "10"
     },
     {
       "slug": "shark-city-showdown",
@@ -256,8 +291,9 @@
         "width": 49.2,
         "height": 20.8
       },
+      "compact": false,
       "controls": null,
-      "number": "10"
+      "number": "11"
     }
   ]
 }

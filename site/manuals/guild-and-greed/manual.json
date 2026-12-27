@@ -24,19 +24,19 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Welcome, Guildmaster! **Guild & Greed** is a push-your-luck deckbuilder for your 8-bit console. Over **20 Days**, you will lead daily expeditions into the dungeon, recruit specialists, expand your camp, and try to assemble **4 Legendary Heroes** in a single safe expedition."
+          "text": "Welcome, Guildmaster! **Guild & Greed** is a push-your-luck deckbuilder for your 8-bit console. Over **20 Days**, you will lead daily expeditions into the dungeon, recruit specialists, expand your camp, and try to bring **4 Legendary Heroes** home from a single safe expedition."
         },
         {
           "kind": "img",
           "src": "img/title.png",
-          "caption": "Title Showcase: all 12 adventurer types and the sleeping Dragon.",
+          "caption": "The title screen. The Dragon naps while four hopefuls wait for your signal.",
           "frame": "screenshot"
         },
         {
           "kind": "callout",
           "tone": "note",
           "title": "Starting Your Run",
-          "text": "On the Title Showcase, browse the 12-unit roster with the D-Pad or press SELECT to preview the Dragon's poses. Press START when ready to begin Day 1!"
+          "text": "Press **B** on the title screen to read the one-page **HOW TO PLAY** card, and **B** again to go back. Press **START** from either screen to begin Day 1!"
         }
       ]
     },
@@ -52,7 +52,7 @@
         },
         {
           "kind": "p",
-          "text": "Deep beneath the Guild Hall lies a forgotten vault guarded by the **Wandering Dragon**. Squires and Peddlers are eager to explore it for **Fame**, while greedy Treasure Hunters can't resist stuffing their pockets with **Gold**."
+          "text": "Deep beneath the Guild Hall lies a forgotten vault guarded by the **Wandering Dragon**. Squires explore it for **Fame**, Peddlers for a little **Gold**, and greedy Treasure Hunters stuff their pockets with both."
         },
         {
           "kind": "p",
@@ -67,23 +67,35 @@
         {
           "kind": "controller",
           "buttons": {
-            "dpad": "Move cursor / select party slot or shop item",
-            "a": "Draw adventurer / use selected ability / confirm",
-            "b": "Retreat & cash out / refuse Peek / cancel ability",
-            "start": "Begin game / advance to next day in Guild Hall",
-            "select": "Cycle Dragon pose on Title Showcase"
+            "dpad": "Pick an adventurer in the dungeon / Up and Down in the Guild Hall",
+            "a": "Draw the next adventurer / use a ready ability / buy",
+            "b": "Retreat and bank / refuse or cancel / HOW TO PLAY on the title",
+            "start": "Begin a run / next day from the Guild Hall / play again",
+            "select": "Sound off or on during a run. [MUTE] shows when it is off"
           },
-          "note": "Use D-Pad on the Dungeon Gate to highlight any adventurer with a glowing pip, then press A to trigger their once-per-day ability."
+          "note": "Move the brackets with the D-Pad to an adventurer with a lit pip, then press A to use the ability. If no pip is lit there, A draws a card."
+        }
+      ]
+    },
+    {
+      "title": "Buttons by Screen",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "p",
+          "text": "Look for the reminder near the bottom of the screen. Here is what every button does:"
         },
         {
           "kind": "table",
           "head": ["Screen", "A Button", "B Button", "START"],
           "rows": [
-            ["Title Showcase", "-", "-", "Begin Day 1"],
-            ["Dungeon Gate", "Draw / Use Ability", "Retreat & Cash Out", "-"],
-            ["Scout Peek", "Admit to Party", "Refuse (Discard)", "-"],
-            ["Dragon Bust", "Bench Chosen Unit", "-", "-"],
-            ["Guild Hall", "Buy / Confirm", "-", "Start Next Day"]
+            ["Title", "-", "HOW TO PLAY / Back", "Begin Day 1"],
+            ["Dungeon Gate", "Draw / Use Ability", "Retreat & Bank", "-"],
+            ["Peek", "Admit", "Refuse", "-"],
+            ["Recall / Summon", "Choose", "Cancel (ability is spent)", "-"],
+            ["Dragon Bust", "Rest Chosen Unit", "-", "-"],
+            ["Guild Hall", "Buy / Next Day", "-", "Next Day"],
+            ["Win / Game Over", "-", "-", "New Run"]
           ]
         }
       ]
@@ -102,7 +114,7 @@
           "items": [
             "**Morning Shuffle:** Your entire Guild Roster (minus any adventurer resting from yesterday's bust) is shuffled into today's draw pile.",
             "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or trigger a ready ability.",
-            "**Cash Out or Bust:** Press **B** to Retreat safely and bank your Fame & Gold—or bust if effective **Hoard reaches 6**!",
+            "**Cash Out or Bust:** Press **B** to Retreat safely and bank the day's Fame & Gold. If the **Hoard reaches 6**, it's a bust!",
             "**Guild Hall:** Spend banked Fame on new recruits or Legendary Heroes, spend Gold on **+1 Slot** camp upgrades, then press **START** for the next day."
           ]
         },
@@ -110,7 +122,7 @@
           "kind": "callout",
           "tone": "tip",
           "title": "Auto Cash-Out",
-          "text": "If you fill every open camp slot or draw the last card in your pile without busting, your party automatically retreats and banks all rewards!"
+          "text": "Fill every open camp slot without busting and your party heads home and banks everything on its own. If your pile is empty, pressing **A** also takes them home."
         }
       ]
     },
@@ -120,17 +132,52 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "At the start of an expedition, your party stands empty at the Dungeon Gate. Pressing **A** calls the next adventurer from your shuffled pile, who marches from the left archway into the next open slot."
+          "text": "At the start of an expedition, your party stands empty at the Dungeon Gate. Pressing **A** calls the next adventurer from your shuffled pile, who marches from the gate on the left into the next open slot."
         },
         {
           "kind": "img",
           "src": "img/expedition.png",
-          "caption": "Day 1 Expedition: two adventurers stamped in, Hoard at 3/6.",
+          "caption": "Day 1: two Squires are in camp, the Hoard is 0/6 and the Dragon sleeps.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Your starting Guild Roster holds **10 cards**: 4 Squires, 2 Peddlers, and 4 Treasure Hunters. You begin with **5 party slots**, shown as SLOTS:00/05 in the top HUD. Whenever you feel the Dragon stirring, press **B** to **Retreat** and lock in your gains!"
+          "text": "Your starting Guild Roster holds **10 cards**: 4 Squires, 2 Peddlers, and 4 Treasure Hunters. You begin with **5 party slots**, shown as SLOTS:00/05 at the top of the screen. Whenever you feel the Dragon stirring, press **B** to **Retreat** and lock in your gains!"
+        }
+      ]
+    },
+    {
+      "title": "Reading the Dungeon Screen",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/info_bar.png",
+          "caption": "A Herald is selected. Her lit pip means SUMMON is ready.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Everything you need for the next gamble is on screen:"
+        },
+        {
+          "kind": "table",
+          "head": ["Look For", "What It Tells You"],
+          "rows": [
+            ["FAME / GOLD", "Your bank plus today's haul so far"],
+            ["SLOTS", "Adventurers in camp / open slots"],
+            ["SLEEP! ALERT! SWOOP!", "The Dragon's mood"],
+            ["H: and the eye", "Hoard bar. The eye opens at Hoard 5"],
+            ["DK:", "Cards left in today's pile"],
+            ["RISK:", "How many of those cards would bust you right now"],
+            ["Name bar", "Fame, Gold and ability of the newest or selected adventurer"]
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "Do the Math",
+          "text": "RISK:03 with DK:09 means 3 of your 9 cards wake the Dragon. That is one chance in three!"
         }
       ]
     },
@@ -140,22 +187,22 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Every adventurer in the dungeon contributes to your live HUD totals. **Fame** buys new recruits and Legendary Heroes; **Gold** expands your Camp Capacity."
+          "text": "Every adventurer in the dungeon adds to today's totals. A bust costs you only today's haul. Your bank is safe. **Fame** buys new recruits and Legendary Heroes; **Gold** expands your Camp Capacity."
         },
         {
           "kind": "table",
           "head": ["Stat", "What It Does", "On Safe Retreat", "On Dragon Bust"],
           "rows": [
-            ["Fame", "Recruit currency", "Added to Bank", "Lost (0 banked)"],
-            ["Gold", "Camp slot upgrades", "Added to Bank", "Lost (0 banked)"],
-            ["Hoard", "Effective Dragon Greed", "Cleared for tomorrow", "Busts at 6+"]
+            ["Fame", "Hires recruits", "Added to Bank", "Today's is lost"],
+            ["Gold", "Buys camp slots", "Added to Bank", "Today's is lost"],
+            ["Hoard", "Wakes the Dragon at 6", "Back to 0 tomorrow", "Back to 0 tomorrow"]
           ]
         },
         {
           "kind": "callout",
           "tone": "warning",
           "title": "Watch Your Bard Upkeep!",
-          "text": "Bards cost **-1 Gold** per day (which also lowers Hoard by 1). If your expedition's total Gold is negative at cash-out, you lose **5 Fame** per unpaid Gold!"
+          "text": "Each Bard takes **1 Gold** from the day's total (which also lowers the Hoard by 1). If your expedition's total Gold is negative at cash-out, you lose **5 Fame** per unpaid Gold!"
         }
       ]
     },
@@ -165,18 +212,18 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "**Effective Hoard** equals total Gold in the room minus any **-1 Hoard** passives (Quartermasters and Paladins), floored at 0. At **Hoard 5**, the Dragon wakes with [ALERT!] and glowing eyes!"
+          "text": "**Effective Hoard** equals total Gold in the room minus any **-1 Hoard** passives (Quartermasters and Paladins), floored at 0. At **Hoard 5**, the Dragon lifts its head, spreads its wings and the screen shows **ALERT!**"
         },
         {
           "kind": "img",
           "src": "img/dragon_warn.png",
-          "caption": "Hoard 5/6: the Dragon's eyes glow [ALERT!]—one more Gold will bust!",
+          "caption": "Hoard 5/6 and ALERT! RISK:03 of DK:09 cards would bust this party.",
           "frame": "screenshot"
         },
         {
           "kind": "img",
           "src": "img/dragon_bust.png",
-          "caption": "Dragon Bust! 0 Fame, 0 Gold, and you must pick one adventurer to rest tomorrow.",
+          "caption": "Dragon Bust! Today's haul is gone. Pick one adventurer to rest tomorrow.",
           "frame": "screenshot"
         }
       ]
@@ -259,12 +306,12 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Specialists with active abilities display a glowing **pip** above their slot. Move the bracket with the **D-Pad** and press **A** to activate. Each card's ability is **once per expedition** (even after Regroup)."
+          "text": "Specialists with a ready ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A**. Each card's ability is **once per expedition** (even after Regroup)."
         },
         {
           "kind": "img",
           "src": "img/peek.png",
-          "caption": "Scout's Peek reveals the next card: press A to Admit or B to Refuse.",
+          "caption": "The Scout spots a Quartermaster next in line. Press A to admit or B to refuse.",
           "frame": "screenshot"
         },
         {
@@ -273,7 +320,7 @@
           "items": [
             "**Peek (Scout):** Reveal the top card of the pile. Press **A** to admit or **B** to turn them away for the day.",
             "**Recall (Captain):** Pick any unit in the room to send home, removing their Fame, Gold, and Hoard.",
-            "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot.",
+            "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot. Use Left/Right to browse.",
             "**Regroup (Hornblower):** Shuffle all current room units back into the draw pile to reset Hoard."
           ]
         }
@@ -285,12 +332,12 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to browse all 13 items, **A** to buy or confirm, and **START** to launch the next day."
+          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to scroll through 13 items, **A** to buy, and **START** to begin the next day. The box below the list explains the item you are on."
         },
         {
           "kind": "img",
           "src": "img/guild_hall.png",
-          "caption": "The Guild Hall shop: check Fame cost (F:), Gold cost (G:), and remaining STOCK.",
+          "caption": "F: is a price in Fame, X4 is how many are left, and [OK] means you can afford it.",
           "frame": "screenshot"
         },
         {
@@ -305,7 +352,7 @@
         },
         {
           "kind": "p",
-          "text": "Standard Guild Hall recruits have a **4-copy purchase limit** (STOCK 4 down to 0). **Legendary Heroes** have **no purchase limit**!"
+          "text": "**STATUS** says **[OK]**, **LOW** (you are short) or **SOLD**. You can hire **4 of each** recruit in a run, but **Legendary Heroes** are **INF**: no limit! Camp slots cost **G:** (Gold)."
         }
       ]
     },
@@ -321,19 +368,19 @@
         },
         {
           "kind": "p",
-          "text": "To win **Guild & Greed**, you must hire **Legendary Heroes** (**Paladin** at 30 Fame or **Dragonbane** at 22 Fame) and finish a **single non-busted expedition** with **4 or more Legendary Heroes** in the room together before Day 20 ends!"
+          "text": "To win **Guild & Greed**, you must hire **Legendary Heroes** (**Paladin** at 30 Fame or **Dragonbane** at 22 Fame) and finish a **single non-busted expedition** with **4 or more Legendary Heroes** in camp together by Day 20! Get the fourth one in, then Retreat."
         },
         {
           "kind": "img",
           "src": "img/victory.png",
-          "caption": "Assembling 4 Legendary Heroes and cashing out triggers Boss Victory!",
+          "caption": "YOU WIN! Four Legendary Heroes came home together on Day 19.",
           "frame": "screenshot"
         },
         {
           "kind": "callout",
           "tone": "warning",
           "title": "Day 20 Deadline",
-          "text": "If you finish Day 20 and advance from the Guild Hall without achieving Victory, the Guild Charter expires and it is **GAME OVER**."
+          "text": "Leave the Guild Hall after Day 20 without a win and the Guild Charter expires. That is **GAME OVER**. Press **START** to try again."
         }
       ]
     },

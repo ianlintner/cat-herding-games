@@ -46,12 +46,13 @@ body.touch #deck { display: block; }
 }
 #pad.on { border-color: #ffe14f; }
 #btns {
-	position: absolute; width: calc(var(--btn) * 2 + 12px); height: calc(var(--btn) * 2 + 12px);
-	display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+	position: absolute; width: calc(var(--btn) * 2 + var(--g, 12px));
+	height: calc(var(--btn) * 2 + var(--g, 12px));
+	display: grid; grid-template-columns: 1fr 1fr; gap: var(--g, 12px);
 }
 .btn {
 	width: var(--btn); height: var(--btn); border-radius: 50%; border: 4px solid #14131f;
-	color: #fff; font-size: calc(var(--btn) * .3); letter-spacing: 1px; display: flex;
+	color: #fff; font-size: calc(var(--btn) * .23); letter-spacing: 0; display: flex;
 	align-items: center; justify-content: center; cursor: pointer;
 	text-shadow: 0 2px 0 #14131f; box-shadow: 0 5px 0 #14131f;
 }
@@ -69,6 +70,17 @@ body.touch #deck { display: block; }
 .pill.on { filter: brightness(1.3); transform: translateY(2px); }
 #hint { display: none; position: absolute; color: #9fb0e8; font-size: 13px; letter-spacing: 1px; }
 
+/* Per-screen deck. The game names the screen (window.__fcbTouch.screen, mirrored to
+   body[data-screen]); menus are tapped directly, so controls that would sit on top
+   of them are removed there. */
+body:not([data-screen="play"]) #pad, body:not([data-screen="play"]) #btns { display: none; }
+body:not([data-screen="select"]):not([data-screen="clear"]) [data-btn=start] { display: none; }
+body:not([data-screen="play"]):not([data-screen="clear"]) [data-btn=pause] { display: none; }
+body[data-screen="shop"] #sys, body[data-screen="pause"] #sys,
+body[data-screen="over"] #sys { display: none; }
+/* The preview picture has no deck at all, from the first paint. */
+body.preview-shot #deck { display: none; }
+
 /* Portrait: handheld layout. 16:9 canvas flush to the top, arcade deck fills the rest. */
 @media (orientation: portrait) {
 	body { --pad: min(46vw, 200px); --btn: min(20vw, 84px); }
@@ -84,9 +96,11 @@ body.touch #deck { display: block; }
 	#pad { left: max(14px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom) + 36px); }
 	#btns { right: max(14px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 36px); }
 }
-/* Landscape: full-height canvas, translucent thumb overlay clear of the notch. */
+/* Landscape: full-height canvas, translucent thumb overlay clear of the notch.
+   Sized from the frame height so a short embed (750x262) keeps thumb-sized
+   targets without the system pills reaching the action buttons. */
 @media (orientation: landscape) {
-	body { --pad: min(150px, 38dvh); --btn: min(68px, 17dvh); }
+	body { --pad: clamp(96px, 44dvh, 150px); --btn: clamp(48px, 21dvh, 68px); }
 	#deck { inset: 0; pointer-events: none; }
 	#deck > * { pointer-events: auto; opacity: .7; }
 	#pad {
@@ -97,12 +111,32 @@ body.touch #deck { display: block; }
 		right: calc(env(safe-area-inset-right) + 20px);
 		bottom: calc(env(safe-area-inset-bottom) + 14px);
 	}
-	/* Column under the HUD's own pause/mute icons (top ~8% of the canvas). */
-	#sys {
-		top: calc(env(safe-area-inset-top) + 13dvh); right: calc(env(safe-area-inset-right) + 12px);
-		flex-direction: column; align-items: flex-end;
+	/* One row under the HUD's own pause/mute icons (top ~8% of the canvas). On
+	   menus there is no HUD there, so the row moves into the corner. */
+	#sys { top: calc(env(safe-area-inset-top) + 4px); right: calc(env(safe-area-inset-right) + 6px); }
+	body[data-screen="play"] #sys { top: calc(env(safe-area-inset-top) + 13dvh); }
+	.pill { height: 34px; min-width: 60px; padding: 0 10px; font-size: 15px; }
+}
+/* Short, near-square portrait (split screen, keyboard up): little room is left
+   under the canvas, so the buttons take what the system row leaves. */
+@media (orientation: portrait) and (min-aspect-ratio: 2/3) {
+	body {
+		--g: 8px;
+		--btn: clamp(44px, calc((100dvh - 56.25vw - env(safe-area-inset-bottom) - 68px) / 2), min(20vw, 84px));
+		--pad: min(46vw, 200px, calc(var(--btn) * 2 + var(--g)));
 	}
+	#sys { top: 4px; }
 	.pill { height: 34px; min-width: 60px; font-size: 15px; }
+	#hint { display: none; }
+	#pad, #btns { bottom: calc(env(safe-area-inset-bottom) + 4px); }
+}
+/* Very short landscape: smallest thumb targets. Menus give up a column on each
+   side so the system pills stack beside the playfield, not over its items. */
+@media (orientation: landscape) and (max-height: 220px) {
+	body { --g: 8px; --pad: 96px; --btn: 44px; }
+	body:not([data-screen="play"]) { --cw: min(100vw - 152px, calc(100dvh * 16 / 9)); }
+	body:not([data-screen="play"]) #sys { flex-direction: column; gap: 6px; }
+	#pad, #btns { bottom: calc(env(safe-area-inset-bottom) + 6px); }
 }
 </style>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -120,10 +154,10 @@ body.touch #deck { display: block; }
 	<div id="hint">ROTATE FOR WIDE VIEW</div>
 	<div id="pad"><div id="knob"></div></div>
 	<div id="btns">
-		<div class="btn" data-btn="spc">SPC</div>
-		<div class="btn" data-btn="jump">JMP</div>
-		<div class="btn" data-btn="back">BCK</div>
-		<div class="btn" data-btn="atk">ATK</div>
+		<div class="btn" data-btn="spc">SPIN</div>
+		<div class="btn" data-btn="jump">JUMP</div>
+		<div class="btn" data-btn="back">BACK</div>
+		<div class="btn" data-btn="atk">PUNCH</div>
 	</div>
 </div>
 <div id="status">
@@ -133,10 +167,18 @@ body.touch #deck { display: block; }
 </div>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22636916,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22700324,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Keep the 1280x720 backing store and let CSS scale it: the portrait layout needs a
 // 16:9 canvas flush to the top, which the adaptive (full-window) policy cannot give.
 GODOT_CONFIG.canvasResizePolicy = 1;
+// ?preview=fight boots straight into a frozen mid-fight frame with no touch deck
+// and no sound, for the hub's preview picture (scripts/preview_director.gd).
+// ?preview=door stands a shark at an open shop (used by the web smoke test).
+const preview = new URLSearchParams(window.location.search).get('preview');
+document.body.classList.toggle('preview-shot', preview === 'fight');
+if (preview === 'fight' || preview === 'door') {
+	GODOT_CONFIG.args = (GODOT_CONFIG.args || []).concat(['--', '--mute', '--preview=' + preview]);
+}
 const engine = new Engine(GODOT_CONFIG);
 const canvas = document.getElementById('canvas');
 const status = document.getElementById('status');
@@ -285,6 +327,18 @@ window.addEventListener('keydown', function (ev) {
 	});
 	window.addEventListener('blur', releaseAll);
 	deck.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+
+	// Follow the game's screen. Held inputs are dropped on a change so a finger
+	// resting on a control that just disappeared cannot stick.
+	let screen = '';
+	(function follow() {
+		if (T.screen && T.screen !== screen) {
+			screen = T.screen;
+			releaseAll();
+			document.body.dataset.screen = screen;
+		}
+		window.requestAnimationFrame(follow);
+	})();
 
 	// Auto show on a coarse pointer or the first real touch; hide for a physical
 	// keyboard or gamepad (the next touch brings the deck back).
