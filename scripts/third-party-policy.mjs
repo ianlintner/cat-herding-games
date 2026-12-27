@@ -21,6 +21,16 @@ export const COMMITTED_KINDS = new Set(['nes-rom', 'godot-prebuilt']);
 const REPO_RE = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9._-]+)$/;
 const SHA_RE = /^[0-9a-f]{40}$/;
 const REF_RE = /^[A-Za-z0-9._/-]+$/;
+/** Plain git branch/ref names only: no flags, absolute refs or '.' segments. */
+function isPlainRef(ref) {
+  return typeof ref === 'string'
+    && REF_RE.test(ref)
+    && !ref.startsWith('-')
+    && !ref.startsWith('/')
+    && !ref.endsWith('/')
+    && !ref.includes('//')
+    && !ref.split('/').some((part) => part === '.' || part === '..' || part === 'HEAD');
+}
 
 export function repoOwner(repo) {
   const m = typeof repo === 'string' ? REPO_RE.exec(repo) : null;
@@ -50,6 +60,15 @@ export function assertTrustPolicy(game) {
         `Add it to THIRD_PARTY_OWNERS in scripts/third-party-policy.mjs only through a reviewed change.`,
     );
   }
+  // Committed-artifact kinds never clone a third-party source repo, so the
+  // LICENSE notice cannot be sourced from one. Fail closed here rather than
+  // shipping a third-party bundle with no redistribution notice.
+  if (!TRUSTED_OWNERS.has(owner) && COMMITTED_KINDS.has(game.kind ?? 'vite')) {
+    throw new Error(
+      `${game.slug}: third-party ${game.kind} games are not supported; ` +
+        `only cloned (vite/static) sources can ship the upstream LICENSE notice.`,
+    );
+  }
   if (!isThirdParty(game)) return undefined;
   if (typeof game.buildSha !== 'string' || !SHA_RE.test(game.buildSha)) {
     throw new Error(
@@ -57,7 +76,7 @@ export function assertTrustPolicy(game) {
         `in buildSha (40 lowercase hex characters); refusing to build an unreviewed ref.`,
     );
   }
-  if (typeof game.ref !== 'string' || !REF_RE.test(game.ref) || game.ref.startsWith('-')) {
+  if (typeof game.ref !== 'string' || !isPlainRef(game.ref)) {
     throw new Error(`${game.slug}: ref '${game.ref}' is not a plain git ref name`);
   }
   return game.buildSha;
@@ -65,7 +84,7 @@ export function assertTrustPolicy(game) {
 
 /** Which manifest refs may be moved to without a manifest change: only `refs/heads/*`. */
 export function isBranchRef(ref) {
-  return typeof ref === 'string' && REF_RE.test(ref) && !ref.startsWith('-');
+  return isPlainRef(ref);
 }
 
 /** Fail closed when a checkout is not the reviewed commit of a pinned game. */

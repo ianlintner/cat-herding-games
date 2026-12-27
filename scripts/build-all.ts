@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assertBuildSha, assertTrustPolicy, isBranchRef, isThirdParty } from './check-build-sha.mjs';
+import { shipLicenseNotice } from './license-notice.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Keep the checked-in index in sync with games.json on every build.
@@ -135,20 +136,26 @@ function checkoutPinned(game: Game, target: string, url: string): void {
   } else {
     console.log(`↻ Reusing .build/${game.slug}; fetching pinned ${sha.slice(0, 12)} (${ref})`);
   }
-  const fetchPin = () => {
-    try {
-      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
-    } catch {
-      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
-    }
-  };
-  fetchPin();
+  try {
+    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+  } catch {
+    // The pin may not be advertised directly; the reviewed branch contains it.
+    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+  }
   try {
     run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
   } catch {
-    // The earlier shallow fetch (or a reused checkout) may not hold the pin.
+    // A reused shallow checkout may not hold the pin; fetch the branch and
+    // retry once. Fail with an explicit message if the pin is not obtainable.
     run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
-    run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+    try {
+      run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+    } catch {
+      throw new Error(
+        `${game.slug}: reviewed pin ${sha} is not available from ${ref} in ${game.repo}; ` +
+          `update ref or buildSha in games.json after review.`,
+      );
+    }
   }
 }
 
@@ -216,6 +223,7 @@ function finishStatic(game: Game, copy: (dest: string) => void): number {
 /** Static game: no install/build step; copy the declared files from the clone. */
 function copyStaticGame(game: Game): number {
   const root = join(BUILD_DIR, game.slug, game.workdir);
+  const licenseRoot = join(BUILD_DIR, game.slug);
   return finishStatic(game, (dest) => {
     for (const rel of game.include ?? ['.']) {
       const from = resolve(root, rel);
@@ -223,6 +231,9 @@ function copyStaticGame(game: Game): number {
       if (!existsSync(from)) throw new Error(`${game.slug}: include path missing: ${rel}`);
       cpSync(from, join(dest, rel === '.' ? '' : rel), { recursive: true });
     }
+    // Static games copy selected files, which can omit the source LICENSE just
+    // as a Vite build does. Ship the reviewed notice for every cloned source.
+    if (isThirdParty(game)) shipLicenseNotice(game.slug, licenseRoot, dest);
   });
 }
 
@@ -339,15 +350,7 @@ function buildGame(game: Game): number {
   // requires the copyright and permission notices to accompany copies: ship the
   // upstream LICENSE verbatim next to the bundle, and fail if there is none.
   if (isThirdParty(game)) {
-    const license = join(repoRoot, 'LICENSE');
-    if (!existsSync(license) || statSync(license).size === 0) {
-      throw new Error(
-        `${game.slug}: third-party build has no LICENSE at the repo root; ` +
-          `the redistribution notice cannot be shipped.`,
-      );
-    }
-    cpSync(license, join(dest, 'LICENSE.txt'));
-    console.log(`⚖ ${game.slug}: shipped upstream LICENSE as dist/${game.slug}/LICENSE.txt`);
+    shipLicenseNotice(game.slug, repoRoot, dest);
   }
 
   const bytes = dirSizeBytes(dest);
