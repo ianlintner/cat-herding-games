@@ -114,6 +114,19 @@ test('the builder adds the preview to a game page once and keeps a game\'s own',
   const words = addShareTags('<head><meta content = "Mine" property = "og:title"></head>', web);
   assert.deepEqual(keys(words), all.filter((k) => k !== 'twitter:title'), 'the picture is added to a title');
   assert.ok(words.includes('<meta content = "Mine" property = "og:title">'), 'the title stays');
+  // Every page ends up with a picture, also when it brings only a part of one or something that looks like one.
+  const twitter = keys(addShareTags('<head><meta name="twitter:image" content="/mine.png"></head>', web));
+  assert.deepEqual(twitter, all, 'a picture for Twitter only: the others get ours, and Twitter keeps its own');
+  for (const part of [
+    '<meta property="og:image:width" content="600">',
+    '<!-- <meta property="og:image" content="/old.png"> -->',
+    '<!--\n<meta property="og:image" content="/old.png">\n-->',
+    '<meta data-property="og:image" content="/old.png">',
+    '<meta name="description" content="see og:image">',
+  ]) {
+    const added = addShareTags(`<head>${part}</head>`, web).replace(part, '');
+    assert.deepEqual(keys(added), all, `complete preview beside ${part}`);
+  }
   const picture = addShareTags("<head><meta property='og:image' content='/mine.png'></head>", web);
   assert.deepEqual(keys(picture), all.filter((k) => !/image/.test(k) || k === 'og:image'), 'no size or text of another picture');
   const full = addShareTags('<HTML><HEAD></HEAD><BODY></BODY></HTML>', web);

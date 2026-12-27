@@ -41,23 +41,38 @@ const boxes = (page: Page) =>
         const r = e.getBoundingClientRect();
         return { left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY, width: r.width, height: r.height };
       };
-      return { slug: (c as HTMLElement).dataset.slug!, card: box(c), screen: box(c.querySelector('.screen')!), play: box(c.querySelector('.play')!) };
+      // What the picture really shows: all of it, or the part that its box leaves when it is cropped.
+      const img = c.querySelector<HTMLImageElement>('.screen img')!;
+      const { width: w, height: h } = img.getBoundingClientRect();
+      const whole = getComputedStyle(img).objectFit === 'contain', scale = Math.min(w / 16, h / 9);
+      const picture = whole ? { width: scale * 16, height: scale * 9 } : { width: w, height: h };
+      return { slug: (c as HTMLElement).dataset.slug!, card: box(c), screen: box(c.querySelector('.screen')!), play: box(c.querySelector('.play')!), picture };
     }),
   );
 
-for (const size of [PHONE, { width: 360, height: 640 }, { width: 412, height: 780 }]) {
-  test(`phone ${size.width}x${size.height}: two whole cabinets fit below each other`, async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-    const page = await ctx.newPage();
-    await openFloor(page);
-    const cards = await boxes(page);
-    for (const [i, { slug, card }] of cards.slice(1).entries())
-      expect(card.bottom - cards[i].card.top, `${cards[i].slug} and ${slug}`).toBeLessThanOrEqual(size.height);
-    expect(cards[0].card.bottom, 'the featured game is complete on the first screen').toBeLessThanOrEqual(size.height);
-    expect(cards[1].card.top, 'and the next one starts there').toBeLessThan(size.height - 100);
-    await ctx.close();
-  });
-}
+test('phones from 360x640 up: two whole cabinets fit below each other, with whole pictures', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await openFloor(page);
+  for (const width of [360, 375, 390, 412, 430, 480, 540, 599]) {
+    for (const height of [640, 664, 700, 780, 844, 932]) {
+      const at = `${width}x${height}`;
+      await page.setViewportSize({ width, height });
+      const cards = await boxes(page);
+      for (const [i, { slug, card }] of cards.slice(1).entries())
+        expect(card.bottom - cards[i].card.top, `${at}: ${cards[i].slug} and ${slug}`).toBeLessThanOrEqual(height);
+      expect(cards[0].card.bottom, `${at}: the featured game is complete on the first screen`).toBeLessThanOrEqual(height);
+      expect(cards[1].card.top, `${at}: and the next one starts there`).toBeLessThan(height - 100);
+      for (const { slug, picture } of cards) {
+        expect(picture.width / picture.height, `${at}: the picture of ${slug} is whole`).toBeCloseTo(16 / 9, 1);
+        expect(picture.height, `${at}: and large enough to see something`).toBeGreaterThanOrEqual(150);
+      }
+      const room = await page.locator('.deck').evaluateAll((decks) => decks.filter((d) => d.scrollHeight > d.clientHeight + 1).length);
+      expect(room, `${at}: no text is cut off`).toBe(0);
+    }
+  }
+  await ctx.close();
+});
 
 test('phone: one thumb-sized Play button per game, short page', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });

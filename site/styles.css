@@ -336,8 +336,14 @@ footer p { margin: 0; }
   .filters { flex-wrap: nowrap; gap: 0.4rem; width: 100%; }
   .filter-chip { flex: 1 1 auto; padding: 0 0.4rem; }
 
+  /* A cabinet takes at most half the screen. Where that is tight only the picture
+     gives way: it gets smaller and keeps its shape. */
+  .card { display: flex; flex-direction: column; max-height: calc((100vh - var(--gap)) / 2); max-height: calc((100svh - var(--gap)) / 2); }
+  .sign, .deck { flex: none; }
+  .sign img { max-height: 80px; object-fit: contain; }
+  .screen { flex: 0 1 auto; width: 100%; min-height: 140px; border-block-width: 2px; }
+  .screen img, .screen video { object-fit: contain; }
   .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.3rem 0.6rem 0.35rem; }
-  .screen { aspect-ratio: 1.9; border-block-width: 2px; }
   .deck-line { display: none; }
   .badge { position: absolute; left: 0; z-index: 1; align-self: start; margin-top: -2rem; padding: 0.05rem 0.55rem; color: var(--void); background: var(--tertiary); border-radius: 0 5px 5px 0; }
   .card-summary { font-size: 0.88rem; line-height: 1.3; }

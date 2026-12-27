@@ -10,12 +10,16 @@ export const esc = (s) =>
 
 /**
  * The tags of one page. `path` and `image` are site paths such as "/nyan-noodle/".
- * `own` names the tags that the page already has. Title, text and picture are left alone
- * as a whole when the page brings any part of them, so that they always fit together.
+ * `own` names the tags that the page already has. A title, text or picture of its own
+ * stays alone, without a size or text that belongs to ours. When a page has one only for
+ * Twitter, ours is added for everybody else.
  */
 export function shareTags({ title, description, path, image }, own = new Set()) {
-  const about = (key) => key.match(/title|description|image/)?.[0] ?? key;
-  const has = new Set([...own].map(about));
+  const has = (key) => {
+    const part = key.match(/title|description|image/)?.[0];
+    if (!part) return own.has(key);
+    return own.has(`og:${part}`) || (key.startsWith('twitter:') && own.has(key));
+  };
   const rows = [
     ['property', 'og:type', 'website'],
     ['property', 'og:site_name', 'Cat Herding Games'],
@@ -32,7 +36,7 @@ export function shareTags({ title, description, path, image }, own = new Set()) 
     ['name', 'twitter:image', SITE_URL + image],
   ];
   return rows
-    .filter(([, key]) => !has.has(about(key)))
+    .filter(([, key]) => !has(key))
     .map(([kind, key, value]) => `  <meta ${kind}="${key}" content="${esc(value)}">`)
     .join('\n');
 }
@@ -55,8 +59,8 @@ export function addShareTags(html, game) {
   if (game.kind === 'nes-rom') {
     page = page.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(game.title)} — Cat Herding Games</title>`);
   }
-  const metas = page.match(/<meta\b[^>]*>/gi) ?? [];
-  const own = new Set(metas.map((tag) => tag.match(/\b(?:property|name)\s*=\s*["']?((?:og|twitter):[\w:]+)/i)?.[1].toLowerCase()).filter(Boolean));
+  const metas = page.replace(/<!--[\s\S]*?-->/g, '').match(/<meta\s[^>]*>/gi) ?? [];
+  const own = new Set(metas.map((tag) => tag.match(/\s(?:property|name)\s*=\s*["']?((?:og|twitter):[\w:]+)/i)?.[1].toLowerCase()).filter(Boolean));
   if (!/<\/head\s*>/i.test(page)) throw new Error(`${game.slug}: index.html has no </head> for the share tags`);
   const tags = shareTags(gameShare(game, `/${game.slug}/`), own);
   return tags ? page.replace(/<\/head\s*>/i, (end) => `${tags}\n${end}`) : page;
