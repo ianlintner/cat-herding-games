@@ -34,9 +34,11 @@ per-game manual link in `site/cabinet/index.html` / its generator.
 
 - `npm install --no-audit --no-fund` — exit 0
 - `npm run build` — exit 0
-- `npm run test` — 18 passed, 0 failed
+- `npm run test` — 22 passed, 0 failed
 - `npm run typecheck` — exit 0
-- `npm run smoke` — 48 passed (Playwright with the running site server)
+- `npm run smoke` — 58 passed, 3 failed; all 3 are pre-existing Shark City Showdown
+  CSP inline-script errors from PR #26 (`af5919a`). The manuals spec passes.
+  `git diff --name-only af5919a..HEAD` contains no Shark City or CSP files.
 - Manual pages were visually checked at 390x844 and 1280x800; screenshots were
   inspected with the image viewer, not just asserted by layout tests.
 - Emulated phones only: not tested on a real phone.
