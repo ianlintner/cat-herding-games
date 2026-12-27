@@ -101,6 +101,7 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
 
   check('guild-and-greed', load('guild-and-greed'), [
     'HOW TO PLAY', '[MUTE]', 'DK:', 'RISK:', '[OK]', 'LOW', 'SOLD', 'INF', 'SLEEP!', 'ALERT!', 'SWOOP!',
+    'BANKED', 'FINAL DAY! GET 4 HEROES',
   ]);
 
   // Things earlier builds had and these ROMs do not.

@@ -2,12 +2,12 @@
   "name": "Guild & Greed (NES)",
   "sourceRepo": "ianlintner/guild-and-greed",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "a7facecf5626bc2f27f3e6182bbb3462597bc73a",
+  "sourceCommit": "1075f48f721f268a91b378f0933ccbc476bab979",
   "sourcePath": "build/guild-and-greed.nes",
   "file": "guild-and-greed.nes",
   "bytes": 98320,
-  "sha256": "c1cd98bfd9ee00ced751bab0db2b64f8ca0e431f8a987f8f2b25c0e7bb667be6",
-  "buildDate": "2026-12-26",
+  "sha256": "4aa1e417179f7854d6cdf4b483e7ca348e956d31824ca20b8afbd7aa92b352c6",
+  "buildDate": "2026-12-27",
   "publicationApproval": "Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself. It updates a game he already approved for this site; merging this PR is the publication step.",
   "buildNote": "CI artifact from the main run on this commit."
 }

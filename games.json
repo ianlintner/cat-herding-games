@@ -178,7 +178,7 @@
       "label": "NES homebrew (WIP)",
       "repo": "ianlintner/guild-and-greed",
       "private": true,
-      "ref": "a7facecf5626bc2f27f3e6182bbb3462597bc73a",
+      "ref": "1075f48f721f268a91b378f0933ccbc476bab979",
       "workdir": ".",
       "output": "dist/guild-and-greed",
       "rom": "games/guild-and-greed/guild-and-greed.nes",
