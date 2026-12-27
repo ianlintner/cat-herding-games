@@ -269,14 +269,56 @@ test.describe('cabinet Play view (desktop)', () => {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await setPad(page, PAD_START, true);
-      await page.waitForTimeout(120);
+      await expect
+        .poll(async () => (await nesEvents(page)).downs.slice(before.downs.length), { message: `${id}: START pressed during the click` })
+        .toEqual(['START']);
       await setPad(page, PAD_START, false);
-      await page.waitForTimeout(60);
+      await expect
+        .poll(async () => (await nesEvents(page)).ups.slice(before.ups.length), { message: `${id}: START released` })
+        .toEqual(['START']);
       await page.mouse.up();
-      const after = await nesEvents(page);
-      expect(after.downs.slice(before.downs.length), `${id}: START pressed once during the click`).toEqual(['START']);
-      expect(after.ups.slice(before.ups.length), `${id}: START released once`).toEqual(['START']);
+      expect((await nesEvents(page)).downs.length, `${id}: START pressed only once`).toBe(before.downs.length + 1);
     }
+  });
+
+  // Switching views redraws the whole cabinet, and a slow machine can go longer
+  // than a button press without a new animation frame. A gamepad sends no
+  // events, so a press that starts and ends in there has to be looked for.
+  test('a gamepad press that starts and ends between two animation frames reaches the game', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      const waiting: FrameRequestCallback[] = [];
+      (window as any).__holdFrames = false;
+      window.requestAnimationFrame = (cb) =>
+        raf((now) => {
+          if ((window as any).__holdFrames) waiting.push(cb);
+          else cb(now);
+        });
+      (window as any).__releaseFrames = () => {
+        (window as any).__holdFrames = false;
+        for (const cb of waiting.splice(0)) window.requestAnimationFrame(cb);
+      };
+    });
+    await installPad(page);
+    await openGame(page, 'cat-herding');
+    await startNes(page);
+    const game = <T>(fn: string) =>
+      page.evaluate((f) => ((document.getElementById('game-frame') as HTMLIFrameElement).contentWindow as any).eval(f), fn) as Promise<T>;
+    await game('__holdFrames = true');
+    await page.waitForTimeout(50);
+    const frozenAt = await game<number>('__nesPlayer.frames');
+    await setPad(page, PAD_START, true);
+    await page.waitForTimeout(60);
+    await setPad(page, PAD_START, false);
+    await page.waitForTimeout(60);
+    expect(await game<number>('__nesPlayer.frames'), 'no frame ran during the press').toBe(frozenAt);
+    await game('__releaseFrames()');
+    await expect.poll(async () => (await nesEvents(page)).ups).toEqual(['START']);
+    expect((await nesEvents(page)).downs).toEqual(['START']);
+    // The game saw the button down for one whole emulated frame.
+    const [down, up] = await game<[number, number]>('[__nesPlayer.buttonDowns[0].frame, __nesPlayer.buttonUps[0].frame]');
+    expect(up - down).toBe(1);
   });
 
   test('a held gamepad direction survives a click on a cabinet button', async ({ page }) => {

@@ -166,16 +166,30 @@
     try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (err) { /* ignore */ }
     applyGain();
   });
-  if (volumeEl) volumeEl.addEventListener('input', function () {
-    volume = Math.max(0, Math.min(1, Number(volumeEl.value) / 100));
-    try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch (err) { /* ignore */ }
-    // Moving the slider while muted should be heard: unmute on interaction.
-    if (muted && volume > 0) {
-      muted = false;
-      try { localStorage.setItem(MUTE_KEY, '0'); } catch (err) { /* ignore */ }
-    }
-    applyGain();
-  });
+  // A click must not leave keyboard focus on an audio control, or the next arrow
+  // or Enter would work the control instead of the game. The mute button can
+  // refuse focus outright; the slider needs it to be dragged and drops it after.
+  // Controls reached with Tab keep focus.
+  if (muteBtn) muteBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  if (volumeEl) {
+    var volumeDragged = false;
+    volumeEl.addEventListener('pointerdown', function () { volumeDragged = true; });
+    volumeEl.addEventListener('keydown', function () { volumeDragged = false; });
+    volumeEl.addEventListener('change', function () {
+      if (volumeDragged) volumeEl.blur();
+      volumeDragged = false;
+    });
+    volumeEl.addEventListener('input', function () {
+      volume = Math.max(0, Math.min(1, Number(volumeEl.value) / 100));
+      try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch (err) { /* ignore */ }
+      // Moving the slider while muted should be heard: unmute on interaction.
+      if (muted && volume > 0) {
+        muted = false;
+        try { localStorage.setItem(MUTE_KEY, '0'); } catch (err) { /* ignore */ }
+      }
+      applyGain();
+    });
+  }
   applyGain();
 
   /* ---------- emulator ---------- */
@@ -274,12 +288,17 @@
   // Space/Page/Home/End are browser scroll keys. Once a ROM is running the
   // player owns them so the game cannot be pushed off screen.
   var SCROLL_KEYS = { Space: true, PageUp: true, PageDown: true, Home: true, End: true };
-  window.addEventListener('keydown', function (e) {
-    // Native controls (mute, volume slider, links) own their keyboard events:
-    // Space activates a focused button, Home/End move a focused slider.
+  // Native controls own the keys that work them and no others: Enter and Space
+  // for a focused button or link, the moving keys for a focused slider. Every
+  // other key still plays the game.
+  function nativeOwns(e) {
     var target = e.target && e.target.closest ? e.target : null;
-    if (target && target.closest('.audio-bar')) return;
-    if (target && target.closest('a') && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (!target) return false;
+    if (target.closest('.audio-bar input')) return /^(Arrow|Page|Home$|End$)/.test(e.code);
+    return !!target.closest('a, .audio-bar button') && (e.code === 'Enter' || e.code === 'Space');
+  }
+  window.addEventListener('keydown', function (e) {
+    if (nativeOwns(e)) return;
     if (SCROLL_KEYS[e.code]) {
       if (debug.state === 'running' || debug.state === 'paused') {
         e.preventDefault();
@@ -308,9 +327,7 @@
   window.addEventListener('keyup', function (e) {
     var name = KEYS[e.code];
     if (!name && !SCROLL_KEYS[e.code]) return;
-    var target = e.target && e.target.closest ? e.target : null;
-    var nativeOwned = target && (target.closest('.audio-bar') || (target.closest('a') && (e.code === 'Enter' || e.code === 'Space')));
-    if (!nativeOwned && (name || (SCROLL_KEYS[e.code] && (debug.state === 'running' || debug.state === 'paused')))) e.preventDefault();
+    if (!nativeOwns(e) && (name || (SCROLL_KEYS[e.code] && (debug.state === 'running' || debug.state === 'paused')))) e.preventDefault();
     if (name) setKey(e.code, false);
   }, { passive: false });
 
@@ -434,7 +451,12 @@
   requestAnimationFrame(rescale); // measure final CSS chrome after first layout
 
   /* ---------- main loop ---------- */
-  var running = false, last = 0, acc = 0, rafId = 0;
+  var running = false, last = 0, acc = 0, rafId = 0, padTimer = 0;
+  // A gamepad sends no events, so a press only exists if we look while it is
+  // held. Animation frames can stall for longer than a press (the cabinet
+  // redrawing after a view switch does it on slow machines), so it is also read
+  // on a timer. The latch then holds a short press until the next frame.
+  var PAD_POLL_MS = 8;
 
   function loop(now) {
     if (!running) return;
@@ -468,12 +490,14 @@
     // next input event to trigger a sync.
     syncButtons();
     rafId = requestAnimationFrame(loop);
+    padTimer = setInterval(pollGamepad, PAD_POLL_MS);
   }
 
   function pause(reason) {
     if (!running) return;
     running = false;
     cancelAnimationFrame(rafId);
+    clearInterval(padTimer);
     releaseAll();
     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
     debug.state = 'paused';
