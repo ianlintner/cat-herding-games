@@ -73,7 +73,7 @@
             "start": "Begin a run / next day from the Guild Hall / play again",
             "select": "Sound off or on during a run. [MUTE] shows when it is off"
           },
-          "note": "Move the brackets with the D-Pad to an adventurer with a lit pip, then press A to use the ability. If no pip is lit there, A draws a card."
+          "note": "Move the brackets with the D-Pad to an adventurer with a lit pip, then press A to use the ability. If no pip is lit there, A draws a card. The bar at the bottom tells you which: [A] USE or [A] DRAW."
         }
       ]
     },
@@ -92,7 +92,7 @@
             ["Title", "-", "HOW TO PLAY / Back", "Begin Day 1"],
             ["Dungeon Gate", "Draw / Use Ability", "Retreat & Bank", "-"],
             ["Peek", "Admit", "Refuse", "-"],
-            ["Recall / Summon", "Choose", "Cancel (ability is spent)", "-"],
+            ["Recall / Summon", "Choose", "Cancel (ability stays ready)", "-"],
             ["Dragon Bust", "Rest Chosen Unit", "-", "-"],
             ["Cash-Out", "Skip to Guild Hall", "Skip to Guild Hall", "-"],
             ["Guild Hall", "Buy / Next Day", "-", "Next Day"],
@@ -154,7 +154,7 @@
         {
           "kind": "img",
           "src": "img/info_bar.png",
-          "caption": "A Herald is selected. Her lit pip means SUMMON is ready.",
+          "caption": "A Herald is selected. Her lit pip means SUMMON is ready, so the bar says [A] USE.",
           "frame": "screenshot"
         },
         {
@@ -307,7 +307,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Specialists with a ready ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A**. Each card's ability is **once per expedition** (even after Regroup)."
+          "text": "Specialists with a ready ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A**. Each card's ability is **once per expedition** (even after Regroup). Changed your mind about Recall or Summon? Press **B** and the ability stays ready."
         },
         {
           "kind": "img",

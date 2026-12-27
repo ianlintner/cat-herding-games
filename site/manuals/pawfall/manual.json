@@ -37,7 +37,7 @@
           "ordered": true,
           "items": [
             "At the Title Screen, press **START** to begin. The legend in the current ROM reads **START PAUSE** and **SELECT SOUND**—START also pauses during play, and SELECT toggles audio.",
-            "Press **SELECT** on the title screen or during play to toggle music and sound effects. The HUD label is unreliable: it flips to **SOUND OFF** on the first press and does not change again, even after sound is switched back on. Trust your ears, not the label.",
+            "Press **SELECT** on the title screen or during play to switch music and sound effects off or on. The label at the bottom right shows **SOUND ON** or **SOUND OFF**.",
             "The **HI** line is stored in this Game Pak's cartridge SRAM (the ROM header has a battery flag), so it survives power-off on real hardware. The hub's browser player loads a fresh ROM on every page load and does not keep that SRAM, so HI resets to 000000 there."
           ]
         }
@@ -107,7 +107,7 @@
             "**SCORE & HI:** Six-digit current score and the best score saved in cartridge SRAM; in the hub player HI resets on every page load.",
             "**LEVEL & LINES:** Current speed level (00–29) and total cleared rows.",
             "**NEXT:** 4×2 preview showing the next Paw Block on deck.",
-            "**Cat Mascot & Status:** Reacts to clears and level-ups; shows **PAUSE**, **LEVEL UP**, or **GAME OVER**."
+            "**Cat Mascot & Status:** Cheers for clears and level-ups, and gets worried when your stack reaches the top five rows. The label shows **PAUSE**, **LEVEL UP**, or **GAME OVER**."
           ]
         }
       ]
@@ -213,15 +213,15 @@
         {
           "kind": "img",
           "src": "img/game_over.png",
-          "caption": "Top-out shows GAME OVER in the status panel; press START to return to the title screen.",
+          "caption": "The results card: rank, score, lines, level and four-line clears (4X). Press START to return to the title screen.",
           "frame": "screenshot"
         },
         {
           "kind": "list",
           "items": [
-            "Full rows flash with sparkle tiles for **18 frames** (~0.3 seconds) while the cat mascot cheers: **Happy** on a 1–3-line clear, or **Celebrate** on 4 lines—and a 1–3-line clear also triggers **Celebrate** when it raises your level.",
+            "Full rows flash with sparkle tiles for **18 frames** (~0.3 seconds) while the cat mascot cheers: **Happy** on a 1–3-line clear, or **Celebrate** on 4 lines—and a 1–3-line clear also triggers **Celebrate** when it raises your level or when the block before it cleared a row too.",
             "All blocks above the cleared rows drop straight down to fill the gap.",
-            "Watch out: if a newly spawned Paw Block overlaps a locked block at the top, the game ends (**GAME OVER**). Press **START** at Game Over to return to the Title Screen; there is no separate on-screen return prompt."
+            "Watch out: if a newly spawned Paw Block overlaps a locked block at the top, the game ends (**GAME OVER**) and the results card ranks your run: **C** below 1,000 points, **B** from 1,000, **A** from 4,000 and **S** from 10,000. A new best score says **NEW HI**. Press **START** to return to the Title Screen."
           ]
         }
       ]
@@ -365,8 +365,8 @@
         },
         {
           "kind": "img",
-          "src": "img/game_over.png",
-          "caption": "Top out and the mascot pouts—press START to try again!",
+          "src": "img/worried.png",
+          "caption": "Wide eyes and a red ! mean your stack is in the top five rows. Clear something!",
           "frame": "screenshot"
         }
       ]
