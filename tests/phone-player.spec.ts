@@ -747,7 +747,7 @@ for (const kind of ['desktop', 'phone'] as const) {
   });
 }
 
-test('direct page upright: title and WIP badge both show in full', async ({ browser }) => {
+test('direct page upright: title and NES badge both show in full', async ({ browser }) => {
   const ctx = await touchCtx(browser, PHONES.portrait);
   const page = await ctx.newPage();
   for (const slug of [...NES_PLAYERS, '8bitspace']) {

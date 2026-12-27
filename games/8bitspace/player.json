@@ -1,7 +1,7 @@
 {
   "slug": "8bitspace",
   "title": "8bitspace",
-  "label": "NES homebrew (WIP)",
+  "label": "NES homebrew",
   "rom": "8bitspace.nes",
   "canvasLabel": "8bitspace NES game screen",
   "debugGlobal": "__8bitspace",

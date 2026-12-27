@@ -14,7 +14,6 @@
     "smoke": "playwright test",
     "serve": "npx tsx scripts/serve.ts",
     "generate:site": "node scripts/generate-site.mjs",
-    "capture:thumbs": "npx tsx scripts/capture-thumbs.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

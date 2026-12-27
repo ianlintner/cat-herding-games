@@ -11,6 +11,7 @@ export default defineConfig({
     '**/cabinet-play.spec.ts',
     '**/phone-player.spec.ts',
     '**/void-relic.spec.ts',
+    '**/floor.spec.ts',
   ],
   fullyParallel: false,
   retries: 0,
