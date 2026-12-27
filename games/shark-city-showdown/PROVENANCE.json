@@ -4,9 +4,9 @@
   "sourceRepoVisibility": "private",
   "godotVersion": "4.7.2-stable",
   "exportCommand": "tools/export_web.sh (preset \"Web\", single-threaded, release)",
-  "publicationApproval": "Ian chose the public title Shark City Showdown and a committed prebuilt export with the source repo kept private (kanban t_7014ae01, 2026-12-18). Built from the original rebrand only; the street-sharks-prototype tag is never published. Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
-  "sourceCommit": "042682899c1180a8097e8256344105e446ee6b0c",
-  "buildDate": "2026-12-25",
+  "publicationApproval": "Ian chose the public title Shark City Showdown and a committed prebuilt export with the source repo kept private (kanban t_7014ae01, 2026-12-18). Built from the original rebrand only; the street-sharks-prototype tag is never published. Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step. Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself.",
+  "sourceCommit": "b36b10a0f2930cbe253beb6cf46723287cadc312",
+  "buildDate": "2026-12-26",
   "files": [
     {
       "name": "index.apple-touch-icon.png",
@@ -25,8 +25,8 @@
     },
     {
       "name": "index.html",
-      "bytes": 13160,
-      "sha256": "27e461a7c47e907832f126a12cbdf299156ff61b52b5ecb39ce51511ebd2780e"
+      "bytes": 16124,
+      "sha256": "5c5eb63b081c666fd010cdf54c30e3a5b9ecf1e29fed1600a40446f9793b6d44"
     },
     {
       "name": "index.icon.png",
@@ -40,8 +40,8 @@
     },
     {
       "name": "index.pck",
-      "bytes": 22636916,
-      "sha256": "a3d171d3b9f14f869a4e222e037fedafcf9cd7e5d538aa95276c82ca99343025"
+      "bytes": 22700324,
+      "sha256": "373a2bc92664c1a168a81654206ad4e3bcb4d7bef32ee3de9d98fe5e38a5b536"
     },
     {
       "name": "index.png",
