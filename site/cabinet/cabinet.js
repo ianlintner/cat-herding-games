@@ -515,6 +515,7 @@ function loadGame(game) {
   // the cabinet bar is the single control surface for these games.
   nesAudioReady = game.kind === 'nes-rom' || game.controls?.preset === 'nes';
   audioEl.hidden = !nesAudioReady;
+  document.body.classList.toggle('has-audio', nesAudioReady);
   if (nesAudioReady) renderAudio();
   pad.releaseAll(); // lift held keys in the old game before it unloads
   window.__cabinetReady = false; // never report ready for the previous game

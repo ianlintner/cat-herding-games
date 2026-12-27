@@ -207,9 +207,15 @@ body {
 
   body.play-view:not(.touch-ui) .cab-topbar .nav-btn,
   body.play-view:not(.touch-ui) .cab-topbar .ctrl-btn,
+  body.play-view:not(.touch-ui) .cab-topbar .cab-audio-btn,
+  body.play-view:not(.touch-ui) .cab-topbar .cab-audio-range,
   body.play-view:not(.touch-ui) .cab-topbar .cab-select {
     min-height: 30px;
   }
+
+  /* Header height is taken from the game, so these stay as slim as the rest. */
+  body.play-view:not(.touch-ui) .cab-topbar .cab-audio-btn { height: 30px; line-height: 1; }
+  body.play-view:not(.touch-ui) .cab-topbar .cab-audio-range { height: 30px; margin-block: 0; }
 
   body.play-view:not(.touch-ui) .cabinet-stage-wrap {
     padding: 0.35rem 0.75rem;
@@ -716,6 +722,24 @@ body.touch-ui .cab-topbar {
 .cab-audio-btn:focus-visible, .cab-audio-range:focus-visible { outline: 2px solid var(--tertiary); outline-offset: 2px; }
 .cab-audio-range { width: 84px; min-height: 44px; accent-color: var(--cab-accent); }
 body.touch-ui .cab-audio-range { width: 72px; }
+
+/* Upright phones: the header holds one row. With the sound controls in it, the
+ * back button drops its words and keeps the arrow, so the game list still shows
+ * which game is on and the volume slider stays inside the screen. */
+@media (orientation: portrait) and (max-width: 480px) {
+  body.touch-ui.has-audio .nav-word { display: none; }
+  body.touch-ui.has-audio .nav-btn { min-width: 44px; padding-inline: 0.3rem; text-align: center; }
+  body.touch-ui.has-audio .cab-select {
+    min-width: min(84px, calc(100vw - 255px)); /* the slider gives way first */
+    padding-inline: 0.35rem;
+    font-size: 0.7rem;
+    letter-spacing: 0;
+  }
+  body.touch-ui.has-audio .topbar-controls { gap: 0.35rem; }
+  body.touch-ui.has-audio .cab-audio { flex: 0 1 auto; }
+  body.touch-ui.has-audio .cab-audio-btn { flex: none; }
+  body.touch-ui.has-audio .cab-audio-range { flex: 0 1 56px; min-width: 44px; }
+}
 
 body.touch-ui .marquee-center,
 body.touch-ui .cab-info,

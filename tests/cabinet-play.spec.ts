@@ -362,6 +362,17 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect.poll(async () => (await nesEvents(page)).downs.slice(before)).toEqual(['START']);
   });
 
+  test('the NES sound controls do not take height from the desktop game', async ({ page }) => {
+    await page.setViewportSize(SIZES[0]);
+    const header = async () => (await page.locator('.cab-topbar').boundingBox())!.height;
+    await openGame(page, 'nyan-noodle');
+    await expect(page.locator('#cab-audio')).toBeHidden();
+    const without = await header();
+    await openGame(page, 'cat-herding');
+    await expect(page.locator('#cab-audio')).toBeVisible();
+    expect(await header(), 'header is as slim as for a game without them').toBeCloseTo(without, 0);
+  });
+
   test('dragging the volume slider hands the keyboard back to the game', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     await openGame(page, 'cat-herding');
