@@ -402,6 +402,43 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('#cab-legend')).toBeVisible();
   });
 
+  // 14 and 16 inch MacBooks at their default scaling. Beside a 16:9 game the open
+  // rail costs screen size here, so it starts closed and the player can open it.
+  for (const { width, height } of [{ width: 1512, height: 982 }, { width: 1728, height: 1117 }]) {
+    test(`info rail starts closed at ${width}x${height} and gives the game the room`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openGame(page, 'nyan-noodle');
+      await expect(page.locator('body')).toHaveClass(/rail-collapsed/);
+      await expect(page.locator('body')).not.toHaveClass(/rail-open/);
+      await expect(page.locator('#cab-info')).toBeHidden();
+      await expect(page.locator('#rail-toggle')).toBeVisible();
+      const closed = await frameBox(page);
+      await page.locator('#rail-toggle').click();
+      await expect(page.locator('#cab-info')).toBeVisible();
+      await expect(page.locator('#rail-close')).toBeVisible();
+      await expect.poll(async () => (await frameBox(page)).width).toBeLessThan(closed.width);
+      const open = await frameBox(page);
+      expect(closed.width * closed.height, 'the closed rail makes the game clearly bigger')
+        .toBeGreaterThan(open.width * open.height * 1.2);
+      // An explicit choice wins over the default, both ways.
+      await page.reload();
+      await expect(page.locator('body')).toHaveClass(/rail-open/);
+      await page.locator('#rail-close').click();
+      await page.reload();
+      await expect(page.locator('body')).not.toHaveClass(/rail-open/);
+      await expect(page.locator('#rail-toggle')).toBeVisible();
+    });
+  }
+
+  test('info rail still starts open on a full HD desktop', async ({ page }) => {
+    await page.setViewportSize(SIZES[2]);
+    await openGame(page, 'nyan-noodle');
+    await expect(page.locator('body')).toHaveClass(/rail-open/);
+    await expect(page.locator('#cab-info')).toBeVisible();
+    await expect(page.locator('#rail-close')).toBeVisible();
+    await expect(page.locator('#rail-toggle')).toBeHidden();
+  });
+
   test('non-NES legends show configured keyboard bindings', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     await openGame(page, 'cat-herding');

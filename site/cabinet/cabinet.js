@@ -303,11 +303,15 @@ viewBtn.addEventListener('click', () => {
 });
 
 /* ---------- Info rail: collapsed toggle on narrower desktops ---------- */
+// Below this window width the rail starts closed, because beside a 16:9 game it
+// takes room the screen could use. That covers 14 and 16 inch MacBooks (1512 and
+// 1728 px wide). At full HD the window height is the limit, so it starts open.
+const RAIL_OPEN_MIN_WIDTH = 1800;
 let railPreference = localStorage.getItem('chg-rail'); // 'open' | 'closed' | null
 
 function applyRail({ moveFocus = false } = {}) {
   const desktop = desktopLayout();
-  const narrow = window.innerWidth < 1500;
+  const narrow = window.innerWidth < RAIL_OPEN_MIN_WIDTH;
   // The rail only collapses on desktop layouts; touch and small layouts keep
   // the original markup untouched (pixel-identical phones).
   const collapsed = desktop && (narrow || railPreference === 'closed');
@@ -315,7 +319,7 @@ function applyRail({ moveFocus = false } = {}) {
   document.body.classList.toggle('rail-collapsed', collapsed);
   document.body.classList.toggle('rail-open', open);
   // Only one control is shown at a time: the edge toggle when the rail is
-  // collapsed and closed, the close button when it is open. At 961-1499px
+  // collapsed and closed, the close button when it is open. On narrow desktops
   // showing both would wrap the info panel into a new grid row and collapse
   // the stage; on wide desktops the toggle by itself would be a dead control.
   railToggle.hidden = !collapsed || open;
