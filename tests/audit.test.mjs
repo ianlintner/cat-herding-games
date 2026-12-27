@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
+  budgetLine, byteBudget, contactSheetHtml, escapeHtml, hasSidewaysScroll,
+  isReachable, parseArgs, screenCoverage, summarize,
+} from '../scripts/audit-lib.mjs';
+
+test('default base is the live site; --base accepts a local URL', () => {
+  assert.equal(parseArgs([]).base, DEFAULT_BASE);
+  assert.equal(parseArgs(['--base', 'http://127.0.0.1:4173/']).base, 'http://127.0.0.1:4173');
+  assert.deepEqual(parseArgs([]).viewports, Object.keys(VIEWPORTS));
+});
+
+test('CLI rejects bad flags, values, viewports and modes', () => {
+  assert.throws(() => parseArgs(['--nope', 'x']), /unknown flag/);
+  assert.throws(() => parseArgs(['--base']), /needs a value/);
+  assert.throws(() => parseArgs(['--base', 'ftp://example.com']), /http\(s\)/);
+  assert.throws(() => parseArgs(['--viewports', 'tablet']), /unknown viewport/);
+  assert.throws(() => parseArgs(['--modes', 'arcade']), /unknown mode/);
+  assert.throws(() => parseArgs(['--only', '']), /at least one value/);
+});
+
+test('CLI narrows the run to selected games, modes and viewports', () => {
+  const opts = parseArgs(['--only', 'pawfall,astrolog', '--modes', 'direct', '--viewports', 'phone-portrait']);
+  assert.deepEqual(opts.only, ['pawfall', 'astrolog']);
+  assert.deepEqual(opts.modes, ['direct']);
+  assert.deepEqual(opts.viewports, ['phone-portrait']);
+  assert.equal(opts.out, '.audit');
+});
+
+test('budgets: heavy games get large budgets, all others stay under 1 MB', () => {
+  assert.equal(byteBudget('space-tycoon'), 55 * 1024 * 1024);
+  assert.equal(byteBudget('shark-city-showdown'), 66 * 1024 * 1024);
+  assert.equal(byteBudget('pawfall'), DEFAULT_BYTE_BUDGET);
+  assert.equal(DEFAULT_BYTE_BUDGET, 1024 * 1024);
+  assert.match(budgetLine('pawfall', 40976), /40976 \/ 1048576 bytes \(default 1 MB\)/);
+  assert.match(budgetLine('space-tycoon', 50000000), /game-specific/);
+  assert.deepEqual(Object.keys(BYTE_BUDGETS).sort(), ['shark-city-showdown', 'space-tycoon']);
+});
+
+test('sideways scroll is only reported beyond a CSS pixel of slack', () => {
+  assert.equal(hasSidewaysScroll({ scrollWidth: 1366, innerWidth: 1366 }), false);
+  assert.equal(hasSidewaysScroll({ scrollWidth: 1367, innerWidth: 1366 }), false);
+  assert.equal(hasSidewaysScroll({ scrollWidth: 1400, innerWidth: 1366 }), true);
+});
+
+test('screen coverage is clamped, rounded and zero for a missing screen', () => {
+  const vp = { width: 1366, height: 768 };
+  assert.equal(screenCoverage({ width: 683, height: 384 }, vp), 0.25);
+  assert.equal(screenCoverage({ width: 3000, height: 3000 }, vp), 1);
+  assert.equal(screenCoverage(null, vp), 0);
+  assert.equal(screenCoverage({ width: 10 }, vp), 0);
+  assert.equal(screenCoverage({ width: 10, height: 10 }, { width: 0, height: 0 }), 0);
+});
+
+test('start controls must have a positive box fully inside the window', () => {
+  const vp = { width: 390, height: 844 };
+  assert.equal(isReachable({ x: 10, y: 100, width: 200, height: 40 }, vp), true);
+  assert.equal(isReachable({ x: -20, y: 100, width: 200, height: 40 }, vp), false);
+  assert.equal(isReachable({ x: 10, y: 830, width: 200, height: 40 }, vp), false);
+  assert.equal(isReachable({ x: 10, y: 100, width: 0, height: 40 }, vp), false);
+  assert.equal(isReachable(null, vp), false);
+});
+
+test('every manifest game has a declared first-press selector', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { games } = JSON.parse(readFileSync(new URL('../games.json', import.meta.url), 'utf8'));
+  for (const game of games) {
+    assert.ok(START_SELECTORS[game.slug], `missing start selector for ${game.slug}`);
+  }
+});
+
+test('summarize fails on every required condition and passes on a clean case', () => {
+  assert.equal(summarize([{}]).ok, true);
+  const bad = summarize([{
+    game: 'pawfall', mode: 'direct', viewport: 'desktop',
+    consoleErrors: ['boom'], failedRequests: ['/x'], httpErrors: ['500 /y'],
+    sidewaysScroll: true, startControl: { reachable: false }, overBudget: true,
+    bytes: 99999999, byteBudget: 1024, error: 'timeout',
+  }]);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.reasons.length, 7);
+  assert.ok(bad.reasons.every((r) => r.startsWith('pawfall/direct/desktop:')));
+});
+
+test('contact sheet escapes text and embeds both screenshots as data URLs', () => {
+  const html = contactSheetHtml(
+    [{ label: '<img onerror>', before: 'data:image/png;base64,AAA', after: 'data:image/png;base64,BBB', detail: '& "quoted"' }],
+    { base: DEFAULT_BASE, generatedAt: 'now', summary: 'ok' },
+  );
+  assert.match(html, /&lt;img onerror&gt;/);
+  assert.doesNotMatch(html, /<img onerror>/);
+  assert.match(html, /&amp; &quot;quoted&quot;/);
+  assert.match(html, /data:image\/png;base64,AAA/);
+  assert.match(html, /data:image\/png;base64,BBB/);
+  assert.doesNotMatch(html, /<script|<link\s|<img\s+src="https?:/); // no external resources
+  assert.equal(escapeHtml("'<>&\""), '&#39;&lt;&gt;&amp;&quot;');
+});
