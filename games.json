@@ -207,7 +207,7 @@
       "title": "Void Relic",
       "repo": "AI-Data-Slate/void-relic",
       "ref": "main",
-      "buildSha": "ee697ef6e7c52fdc967a9bd75a711df8b0b6e8a3",
+      "buildSha": "1b5471835a434586dc5dcbc68f72d526b57659a0",
       "cacheRoutes": false,
       "workdir": ".",
       "install": "npm ci",

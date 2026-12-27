@@ -88,9 +88,11 @@ async function tapCard(page: Page, frame: Frame, card: Locator, touch: boolean):
   for (let i = 0; i < 8 && !(await hitOk(card)); i++) {
     const hb = (await hand.boundingBox())!;
     const cb = (await card.boundingBox())!;
+    // The card is to the right of the hand's centre, so scroll forward to bring
+    // it in; a card left of the centre needs a negative scroll instead.
     await hand.evaluate((h, dx) => {
       h.scrollLeft += dx;
-    }, cb.x + cb.width / 2 > hb.x + hb.width / 2 ? -cb.width * 0.7 : cb.width * 0.7);
+    }, cb.x + cb.width / 2 > hb.x + hb.width / 2 ? cb.width * 0.7 : -cb.width * 0.7);
   }
   expect(await hitOk(card), 'card is visible in the hand').toBe(true);
   await activate(page, card, true);
