@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assertBuildSha, assertTrustPolicy, isBranchRef, isThirdParty } from './check-build-sha.mjs';
+import { shipLicenseNotice } from './license-notice.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Keep the checked-in index in sync with games.json on every build.
@@ -63,6 +64,8 @@ type Game = {
    *  commit here. The builder checks out exactly this commit — never the branch
    *  tip — so an upstream push can neither publish unreviewed code nor break
    *  the build for the rest of the arcade. */
+  /** Optional hub-only stylesheet: fixes compact cabinet frames without editing the game source. */
+  cabinetCss?: string;
   buildSha?: string;
   submodules?: boolean;
   env?: Record<string, string>;
@@ -135,20 +138,39 @@ function checkoutPinned(game: Game, target: string, url: string): void {
   } else {
     console.log(`↻ Reusing .build/${game.slug}; fetching pinned ${sha.slice(0, 12)} (${ref})`);
   }
-  const fetchPin = () => {
+  let fetchedDirect = false;
+  try {
+    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+    fetchedDirect = true;
+  } catch {
+    // The pin may not be advertised directly; fall through to the branch.
+  }
+  if (!fetchedDirect) {
+    // A depth-one branch fetch only contains the tip: on a fresh checkout it
+    // cannot recover an older pin. Fetch the full branch history instead so
+    // the reviewed commit is reachable even when the server refuses a
+    // bare-SHA fetch.
     try {
-      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+      run('git', ['fetch', '--unshallow', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
     } catch {
-      run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
+      // Already a complete clone: a normal fetch keeps the branch up to date.
+      run('git', ['fetch', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
     }
-  };
-  fetchPin();
+  }
   try {
     run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
   } catch {
-    // The earlier shallow fetch (or a reused checkout) may not hold the pin.
-    run('git', ['fetch', '--depth', '1', '--no-tags', 'origin', ref], target, NO_AUTH_ENV);
-    run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+    // Last resort: ask the server for the pin by full SHA with unlimited
+    // depth, then check the pin again. Fail explicitly if it is still absent.
+    try {
+      run('git', ['fetch', '--no-tags', 'origin', sha], target, NO_AUTH_ENV);
+      run('git', ['checkout', '--quiet', '--force', '--detach', sha], target, NO_AUTH_ENV);
+    } catch {
+      throw new Error(
+        `${game.slug}: reviewed pin ${sha} is not available from ${ref} in ${game.repo}; ` +
+          `update ref or buildSha in games.json after review.`,
+      );
+    }
   }
 }
 
@@ -199,12 +221,39 @@ function prepareSource(game: Game): string {
   return sha;
 }
 
+/**
+ * Ship a hub-only compatibility stylesheet with the game bundle. It is
+ * linked from the game's index.html and guarded by the cabinet's compact
+ * marker, so the direct page and desktop cabinets are untouched. Only
+ * declared, reviewed files from this repository are copied.
+ */
+function shipCabinetCss(game: Game, dest: string): void {
+  if (!game.cabinetCss) return;
+  const source = resolve(ROOT, game.cabinetCss);
+  if (!source.startsWith(ROOT + '/') || !existsSync(source)) {
+    throw new Error(`${game.slug}: cabinetCss '${game.cabinetCss}' is missing or outside the hub`);
+  }
+  const name = `chg-${game.slug}-cabinet.css`;
+  cpSync(source, join(dest, name));
+  const html = join(dest, 'index.html');
+  const markup = readFileSync(html, 'utf8');
+  const link = `<link rel="stylesheet" href="./${name}">`;
+  if (!markup.includes(link)) {
+    if (!markup.includes('</head>')) {
+      throw new Error(`${game.slug}: index.html has no </head> for the cabinet stylesheet`);
+    }
+    writeFileSync(html, markup.replace('</head>', `  ${link}\n  </head>`));
+  }
+  console.log(`🖥 ${game.slug}: shipped ${game.cabinetCss} as ${name}`);
+}
+
 /** Copy a prebuilt/static tree into dist/<slug>/ and return its size. */
 function finishStatic(game: Game, copy: (dest: string) => void): number {
   const dest = join(DIST, game.slug);
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   copy(dest);
+  shipCabinetCss(game, dest);
   if (!existsSync(join(dest, 'index.html'))) {
     throw new Error(`${game.slug} produced no index.html in dist/${game.slug}/`);
   }
@@ -216,6 +265,7 @@ function finishStatic(game: Game, copy: (dest: string) => void): number {
 /** Static game: no install/build step; copy the declared files from the clone. */
 function copyStaticGame(game: Game): number {
   const root = join(BUILD_DIR, game.slug, game.workdir);
+  const licenseRoot = join(BUILD_DIR, game.slug);
   return finishStatic(game, (dest) => {
     for (const rel of game.include ?? ['.']) {
       const from = resolve(root, rel);
@@ -223,6 +273,9 @@ function copyStaticGame(game: Game): number {
       if (!existsSync(from)) throw new Error(`${game.slug}: include path missing: ${rel}`);
       cpSync(from, join(dest, rel === '.' ? '' : rel), { recursive: true });
     }
+    // Static games copy selected files, which can omit the source LICENSE just
+    // as a Vite build does. Ship the reviewed notice for every cloned source.
+    if (isThirdParty(game)) shipLicenseNotice(game.slug, licenseRoot, dest);
   });
 }
 
@@ -339,16 +392,13 @@ function buildGame(game: Game): number {
   // requires the copyright and permission notices to accompany copies: ship the
   // upstream LICENSE verbatim next to the bundle, and fail if there is none.
   if (isThirdParty(game)) {
-    const license = join(repoRoot, 'LICENSE');
-    if (!existsSync(license) || statSync(license).size === 0) {
-      throw new Error(
-        `${game.slug}: third-party build has no LICENSE at the repo root; ` +
-          `the redistribution notice cannot be shipped.`,
-      );
-    }
-    cpSync(license, join(dest, 'LICENSE.txt'));
-    console.log(`⚖ ${game.slug}: shipped upstream LICENSE as dist/${game.slug}/LICENSE.txt`);
+    shipLicenseNotice(game.slug, repoRoot, dest);
   }
+
+  // Short touch cabinets need a few opt-in overrides that the upstream build
+  // cannot carry (see patches/*.css). The file is reviewed here and linked
+  // only into this game's bundle.
+  shipCabinetCss(game, dest);
 
   const bytes = dirSizeBytes(dest);
   console.log(`✓ ${game.slug}: ${formatBytes(bytes)} → dist/${game.slug}/`);

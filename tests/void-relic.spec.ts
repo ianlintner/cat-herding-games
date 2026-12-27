@@ -88,9 +88,11 @@ async function tapCard(page: Page, frame: Frame, card: Locator, touch: boolean):
   for (let i = 0; i < 8 && !(await hitOk(card)); i++) {
     const hb = (await hand.boundingBox())!;
     const cb = (await card.boundingBox())!;
+    // The card is to the right of the hand's centre, so scroll forward to bring
+    // it in; a card left of the centre needs a negative scroll instead.
     await hand.evaluate((h, dx) => {
       h.scrollLeft += dx;
-    }, cb.x + cb.width / 2 > hb.x + hb.width / 2 ? -cb.width * 0.7 : cb.width * 0.7);
+    }, cb.x + cb.width / 2 > hb.x + hb.width / 2 ? cb.width * 0.7 : -cb.width * 0.7);
   }
   expect(await hitOk(card), 'card is visible in the hand').toBe(true);
   await activate(page, card, true);
@@ -354,6 +356,60 @@ test.describe('void-relic in the arcade cabinet', () => {
     expect(failures.map((f) => f.message)).toEqual([]);
     await ctx.close();
   });
+
+  // The upstream phone build hides move names below 700px, and the hub's
+  // compact stylesheet hides target rules. Neither may leave a short cabinet
+  // frame unreadable. Check the real built bundle, not just the source CSS.
+  for (const { width, height, label } of [
+    { width: 844, height: 390, label: 'landscape 844x390' },
+    { width: 320, height: 568, label: 'portrait 320x568' },
+  ]) {
+    test(`${label}: every card and enemy intent can be read`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      await page.goto('/cabinet/?game=void-relic', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('body')).toHaveClass(/touch-ui/);
+      const frame = await openCabinet(page);
+      await frame.locator('.seed-input').fill(FIGHT_SEED);
+      await activateTitle(page, frame, frame.locator('.new-button'), true);
+      await expect(frame.locator('main.map-screen')).toBeVisible();
+      await activateTitle(page, frame, frame.locator('button.map-node.reachable[data-type="fight"]').first(), true);
+      await expect(frame.locator('main.combat')).toBeVisible();
+
+      const report = await frame.locator('main.combat').evaluate((combat) => {
+        const doc = combat.ownerDocument;
+        const height = doc.documentElement.clientHeight;
+        const visible = (selector: string) => [...doc.querySelectorAll(selector)].map((node) => {
+          const rect = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return {
+            text: (node.textContent ?? '').trim(),
+            shown: style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0,
+            onScreen: rect.top >= -1 && rect.bottom <= height + 1,
+          };
+        });
+        return {
+          compact: doc.documentElement.hasAttribute('data-chg-compact'),
+          names: visible('.unit .unit-name'),
+          moveNames: visible('.intent-name'),
+          targetRules: visible('.intent-rule'),
+          cardNames: visible('.hand .card-name'),
+          cardText: visible('.hand .card-text'),
+        };
+      });
+      expect(report.compact, `${label}: the cabinet compact style is active`).toBe(true);
+      for (const key of ['names', 'moveNames', 'targetRules', 'cardNames', 'cardText'] as const) {
+        const entries = report[key];
+        expect(entries.length, `${label}: ${key} are rendered`).toBeGreaterThan(0);
+        for (const entry of entries) {
+          expect(entry.text, `${label}: ${key} has text`).not.toBe('');
+          expect(entry.shown, `${label}: ${key} '${entry.text}' is displayed`).toBe(true);
+          expect(entry.onScreen, `${label}: ${key} '${entry.text}' is inside the iframe`).toBe(true);
+        }
+      }
+      await ctx.close();
+    });
+  }
 });
 
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {

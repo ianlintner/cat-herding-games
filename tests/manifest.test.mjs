@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, lstatSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { assertBuildSha, assertTrustPolicy, isThirdParty, repoOwner } from '../scripts/check-build-sha.mjs';
 import { THIRD_PARTY_OWNERS } from '../scripts/third-party-policy.mjs';
+import { shipLicenseNotice } from '../scripts/license-notice.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -71,7 +73,14 @@ test('third-party sources are pinned to a reviewed commit', () => {
   assert.match(builder, /for \(const game of games\) assertTrustPolicy\(game\)/, 'builder enforces the trust policy');
   assert.match(builder, /assertBuildSha\(game\.slug, sha, game\.buildSha\)/, 'builder calls the pin check');
   assert.match(builder, /checkoutPinned\(game, target, url\)/, 'pinned games check out buildSha, not the ref tip');
-  assert.match(builder, /cpSync\(license, join\(dest, 'LICENSE\.txt'\)\)/, 'third-party bundles ship LICENSE.txt');
+  assert.match(builder, /shipLicenseNotice\(game\.slug, licenseRoot, dest\)/, 'static games ship LICENSE.txt');
+  assert.match(builder, /shipLicenseNotice\(game\.slug, repoRoot, dest\)/, 'vite games ship LICENSE.txt');
+
+  for (const game of manifest.games) {
+    if (!game.cabinetCss) continue;
+    assert.ok(existsSync(join(ROOT, game.cabinetCss)), `${game.slug}: cabinetCss file exists`);
+    assert.match(game.cabinetCss, /^patches\/[a-z0-9-]+\.css$/, `${game.slug}: cabinetCss path`);
+  }
 
   // The scheduled upstream check lives in .github/workflows/deploy.yml, which
   // this card must not edit. It still compares the branch tip (REMOTE_SHA) with
@@ -118,10 +127,69 @@ test('assertTrustPolicy fails closed on unknown owners and missing pins', () => 
   );
   assert.throws(
     () => assertTrustPolicy({ slug: 'dash', repo: 'AI-Data-Slate/void-relic', ref: '--upload-pack=x', buildSha: sha }),
-    /not a plain git ref name/,
+    /not a plain git (branch name|ref name)/,
   );
   // Committed-artifact kinds never clone a source repo, so they need no pin.
   assert.equal(assertTrustPolicy({ slug: 'nes', repo: 'ianlintner/x', kind: 'nes-rom' }), undefined);
+  // A third-party committed artifact cannot ship an upstream LICENSE notice:
+  // fail closed instead of silently publishing it without one.
+  for (const kind of ['nes-rom', 'godot-prebuilt']) {
+    assert.throws(
+      () => assertTrustPolicy({ slug: 'tp', repo: 'AI-Data-Slate/x', kind, ref: 'main', buildSha: sha }),
+      /not supported/,
+    );
+  }
+  for (const ref of ['HEAD/main', 'main/../x', '/main', 'main//x', 'release..next', 'release.lock', '.release', 'refs/tags/v1', 'main/', 'x@{1}']) {
+    assert.throws(
+      () => assertTrustPolicy({ slug: 'ref', repo: 'AI-Data-Slate/void-relic', ref, buildSha: sha }),
+      /not a plain git (branch name|ref name)/,
+    );
+  }
+});
+
+test('third-party LICENSE notice is copied verbatim and fails closed', () => {
+  const root = mkdtempSync(join(tmpdir(), 'chg-license-'));
+  try {
+    const source = join(root, 'source');
+    const dest = join(root, 'dist');
+    mkdirSync(source);
+    mkdirSync(dest);
+    const notice = 'MIT License\n\nCopyright (c) Upstream\n';
+    writeFileSync(join(source, 'LICENSE'), notice);
+    shipLicenseNotice('example', source, dest);
+    assert.equal(readFileSync(join(dest, 'LICENSE.txt'), 'utf8'), notice);
+    // Re-running over an existing notice is safe (idempotent).
+    shipLicenseNotice('example', source, dest);
+    assert.equal(readFileSync(join(dest, 'LICENSE.txt'), 'utf8'), notice);
+
+    rmSync(join(source, 'LICENSE'));
+    assert.throws(() => shipLicenseNotice('example', source, dest), /no regular, nonempty LICENSE/);
+    writeFileSync(join(source, 'LICENSE'), '');
+    assert.throws(() => shipLicenseNotice('example', source, dest), /no regular, nonempty LICENSE/);
+
+    // A source LICENSE symlink must not publish a file from outside the
+    // reviewed checkout, even when it points at a real, nonempty license.
+    const outside = join(root, 'outside-license');
+    writeFileSync(outside, 'SECRET OUTSIDE THE CHECKOUT\n');
+    rmSync(join(source, 'LICENSE'));
+    symlinkSync(outside, join(source, 'LICENSE'));
+    assert.throws(() => shipLicenseNotice('example', source, dest), /no regular, nonempty LICENSE/);
+    rmSync(join(source, 'LICENSE'));
+    writeFileSync(join(source, 'LICENSE'), notice);
+
+    // An existing LICENSE.txt symlink in the staged bundle must not redirect
+    // the copy over an unrelated file outside the game's output.
+    const victim = join(root, 'victim');
+    writeFileSync(victim, 'UNRELATED FILE\n');
+    rmSync(join(dest, 'LICENSE.txt'));
+    symlinkSync(victim, join(dest, 'LICENSE.txt'));
+    shipLicenseNotice('example', source, dest);
+    assert.equal(lstatSync(join(dest, 'LICENSE.txt')).isSymbolicLink(), false);
+    assert.equal(readFileSync(join(dest, 'LICENSE.txt'), 'utf8'), notice);
+    assert.equal(readFileSync(victim, 'utf8'), 'UNRELATED FILE\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('astrolog is a static game with no build step and an explicit file list', () => {
