@@ -1,16 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, symlinkSync, writeFileSync, lstatSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
-  BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
-  anySidewaysScroll, budgetLine, byteBudget, containedOutPath, contactSheetHtml, escapeHtml,
-  hasSidewaysScroll, isReachable, mergeScroll, parseArgs, redactDiagnostics, redactUrl, responseBytes,
-  screenCoverage, startProved, startSteps, summarize, canvasClickPositions,
-  sumBytes, safeImageSrc,
+  BYTE_BUDGETS, CANVAS_CLICK_STEPS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, PRE_START_DISMISS, START_PROOF,
+  START_SELECTORS, VIEWPORTS,
+  anySidewaysScroll, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions,
+  canvasClicksRequired, clickBlockedBy, containedOutPath, contactSheetHtml, escapeHtml, hasSidewaysScroll,
+  isReachable, mergeScroll, normalizeBase, ownValue, parseArgs, readStartHook, redactDiagnostics,
+  redactUrl, responseBytes, safeImageSrc, safeWrite, screenCoverage, startSteps, startVerdict,
+  summarize, sumBytes,
 } from '../scripts/audit-lib.mjs';
 
 test('default base is the live site; --base accepts a local URL', () => {
   assert.equal(parseArgs([]).base, DEFAULT_BASE);
   assert.equal(parseArgs(['--base', 'http://127.0.0.1:4173/']).base, 'http://127.0.0.1:4173');
+  assert.equal(parseArgs(['--base', 'http://127.0.0.1:4173/prefix///']).base, 'http://127.0.0.1:4173/prefix');
   assert.deepEqual(parseArgs([]).viewports, Object.keys(VIEWPORTS));
 });
 
@@ -27,9 +33,28 @@ test('CLI rejects bad flags, values, viewports and modes', () => {
   assert.equal(parseArgs(['--out', '.work/audit-probe']).out, '.work/audit-probe');
 });
 
+test('inherited object properties are never accepted as viewports or budgets', () => {
+  assert.equal(ownValue(VIEWPORTS, 'constructor'), undefined);
+  assert.throws(() => parseArgs(['--viewports', 'constructor']), /unknown viewport/);
+  assert.throws(() => parseArgs(['--viewports', 'toString']), /unknown viewport/);
+  assert.equal(byteBudget('constructor'), DEFAULT_BYTE_BUDGET);
+  assert.equal(byteBudget('hasOwnProperty'), DEFAULT_BYTE_BUDGET);
+  assert.match(budgetLine('toString', 10), /default 1 MB/);
+});
+
 test('CLI rejects credential-bearing base URLs', () => {
   assert.throws(() => parseArgs(['--base', 'https://user:secret@games.cat-herding.net']), /credentials/);
-  assert.throws(() => parseArgs(['--base', 'http://a:b@127.0.0.1:4173']), /credentials/);
+  assert.throws(() => parseArgs(['--base', 'http://a:***@127.0.0.1:4173']), /credentials/);
+});
+
+test('CLI rejects a base URL with a query or fragment (routes are appended by path)', () => {
+  assert.throws(() => parseArgs(['--base', 'https://h.example/?token=SECRET']), /query or fragment/);
+  assert.throws(() => parseArgs(['--base', 'https://h.example/?#token=SECRET']), /query or fragment/);
+  assert.throws(() => parseArgs(['--base', 'https://h.example/#x']), /query or fragment/);
+  assert.throws(() => normalizeBase('https://h.example?SECRET=1'), /query or fragment/);
+  let err = '';
+  try { parseArgs(['--base', 'https://h.example/?token=SECRET']); } catch (e) { err = e.message; }
+  assert.ok(err && !err.includes('SECRET'), err);
 });
 
 test('redactUrl removes userinfo and the whole query/fragment', () => {
@@ -61,13 +86,76 @@ test('redaction covers non-http URLs, scheme-relative links and secret query key
   assert.ok(redactUrl('//cdn.example.com/a.js?sig=SECRET').includes('//[redacted]/a.js'));
 });
 
-test('containedOutPath rejects a symlinked output path component', async () => {
-  const { mkdtempSync, symlinkSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
+test('redaction removes standalone credential tokens without needing a URL', async () => {
+  const { redactSecrets } = await import('../scripts/audit-lib.mjs');
+  const token = (ch, n) => ch.repeat(n);
+  const bearerValue = token('Z', 24);
+  const ghpValue = `ghp_${token('G', 26)}`;
+  const fineValue = `github_pat_${token('F', 30)}`;
+  const apiValue = token('S', 20);
+  const passwordValue = token('P', 16);
+  const sigValue = token('Q', 12);
+  const raw = [
+    `authorization: Bearer ${bearerValue}`,
+    `provider ${ghpValue} rejected`,
+    fineValue,
+    `x-api-key=${apiValue}`,
+    `password: ${passwordValue}`,
+    `url https://cdn.example.com/a.js?sig=${sigValue}`,
+  ].join(' | ');
+  const safe = redactSecrets(raw);
+  const neverSeen = (secret) => {
+    // The raw value never survives; only a short masked key remains.
+    assert.ok(!safe.includes(secret), `leaked full value: ${safe}`);
+    const tail = secret.slice(Math.floor(secret.length / 2));
+    assert.ok(!safe.includes(tail), `leaked tail of value: ${safe}`);
+  };
+  for (const secret of [bearerValue, ghpValue, fineValue, apiValue, passwordValue, sigValue]) neverSeen(secret);
+  // The key name is kept for diagnostics; the credential value is gone.
+  assert.ok(safe.includes('authorization: <redacted>'));
+  assert.ok(safe.includes('x-api-key: <redacted>'));
+  assert.ok(safe.includes('password: <redacted>'));
+  assert.ok(safe.includes('provider ghp_...: <redacted> rejected'));
+  assert.ok(safe.includes('gith...: <redacted>'));
+  assert.equal(redactSecrets('plain timeout waiting for locator'), 'plain timeout waiting for locator');
+});
+
+
+
+
+test('containedOutPath rejects linked components including dangling links', () => {
   const root = mkdtempSync(`${tmpdir()}/audit-out-`);
   symlinkSync(tmpdir(), `${root}/linked`);
+  symlinkSync(`${root}/nowhere`, `${root}/dangling`);
   assert.throws(() => containedOutPath(root, 'linked/x'), /symlink/);
+  assert.throws(() => containedOutPath(root, 'dangling/x'), /symlink/);
+  assert.throws(() => containedOutPath(root, 'fresh/../x'), /inside the worktree/);
+  writeFileSync(`${root}/file`, 'x');
+  assert.throws(() => containedOutPath(root, 'file/x'), /not a directory/);
   assert.equal(containedOutPath(root, 'fresh/nested'), `${root}/fresh/nested`);
+});
+
+test('safeWrite never follows a link and never overwrites', () => {
+  const root = mkdtempSync(`${tmpdir()}/audit-write-`);
+  const outside = mkdtempSync(`${tmpdir()}/audit-outside-`);
+  const dir = join(root, 'fresh');
+  // safeWrite does not create directories and refuses a missing one.
+  assert.throws(() => safeWrite(dir, 'a.txt', 'x'), /ENOENT|no such/i);
+  const realDir = mkdtempSync(`${root}/d-`);
+  assert.ok(safeWrite(realDir, 'a.txt', 'hello').endsWith('a.txt'));
+  assert.throws(() => safeWrite(realDir, 'a.txt', 'again'), /refusing to overwrite/);
+  assert.throws(() => safeWrite(realDir, '../escape.txt', 'x'), /unsafe output file name/);
+  // A pre-existing link file must be refused, never followed.
+  symlinkSync(outside, `${realDir}/link.txt`);
+  assert.throws(() => safeWrite(realDir, 'link.txt', 'x'), /refusing to overwrite/);
+  assert.equal(existsSync(join(outside, 'link.txt')), false);
+  // A linked directory from the output root is refused by containedOutPath
+  // and by safeWrite itself.
+  symlinkSync(outside, join(root, 'linkdir'));
+  assert.throws(() => containedOutPath(root, 'linkdir'), /symlink/);
+  assert.throws(() => safeWrite(join(root, 'linkdir'), 'x.txt', 'x'), /not a real directory|symlink/);
+  assert.equal(existsSync(join(outside, 'x.txt')), false);
+  assert.equal(lstatSync(join(realDir, 'a.txt')).isFile(), true);
 });
 
 test('responseBytes uses one decoded-body metric for all responses', () => {
@@ -77,6 +165,18 @@ test('responseBytes uses one decoded-body metric for all responses', () => {
   assert.equal(responseBytes({ byteLength: 0 }, '1000'), 0);
   assert.equal(responseBytes(undefined, NaN), 0);
   assert.equal(responseBytes(undefined, 0), 0);
+});
+
+test('a failed or unexpectedly empty body read makes the byte count incomplete', () => {
+  assert.deepEqual(bodyReadOutcome(200, 'ok'), { bytes: true, incomplete: false });
+  assert.deepEqual(bodyReadOutcome(200, 'failed'), { bytes: false, incomplete: true });
+  assert.deepEqual(bodyReadOutcome(200, 'empty'), { bytes: false, incomplete: true });
+  assert.deepEqual(bodyReadOutcome(404, 'empty'), { bytes: false, incomplete: true });
+  for (const status of [204, 205, 304, 100]) {
+    assert.equal(bodylessStatus(status), true);
+    assert.deepEqual(bodyReadOutcome(status, 'empty'), { bytes: false, incomplete: false });
+  }
+  assert.equal(bodylessStatus(302), false);
 });
 
 test('chunked byte counts ignore missing and non-finite sizes', () => {
@@ -91,8 +191,72 @@ test('a start control clipped by its iframe is not reachable', () => {
   assert.ok(isReachable({ x: 20, y: 150, width: 100, height: 40 }, viewport, frame));
   assert.ok(!isReachable({ x: 20, y: 50, width: 100, height: 40 }, viewport, frame));
   assert.ok(!isReachable({ x: 20, y: 675, width: 100, height: 40 }, viewport, frame));
-  // Without a frame box the original window-only behaviour is preserved.
   assert.ok(isReachable({ x: 20, y: 50, width: 100, height: 40 }, viewport));
+});
+
+test('a start control covered by another element is blocked', () => {
+  assert.equal(clickBlockedBy({ inside: true }), null);
+  assert.match(clickBlockedBy({ inside: false, by: 'div#overlay' }), /covered by div#overlay/);
+  assert.match(clickBlockedBy({ inside: false }), /covered/);
+  assert.match(clickBlockedBy(null), /unavailable/);
+  assert.match(clickBlockedBy(undefined), /unavailable/);
+});
+
+test('start verdict: Shark City must reach play, not just fighter select', () => {
+  const shark = START_PROOF['shark-city-showdown'];
+  assert.equal(shark.hook, '__fcb.mode');
+  assert.deepEqual(shark.values, ['play']);
+  // title -> select (one press on the canvas) is NOT a start.
+  assert.equal(startVerdict('shark-city-showdown', { hook: 'select', hookBefore: 'title' }).ok, false);
+  assert.match(startVerdict('shark-city-showdown', { hook: 'select', hookBefore: 'title' }).why, /"select".*play/);
+  assert.equal(startVerdict('shark-city-showdown', { hook: 'title', hookBefore: 'title' }).ok, false);
+  assert.equal(startVerdict('shark-city-showdown', { hook: null, hookBefore: 'title' }).ok, false);
+  assert.equal(startVerdict('shark-city-showdown', { hook: 'play', hookBefore: 'title' }).ok, true);
+  assert.equal(startVerdict('shark-city-showdown', null).ok, false);
+});
+
+test('start verdict: NES/DOM hooks must report a play state', () => {
+  for (const slug of ['pawfall', 'cat-herding', '8bitspace', 'guild-and-greed', 'primordial-swamp', 'nyan-noodle']) {
+    assert.equal(START_PROOF[slug].hook, '__nesPlayer.state', slug);
+    assert.equal(startVerdict(slug, { hook: 'ready', hookBefore: 'loading' }).ok, false, slug);
+    assert.equal(startVerdict(slug, { hook: 'running', hookBefore: 'loading' }).ok, true, slug);
+    assert.equal(startVerdict(slug, { hook: null, hookBefore: null }).ok, false, slug);
+  }
+  assert.equal(startVerdict('monster-league-arcade', { hook: 'PICK', hookBefore: 'HUB' }).ok, true);
+  assert.equal(startVerdict('monster-league-arcade', { hook: 'HUB', hookBefore: 'HUB' }).ok, false);
+});
+
+test('start verdict: a DOM game passes only when its start control is gone and the screen is visible', () => {
+  for (const slug of ['void-relic', 'astrolog', 'space-tycoon']) {
+    assert.equal(START_PROOF[slug].dom, true, slug);
+    assert.equal(startVerdict(slug, { startControlPresent: false, screenVisible: true }).ok, true, slug);
+    assert.equal(startVerdict(slug, { startControlPresent: true, screenVisible: true }).ok, false, slug);
+    assert.equal(startVerdict(slug, { startControlPresent: false, screenVisible: false }).ok, false, slug);
+    assert.equal(startVerdict(slug, { screenVisible: true }).ok, false, slug);
+    assert.equal(startVerdict(slug, null).ok, false, slug);
+  }
+  assert.equal(startVerdict('unknown-game', { hook: 'play' }).ok, false);
+  assert.match(startVerdict('unknown-game', { hook: 'play' }).why, /no start-proof rule/);
+});
+
+test('every manifest game has a first-press selector and a start-proof rule', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { games } = JSON.parse(readFileSync(new URL('../games.json', import.meta.url), 'utf8'));
+  for (const game of games) {
+    assert.ok(START_SELECTORS[game.slug], `missing start selector for ${game.slug}`);
+    assert.ok(START_PROOF[game.slug], `missing start-proof rule for ${game.slug}`);
+    const rule = START_PROOF[game.slug];
+    assert.ok(rule.hook || rule.dom, `${game.slug}: rule must have a hook or be DOM-based`);
+  }
+  assert.deepEqual(Object.keys(START_PROOF).sort(), games.map((g) => g.slug).sort());
+});
+
+test('readStartHook only reads two-level own values and tolerates missing hooks', () => {
+  assert.equal(readStartHook({ __fcb: { mode: 'title' } }, '__fcb.mode'), 'title');
+  assert.equal(readStartHook({ __nesPlayer: { state: 'running' } }, '__nesPlayer.state'), 'running');
+  assert.equal(readStartHook({}, '__fcb.mode'), null);
+  assert.equal(readStartHook(null, '__fcb.mode'), null);
+  assert.equal(readStartHook({ __fcb: {} }, '__fcb.mode'), null);
 });
 
 test('contact sheet rejects non-image data URLs and script schemes', () => {
@@ -100,7 +264,8 @@ test('contact sheet rejects non-image data URLs and script schemes', () => {
   assert.equal(safeImageSrc(small), small);
   assert.equal(safeImageSrc('javascript:alert(1)'), '');
   assert.equal(safeImageSrc('data:text/html,<script>alert(1)</script>'), '');
-  const html = contactSheetHtml([{ label: 'x', before: 'javascript:alert(1)', after: small, detail: '' }], 'http://localhost');
+  assert.equal(safeImageSrc('data:image/png;base64,AAA" onerror="x'), '');
+  const html = contactSheetHtml([{ label: 'x', before: 'javascript:alert(1)', after: small, detail: '' }]);
   assert.ok(!html.includes('src="javascript:'));
   assert.ok(html.includes(`src="${small}"`));
 });
@@ -148,7 +313,6 @@ test('scroll observations after start are merged and unreadable frames fail', ()
   assert.equal(merged.frameAfterStart.scrollWidth, NaN);
   assert.equal(anySidewaysScroll(merged), true);
   assert.equal(anySidewaysScroll(mergeScroll({ top: { scrollWidth: 400, innerWidth: 100 } }, {}, false)), true);
-  // Missing after-start top metrics likewise never mean "no overflow".
   assert.equal(anySidewaysScroll(mergeScroll({ top: { scrollWidth: 100, innerWidth: 100 } }, {}, false)), true);
   const after = mergeScroll(
     { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 200, innerWidth: 200 } },
@@ -156,14 +320,6 @@ test('scroll observations after start are merged and unreadable frames fail', ()
   );
   assert.equal(anySidewaysScroll(after), true);
   assert.equal(anySidewaysScroll({ frame: { scrollWidth: NaN, innerWidth: 100 } }), true);
-});
-
-test('start verification requires a state change', () => {
-  assert.equal(startProved({ a: 1 }, { a: 1 }), false);
-  assert.equal(startProved({ a: 1 }, { a: 2 }), true);
-  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 1, shot: 'y' }), true);
-  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 2, shot: 'y' }), true);
-  assert.equal(startProved(null, { pixels: 'b' }), false);
 });
 
 test('screen coverage is clamped, rounded and zero for a missing screen', () => {
@@ -184,14 +340,6 @@ test('start controls must have a positive box fully inside the window', () => {
   assert.equal(isReachable(null, vp), false);
 });
 
-test('every manifest game has a declared first-press selector', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { games } = JSON.parse(readFileSync(new URL('../games.json', import.meta.url), 'utf8'));
-  for (const game of games) {
-    assert.ok(START_SELECTORS[game.slug], `missing start selector for ${game.slug}`);
-  }
-});
-
 test('cabinet hub games press the hub control before the game control', () => {
   assert.deepEqual(startSteps('pawfall', 'cabinet'), ['#start']);
   assert.deepEqual(startSteps('monster-league-arcade', 'direct'), ['.gsn-setup__kick']);
@@ -200,7 +348,7 @@ test('cabinet hub games press the hub control before the game control', () => {
   ]);
 });
 
-test('canvas menu clicks are element-relative and ignore the frame origin', () => {
+test('canvas menu clicks are element-relative and are required for Space Tycoon', () => {
   const box = { x: 136.765, y: 253, width: 570, height: 321 };
   const positions = canvasClickPositions('space-tycoon', box);
   assert.equal(positions.length, 2);
@@ -208,24 +356,25 @@ test('canvas menu clicks are element-relative and ignore the frame origin', () =
     assert.ok(Math.abs(positions[i].x - 570 * fx) < 1e-9);
     assert.ok(Math.abs(positions[i].y - 321 * fy) < 1e-9);
   }
-  // A canvas moved inside a cabinet iframe must produce the same positions;
-  // page.mouse.click(box.x + position.x, ...) would add the frame offset twice.
   assert.deepEqual(canvasClickPositions('space-tycoon', { ...box, x: 999, y: -42 }), positions);
   assert.deepEqual(canvasClickPositions('pawfall', box), []);
   assert.deepEqual(canvasClickPositions('space-tycoon', null), []);
   assert.deepEqual(canvasClickPositions('space-tycoon', { width: 0, height: 100 }), []);
+  // A missing canvas box is a failure for Space Tycoon, never a silent skip.
+  assert.equal(canvasClicksRequired('space-tycoon'), true);
+  assert.equal(canvasClicksRequired('pawfall'), false);
+  assert.equal(CANVAS_CLICK_STEPS['space-tycoon'].required, true);
 });
 
 test('phone modals and canvas menus have declared start helpers', async () => {
-  const { PRE_START_DISMISS, CANVAS_CLICK_STEPS, AFTER_START_KEYS } = await import('../scripts/audit-lib.mjs');
+  const { AFTER_START_KEYS } = await import('../scripts/audit-lib.mjs');
   assert.equal(PRE_START_DISMISS['primordial-swamp:phone-portrait'], '#ps-continue-portrait');
   assert.equal(PRE_START_DISMISS['space-tycoon:phone-portrait'], '[data-phone-fullscreen]');
-  assert.deepEqual(CANVAS_CLICK_STEPS['space-tycoon'], [[0.5, 0.86], [0.5, 0.86]]);
   assert.deepEqual(AFTER_START_KEYS['space-tycoon'], ['Enter']);
   assert.deepEqual(AFTER_START_KEYS['shark-city-showdown'], ['Enter']);
   for (const [key, value] of Object.entries(CANVAS_CLICK_STEPS)) {
     assert.ok(typeof key === 'string');
-    for (const [fx, fy] of value) {
+    for (const [fx, fy] of value.steps) {
       assert.ok(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1);
     }
   }
@@ -233,11 +382,11 @@ test('phone modals and canvas menus have declared start helpers', async () => {
 
 test('summarize fails on every required condition and passes on a clean case', () => {
   assert.equal(summarize([{}]).ok, true);
-  const clean = { game: 'pawfall', mode: 'direct', viewport: 'desktop', startControl: { reachable: true, clicked: true }, startProved: true };
+  const clean = { game: 'pawfall', mode: 'direct', viewport: 'desktop', startControl: { reachable: true, computedReachability: true, clicked: true }, start: { ok: true, why: 'ok' } };
   assert.equal(summarize([clean]).ok, true);
-  const unverified = summarize([{ ...clean, startProved: false }]);
+  const unverified = summarize([{ ...clean, start: { ok: false, why: '__fcb.mode is "select", expected play' } }]);
   assert.equal(unverified.ok, false);
-  assert.match(unverified.reasons[0], /game did not start/);
+  assert.match(unverified.reasons[0], /game did not start.*select/);
   const bad = summarize([{
     game: 'pawfall', mode: 'direct', viewport: 'desktop',
     consoleErrors: ['boom'], failedRequests: ['/x'], httpErrors: ['500 /y'],
@@ -246,13 +395,14 @@ test('summarize fails on every required condition and passes on a clean case', (
   assert.equal(bad.ok, false);
   assert.equal(bad.reasons.length, 6);
   assert.ok(bad.reasons.every((r) => r.startsWith('pawfall/direct/desktop:')));
-  // Budgets are tracked in the report but are not in the spec's exit-1 list.
   assert.equal(summarize([{ overBudget: true }]).ok, true);
-  // A bounded-but-unsettled body read leaves the byte count incomplete; the
-  // case must not silently pass with an undercount.
-  const unsettled = summarize([{ ...clean, unsettledBodyReads: 1 }]);
-  assert.equal(unsettled.ok, false);
-  assert.match(unsettled.reasons[0], /body read\(s\) did not settle/);
+  const incomplete = summarize([{ ...clean, incompleteBodyReads: 1 }]);
+  assert.equal(incomplete.ok, false);
+  assert.match(incomplete.reasons[0], /body read\(s\) did not complete/);
+  // Geometry reaches the box, but a hit-test shows an overlay on top.
+  const covered = summarize([{ ...clean, startControl: { reachable: true, computedReachability: false, clicked: true } }]);
+  assert.equal(covered.ok, false);
+  assert.match(covered.reasons[0], /unreachable/);
 });
 
 test('redactUrl redacts query strings on a base URL', () => {
@@ -269,6 +419,6 @@ test('contact sheet escapes text and embeds both screenshots as data URLs', () =
   assert.match(html, /&amp; &quot;quoted&quot;/);
   assert.match(html, /data:image\/png;base64,AAA/);
   assert.match(html, /data:image\/png;base64,BBB/);
-  assert.doesNotMatch(html, /<script|<link\s|<img\s+src="https?:/); // no external resources
+  assert.doesNotMatch(html, /<script|<link\s|<img\s+src="https?:/);
   assert.equal(escapeHtml("'<>&\""), '&#39;&lt;&gt;&amp;&quot;');
 });

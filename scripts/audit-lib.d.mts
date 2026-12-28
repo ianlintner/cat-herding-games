@@ -6,11 +6,18 @@ export const DEFAULT_BYTE_BUDGET: number;
 export const START_SELECTORS: Record<string, string>;
 export const HUB_START_STEPS: Record<string, string[]>;
 export const AFTER_START_KEYS: Record<string, string[]>;
-export const CANVAS_CLICK_STEPS: Record<string, Array<[number, number]>>;
+export const CANVAS_CLICK_STEPS: Record<string, { steps: Array<[number, number]>; required: boolean }>;
 export const PRE_START_DISMISS: Record<string, string>;
+export const START_PROOF: Record<string, { hook?: string; values?: string[]; dom?: boolean }>;
 export function canvasClickPositions(slug: string, box: { width: number; height: number } | null): Array<{ x: number; y: number }>;
+export function canvasClicksRequired(slug: string): boolean;
+export function readStartHook(doc: any, hook: string): unknown;
+export function startVerdict(slug: string, after: {
+  hook?: unknown; hookBefore?: unknown; startControlPresent?: boolean; screenVisible?: boolean;
+} | null | undefined): { ok: boolean; why: string; observed?: unknown };
 export function startSteps(slug: string, mode: string): string[];
-export const SCREEN_SELECTORS: Record<string, string>;
+export const SCREEN_SELECTORS: Record<string, string[]>;
+export function ownValue<T>(table: Record<string, T>, key: string): T | undefined;
 export function parseArgs(argv: string[]): {
   base: string;
   out: string;
@@ -18,6 +25,7 @@ export function parseArgs(argv: string[]): {
   modes: string[];
   viewports: string[];
 };
+export function normalizeBase(raw: unknown): string;
 export function sumBytes(values: unknown[] | null | undefined): number;
 export function safeImageSrc(value: unknown): string;
 export function byteBudget(slug: string): number;
@@ -28,12 +36,17 @@ export type ScrollObservation = Record<string, ScrollMetrics | undefined>;
 export function screenCoverage(screen: { x?: number; y?: number; width: number; height: number } | null, viewport: { width: number; height: number }, frameBox?: { x: number; y: number; width: number; height: number } | null): number;
 export function mergeScroll(before: ScrollObservation | undefined, after: ScrollObservation | undefined, cabinet?: boolean): ScrollObservation;
 export function anySidewaysScroll(scroll: ScrollObservation | undefined): boolean;
-export function startProved(before: unknown, after: unknown): boolean;
 export function redactUrl(raw: unknown): string;
 export function redactDiagnostics(text: unknown): string;
+export function redactSecrets(text: unknown): string;
 export function containedOutPath(root: string, relativeOut: string): string;
+export function safeWrite(directory: string, name: string, content: string | Uint8Array): string;
+export function realOrResolve(path: string): string;
 export function responseBytes(body: { byteLength: number } | null | undefined, declaredLength: unknown): number;
+export function bodylessStatus(status: number): boolean;
+export function bodyReadOutcome(status: number, outcome: 'ok' | 'empty' | 'failed'): { bytes: boolean; incomplete: boolean };
 export function isReachable(box: { x: number; y: number; width: number; height: number } | null, viewport: { width: number; height: number }, frameBox?: { x: number; y: number; width: number; height: number } | null): boolean;
+export function clickBlockedBy(hit: { inside: boolean; by?: string } | null | undefined): string | null;
 export function summarize(cases: Array<Record<string, any>>): { ok: boolean; reasons: string[] };
 export function escapeHtml(value: unknown): string;
 export function contactSheetHtml(

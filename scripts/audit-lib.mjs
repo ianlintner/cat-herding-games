@@ -1,10 +1,11 @@
 /**
- * Pure helpers for `scripts/audit-live.ts`. No browser, no filesystem writes,
- * no network access here so node:test can exercise the audit's decisions
- * directly. `containedOutPath` only inspects path components for symlinks.
+ * Pure helpers for `scripts/audit-live.ts`. No browser, no network access here
+ * so node:test can exercise the audit's decisions directly. `containedOutPath`
+ * only inspects path components for links; `safeWrite` is the single place
+ * that refuses to write through an existing link.
  */
-import { existsSync, lstatSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, writeFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 export const DEFAULT_BASE = 'https://games.cat-herding.net';
 
@@ -45,11 +46,15 @@ export const PRE_START_DISMISS = {
   'space-tycoon:phone-portrait': '[data-phone-fullscreen]',
 };
 
-/** Canvas-drawn menus need coordinate presses at fractions of the canvas. */
+/**
+ * Canvas-drawn menus need coordinate presses at fractions of the canvas.
+ * `required: true` means the sequence is part of starting the game: a canvas
+ * with no measurable box fails the case instead of being skipped silently.
+ */
 export const CANVAS_CLICK_STEPS = {
   // The Play button opens a "New Galaxy" setup dialog; its Launch button is
-  // drawn inside the canvas near the bottom centre (verified against live).
-  'space-tycoon': [[0.5, 0.86], [0.5, 0.86]], // New Game / Launch (portrait needs both)
+  // drawn inside the canvas near the bottom centre.
+  'space-tycoon': { steps: [[0.5, 0.86], [0.5, 0.86]], required: true }, // New Game / Launch
 };
 
 /**
@@ -58,12 +63,15 @@ export const CANVAS_CLICK_STEPS = {
  * they stay correct inside an iframe whose origin is not the page origin.
  */
 export function canvasClickPositions(slug, canvasBox) {
-  const steps = CANVAS_CLICK_STEPS[slug] ?? [];
-  if (!canvasBox || canvasBox.width <= 0 || canvasBox.height <= 0) return [];
-  return steps.map(([fx, fy]) => ({
-    x: canvasBox.width * fx,
-    y: canvasBox.height * fy,
-  }));
+  const spec = CANVAS_CLICK_STEPS[slug];
+  if (!spec || !canvasBox || canvasBox.width <= 0 || canvasBox.height <= 0) return [];
+  return spec.steps.map(([fx, fy]) => ({ x: canvasBox.width * fx, y: canvasBox.height * fy }));
+}
+
+/** True when a game's canvas menu presses are required to start it. */
+export function canvasClicksRequired(slug) {
+  const spec = CANVAS_CLICK_STEPS[slug];
+  return Boolean(spec && spec.required);
 }
 
 export const AFTER_START_KEYS = {
@@ -83,16 +91,86 @@ export function startSteps(slug, mode) {
   return [...(HUB_START_STEPS[`${slug}:${mode}`] ?? []), START_SELECTORS[slug] ?? 'canvas'];
 }
 
+/**
+ * Game-specific end state that proves the game actually started. In-game
+ * hooks are read from the page (or the cabinet's #game-frame document) where
+ * the game exposes one; `read` runs inside that document and must return the
+ * hook's value. `values` lists every acceptable value. For DOM games the
+ * primary start control must be gone while the game screen is still visible.
+ */
+export const START_PROOF = {
+  'shark-city-showdown': { hook: '__fcb.mode', values: ['play'] },
+  'monster-league-arcade': { hook: '__mlf.mode', values: ['PICK', 'PRE_SNAP', 'LIVE'] },
+  'primordial-swamp': { hook: '__nesPlayer.state', values: ['running'] },
+  'nyan-noodle': { hook: '__nesPlayer.state', values: ['running'] },
+  'cat-herding': { hook: '__nesPlayer.state', values: ['running'] },
+  '8bitspace': { hook: '__nesPlayer.state', values: ['running'] },
+  pawfall: { hook: '__nesPlayer.state', values: ['running'] },
+  'guild-and-greed': { hook: '__nesPlayer.state', values: ['running'] },
+  'void-relic': { dom: true },
+  astrolog: { dom: true },
+  'space-tycoon': { dom: true },
+};
+
+/**
+ * Read a START_PROOF hook inside a document. Returns the hook value, or null
+ * when the hook is absent (wrong game, or the game has not loaded its hook
+ * yet). Two-level dotted names only, e.g. `__fcb.mode`.
+ */
+export function readStartHook(doc, hook) {
+  try {
+    const [head, tail] = String(hook).split('.');
+    const value = doc?.[head]?.[tail];
+    return value === undefined ? null : value;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Judge a start. `after` is an observation object with:
+ *   - `hook`: value of the game's hook after starting (when one exists)
+ *   - `hookBefore`: same hook before starting
+ *   - `startControlPresent`: whether the primary start control is still in the
+ *     DOM after starting (DOM games only)
+ *   - `screenVisible`: whether the game screen is visible after starting
+ * A game with a hook passes only when the hook reports a play-state value.
+ * A DOM game passes only when its start control is gone and the screen is
+ * still there. Animation, text changes or pixel changes never count.
+ */
+export function startVerdict(slug, after) {
+  const rule = START_PROOF[slug];
+  if (!rule || !after) return { ok: false, why: rule ? 'no observation' : 'no start-proof rule for this game' };
+  if (rule.hook) {
+    if (after.hook == null) return { ok: false, why: `${rule.hook} hook not exposed (value ${after.hookBefore ?? 'null'} before start)` };
+    if (!rule.values.includes(after.hook)) {
+      return { ok: false, why: `${rule.hook} is ${JSON.stringify(after.hook)}, expected ${rule.values.join(' or ')}` };
+    }
+    return { ok: true, why: `${rule.hook} = ${after.hook}`, observed: after.hook };
+  }
+  if (after.startControlPresent !== false) return { ok: false, why: 'start control is still on the page' };
+  if (after.screenVisible !== true) return { ok: false, why: 'game screen is not visible' };
+  return { ok: true, why: 'start control dismissed and screen visible' };
+}
+
 /** Element whose on-screen area is the "game screen" for each presentation. */
 export const SCREEN_SELECTORS = {
-  direct: 'canvas#screen, canvas#gameCanvas, canvas#canvas, canvas',
-  cabinet: '#crt-screen',
+  direct: ['canvas#screen', 'canvas#gameCanvas', 'canvas#canvas', 'canvas', 'main', 'body'],
+  cabinet: ['#crt-screen'],
 };
+
+/** Only these keys are valid viewports, modes and games (never inherited). */
+export function ownValue(table, key) {
+  return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+}
 
 const KNOWN_FLAGS = new Set(['base', 'out', 'only', 'modes', 'viewports']);
 
 /**
- * Parse the audit CLI. Unknown flags and missing values throw.
+ * Parse the audit CLI. Unknown flags and missing values throw. `--base` must
+ * be an http(s) URL without credentials, query or fragment: the audit builds
+ * every route by appending a path, so a query or hash would corrupt them and
+ * would be a place a secret could hide.
  * @param {string[]} argv
  */
 export function parseArgs(argv) {
@@ -113,8 +191,7 @@ export function parseArgs(argv) {
     if (flag === 'base') {
       opts.base = value;
     } else if (flag === 'out') {
-      // Results must stay inside the worktree: no absolute paths, traversal or
-      // credential-bearing input. Filesystem links are checked at write time.
+      // Results must stay inside the worktree: no absolute paths or traversal.
       if (value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value) || value.split(/[\\/]/).includes('..')) {
         throw new Error('--out must be a relative path inside the worktree');
       }
@@ -129,18 +206,25 @@ export function parseArgs(argv) {
     if (!['direct', 'cabinet'].includes(m)) throw new Error(`unknown mode: ${m}`);
   }
   for (const v of opts.viewports) {
-    if (!(v in VIEWPORTS)) throw new Error(`unknown viewport: ${v}`);
+    if (ownValue(VIEWPORTS, v) === undefined) throw new Error(`unknown viewport: ${v}`);
   }
-  try {
-    const url = new URL(opts.base);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('bad protocol');
-    // A URL with userinfo embeds credentials; never accept or record one.
-    if (url.username || url.password) throw new Error('credentials in base URL');
-  } catch {
-    throw new Error(`--base must be an http(s) URL without credentials, got ${redactUrl(opts.base)}`);
-  }
-  opts.base = opts.base.replace(/\/$/, '');
+  opts.base = normalizeBase(opts.base);
   return opts;
+}
+
+/** Validate and canonicalise the base URL used for every route. */
+export function normalizeBase(raw) {
+  let url;
+  try {
+    url = new URL(String(raw));
+  } catch {
+    throw new Error(`--base must be an http(s) URL without credentials, query or fragment, got ${redactUrl(raw)}`);
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || String(raw).includes('?') || String(raw).includes('#')) {
+    throw new Error(`--base must be an http(s) URL without credentials, query or fragment, got ${redactUrl(raw)}`);
+  }
+  url.pathname = url.pathname.replace(/\/+$/, '');
+  return url.toString().replace(/\/$/, '');
 }
 
 /**
@@ -173,23 +257,81 @@ export function redactDiagnostics(text) {
   return String(text ?? '').replace(/(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'<>)]+/gi, (url) => redactUrl(url));
 }
 
-/** Only allow an output directory whose path components contain no symlink. */
+/** Shared-string tokens that look like credentials even without a scheme. */
+const SECRET_TOKEN = /(?:\bbearer\s+[a-z0-9._~+/=-]{8,}|(?:gh[pousr]_|github_pat_|eyJ)[A-Za-z0-9._-]{10,}|\b[a-z0-9_-]*(?:token|secret|password|passwd|api[_-]?key|authorization)\s*[:=]\s*["']?(?:bearer\s+|basic\s+)?[^\s"'&,;]+|\b(?:token|secret|password|passwd|authorization)\s+[^\s"'&,;]{8,})/gi;
+
+/**
+ * The key name is kept for diagnostics; only the credential value goes.
+ */
+function maskSecret(match) {
+  const sep = match.search(/[:=\s]/);
+  const key = (sep >= 0 ? match.slice(0, sep) : match).trim();
+  // The key name stays for diagnostics; the credential value never does. If
+  // the match itself is a provider token (ghp_…, github_pat_…, etc.) keep
+  // only a short prefix so the rest can never be reconstructed.
+  const prefix = /^(?:gh[pousr]_|github_pat_|eyJ)/i.test(key) ? `${key.slice(0, 4)}...` : key;
+  return `${prefix}: <redacted>`;
+}
+
+/**
+ * Everything that leaves the process through a shareable artifact or the log
+ * goes through this: URL-shaped tokens are redacted, then standalone
+ * credential-shaped tokens (bearer values, provider tokens, key=value
+ * secrets). Plain diagnostics survive unchanged.
+ */
+export function redactSecrets(text) {
+  return redactDiagnostics(text).replace(SECRET_TOKEN, maskSecret);
+}
+
+
+/** Only allow an output directory whose path components contain no link. */
 export function containedOutPath(root, relativeOut) {
   const segments = String(relativeOut).split(/[\\/]/).filter(Boolean);
-  if (!segments.length) throw new Error('empty --out');
+  if (!segments.length || segments.includes('..') || segments.includes('.')) {
+    throw new Error('--out must be a relative path inside the worktree');
+  }
   let current = root;
   for (const segment of segments) {
     current = join(current, segment);
-    if (existsSync(current) && lstatSync(current).isSymbolicLink()) {
-      throw new Error(`--out passes through a symlink: ${segment}`);
-    }
+    let stat = null;
+    try { stat = lstatSync(current); } catch { stat = null; }
+    // lstat alone: a dangling link is still a link (existsSync would follow it).
+    if (stat && stat.isSymbolicLink()) throw new Error(`--out passes through a symlink: ${segment}`);
+    if (stat && !stat.isDirectory()) throw new Error(`--out component is not a directory: ${segment}`);
   }
   return current;
 }
 
-/** Byte budget for a slug (undefined slug uses the small-game default). */
+/**
+ * Write bytes to a path that must be a direct child of a real directory. The
+ * directory must already exist (fresh mkdir) and must not be a link, and the
+ * file must not exist at all: a refusal rather than following anything.
+ */
+export function safeWrite(directory, name, content) {
+  const dir = resolve(directory);
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`unsafe output file name: ${name}`);
+  const dirStat = lstatSync(dir);
+  if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) throw new Error(`output directory is not a real directory: ${dir}`);
+  if (dirname(join(dir, name)) !== dir) throw new Error(`output escapes directory: ${name}`);
+  const target = join(dir, name);
+  let exists = true;
+  try { lstatSync(target); } catch { exists = false; }
+  if (exists) throw new Error(`refusing to overwrite existing output: ${name}`);
+  writeFileSync(target, content, { flag: 'wx' });
+  return target;
+}
+
+/**
+ * Skip transitive symlink resolution when a parent itself is under a linked
+ * path; used only for a diagnostic message.
+ */
+export function realOrResolve(path) {
+  try { return realpathSync(path); } catch { return resolve(path); }
+}
+
+/** Byte budget for a slug (unknown slug uses the small-game default). */
 export function byteBudget(slug) {
-  return BYTE_BUDGETS[slug] ?? DEFAULT_BYTE_BUDGET;
+  return ownValue(BYTE_BUDGETS, slug) ?? DEFAULT_BYTE_BUDGET;
 }
 
 /**
@@ -200,6 +342,24 @@ export function byteBudget(slug) {
 export function responseBytes(body, _declaredLength) {
   if (body == null || !Number.isFinite(Number(body.byteLength)) || Number(body.byteLength) <= 0) return 0;
   return Number(body.byteLength);
+}
+
+/** HTTP statuses that never carry a response body worth reading. */
+export function bodylessStatus(status) {
+  return status === 204 || status === 205 || status === 304 || (status >= 100 && status < 200);
+}
+
+/**
+ * Decide what a response body read contributed. `outcome` is 'ok' (bytes
+ * counted), 'empty' (no body: 204/redirect body etc., counted as 0) or
+ * 'failed' (the read rejected: the byte count is incomplete and the case
+ * must not pass on it). The first argument is the status; redirect responses
+ * are recorded by response.url()/request.redirectedTo, so a 3xx has no body.
+ */
+export function bodyReadOutcome(status, outcome) {
+  if (outcome === 'ok') return { bytes: true, incomplete: false };
+  if (outcome === 'empty') return { bytes: false, incomplete: !bodylessStatus(status) };
+  return { bytes: false, incomplete: true };
 }
 
 /** Sum byte counts, ignoring missing/non-finite values. */
@@ -213,7 +373,7 @@ export function sumBytes(values) {
 /** Human-readable budget line for the report and contact sheet. */
 export function budgetLine(slug, bytes) {
   const budget = byteBudget(slug);
-  return `${bytes ?? 0} / ${budget} bytes (${slug in BYTE_BUDGETS ? 'game-specific' : 'default 1 MB'})`;
+  return `${bytes ?? 0} / ${budget} bytes (${ownValue(BYTE_BUDGETS, slug) ? 'game-specific' : 'default 1 MB'})`;
 }
 
 /**
@@ -271,19 +431,6 @@ export function anySidewaysScroll(scroll) {
 }
 
 /**
- * Cheap fingerprint of the page's live state used to prove a start actually
- * happened. Game-specific telemetry is used by the browser side when present;
- * otherwise canvas pixels, URL and visible text are compared. Two identical
- * fingerprints mean the inputs did not change the game and the case fails.
- */
-export function startProved(before, after) {
-  if (!before || !after) return false;
-  // Include every signal, notably the full-page screenshot hash: a WebGL game
-  // may change only on screen, with no telemetry, text or 2d-canvas change.
-  return JSON.stringify(before) !== JSON.stringify(after);
-}
-
-/**
  * True when a start control's box is fully inside the window and big enough
  * to be pressed. Playwright reports boxes relative to the main frame viewport
  * even for elements inside an iframe; pass the iframe's box as `frameBox` so
@@ -301,7 +448,22 @@ export function isReachable(box, viewport, frameBox = null) {
     box.y + box.height <= bottom + slack;
 }
 
-/** Compact failure summary used to set the process exit code. */
+/**
+ * Result of Playwright's hit-test at the control's centre: the element that
+ * would actually receive the pointer. `confirmed` is false when the test
+ * could not run; a blocked control (some other element on top) is reported
+ * so the case fails as unreachable.
+ */
+export function clickBlockedBy(hit) {
+  if (!hit) return 'hit-test unavailable';
+  if (hit.inside === true) return null;
+  return typeof hit.by === 'string' && hit.by ? `covered by ${hit.by}` : 'covered by another element';
+}
+
+/**
+ * Compact failure summary used to set the process exit code.
+ * `start` is the case's `{ok, why}` start verdict.
+ */
 export function summarize(cases) {
   const reasons = [];
   for (const c of cases) {
@@ -311,10 +473,11 @@ export function summarize(cases) {
     if (c.httpErrors?.length) reasons.push(`${where}: ${c.httpErrors.length} HTTP error(s)`);
     if (c.sidewaysScroll) reasons.push(`${where}: sideways scroll`);
     if (c.startControl?.reachable === false) reasons.push(`${where}: start control unreachable`);
-    if (c.startControl?.reachable === true && c.startControl.clicked === true && c.startProved !== true) {
-      reasons.push(`${where}: game did not start (no state change after input)`);
+    else if (c.startControl?.computedReachability === false) reasons.push(`${where}: start control unreachable`);
+    if (c.startControl?.reachable === true && c.startControl.clicked === true && !c.start?.ok) {
+      reasons.push(`${where}: game did not start (${c.start?.why ?? 'no start verdict'})`);
     }
-    if (c.unsettledBodyReads > 0) reasons.push(`${where}: ${c.unsettledBodyReads} response body read(s) did not settle (byte count incomplete)`);
+    if (c.incompleteBodyReads > 0) reasons.push(`${where}: ${c.incompleteBodyReads} response body read(s) did not complete (byte count incomplete)`);
     if (c.error) reasons.push(`${where}: ${c.error}`);
   }
   return { ok: reasons.length === 0, reasons };
@@ -325,7 +488,7 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 /** Only embedded data images are allowed in the self-contained sheet. */
 export function safeImageSrc(value) {
   const src = String(value ?? '');
-  return /^data:image\/(png|jpeg|gif);base64,[a-z0-9+/=\s]+$/i.test(src) ? src : '';
+  return /^data:image\/(png|jpeg|gif);base64,[a-z0-9+/\s]*={0,2}$/i.test(src) ? src : '';
 }
 
 /** Escape text for embedding in the self-contained HTML report. */
