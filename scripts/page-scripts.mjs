@@ -1,5 +1,5 @@
 /**
- * Moves the scripts written into a page into files of their own.
+ * Moves the start script written into a page into a file of its own.
  *
  * A Godot web export starts from a script inside index.html that holds the sizes of the
  * exported files, so it changes with every build. Our policy for such a game allows scripts
@@ -7,8 +7,10 @@
  * be renewed in staticwebapp.config.json each time. As a file it needs no exception. The name
  * comes from the content, so a browser never runs the script of an older build.
  *
- * Only plain scripts move, because only they run the same way from a file. Anything else that
- * runs from inside the page, or could, stops the build.
+ * A script can tell whether it runs from the page or from a file, and no tag says whether it
+ * does. So only the script somebody has looked at moves: the manifest holds its fingerprint,
+ * taken without the data Godot writes into it for each export. Anything else that runs from
+ * inside the page, or could, stops the build.
  */
 import { createHash } from 'node:crypto';
 import { html, parse } from 'parse5';
@@ -53,15 +55,43 @@ function isPlain({ el, inert }) {
   );
 }
 
-/** The page without scripts of its own, and the files it loads instead (name to text). */
-export function moveInlineScripts(page) {
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+
+/** The one line of Godot's start script that every export rewrites, with the sizes of its files. */
+const CONFIG_LINE = /^(const GODOT_CONFIG = )(\{.*\})(;)$/m;
+const isData = (text) => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** A script's fingerprint: all of its code. Godot's config counts only if it is more than data. */
+export function scriptFingerprint(code) {
+  return sha256(code.replace(CONFIG_LINE, (line, start, config, end) => (isData(config) ? `${start}{}${end}` : line)));
+}
+
+/**
+ * The page with its start script in a file, and that file (name to text). `known` is the
+ * fingerprint of the start script that has been checked to do the same from a file.
+ */
+export function moveInlineScripts(page, known) {
   const all = [...elements(parse(page, { sourceCodeLocationInfo: true }))];
   const files = new Map();
   let moved = '';
   let done = 0;
   for (const { el } of all.filter(isPlain)) {
     const code = codeOf(el);
-    const name = `inline-${createHash('sha256').update(code).digest('hex').slice(0, 16)}.js`;
+    const fingerprint = scriptFingerprint(code);
+    if (fingerprint !== known) {
+      throw new Error(
+        `this page runs code that cannot move into a file unchecked: a script with fingerprint ${fingerprint}. ` +
+          'If it does the same from a file, record that as "startScript" of the game in games.json.',
+      );
+    }
+    const name = `inline-${sha256(code).slice(0, 16)}.js`;
     files.set(name, code);
     moved += `${page.slice(done, el.sourceCodeLocation.startOffset)}<script src="${name}"></script>`;
     done = el.sourceCodeLocation.endOffset;

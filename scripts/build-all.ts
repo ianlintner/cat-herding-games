@@ -50,6 +50,9 @@ type Game = {
   kind?: 'vite' | 'static' | 'nes-rom' | 'godot-prebuilt';
   /** godot-prebuilt kind: committed Godot web export dir, verified against `provenance`. */
   webDir?: string;
+  /** godot-prebuilt kind: fingerprint of the export's start script, once it has been checked
+   *  to do the same from a file (see page-scripts.mjs). */
+  startScript?: string;
   repo: string;
   ref: string;
   workdir: string;
@@ -251,9 +254,9 @@ function shipCabinetCss(game: Game, dest: string): void {
 }
 
 /** The game's policy runs files of this site only, no script inside the page: see page-scripts.mjs. */
-function shipPageScripts(dest: string): void {
+function shipPageScripts(game: Game, dest: string): void {
   const html = join(dest, 'index.html');
-  const { page, files } = moveInlineScripts(readFileSync(html, 'utf8'));
+  const { page, files } = moveInlineScripts(readFileSync(html, 'utf8'), game.startScript);
   for (const [name, code] of files) writeFileSync(join(dest, name), code);
   writeFileSync(html, page);
 }
@@ -375,7 +378,7 @@ function buildGodotPrebuilt(game: Game): { bytes: number; sha: string } {
   }
   const bytes = finishStatic(game, (dest) => {
     cpSync(webPath, dest, { recursive: true });
-    shipPageScripts(dest);
+    shipPageScripts(game, dest);
   });
   return { bytes, sha: prov.sourceCommit };
 }

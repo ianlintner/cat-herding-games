@@ -282,8 +282,11 @@ test('shark-city-showdown runs under a route-scoped CSP without unsafe-eval or u
   assert.ok(script.includes("'wasm-unsafe-eval'"), 'wasm needs wasm-unsafe-eval');
   assert.ok(csp.includes("frame-ancestors 'self'"), 'cabinet iframe still allowed');
   // Godot writes a start script into its page. The builder moves it into a file, so the policy
-  // needs no exception for it and does not change with a new export.
-  const { page, files } = moveInlineScripts(readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8'));
+  // needs no exception for it and does not change with a new export. It moves only the script
+  // whose fingerprint the manifest holds: an export with other code fails here first.
+  const { startScript } = manifest.games.find((g) => g.slug === 'shark-city-showdown');
+  assert.match(startScript, /^[0-9a-f]{64}$/);
+  const { page, files } = moveInlineScripts(readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8'), startScript);
   assert.equal(files.size, 1, 'one start script');
   const loaded = (html) => [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(inlineCode(page), [], 'no script is left in the page');
