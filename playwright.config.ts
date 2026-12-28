@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: './tests',
   testMatch: [
     '**/smoke.spec.ts',
+    '**/shark-city.spec.ts',
     '**/mobile-pad.spec.ts',
     '**/manuals.spec.ts',
     '**/cabinet-play.spec.ts',

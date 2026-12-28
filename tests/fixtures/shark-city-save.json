@@ -1,0 +1,111 @@
+{
+	"sharks": {
+		"basker": {
+			"cash": 0,
+			"heat": 0,
+			"levels": {
+				"brawl": 1,
+				"clout": 1,
+				"grit": 1,
+				"hustle": 1
+			},
+			"magnet_level": 0,
+			"pocket_capacity": 1,
+			"pockets": [],
+			"skills": {},
+			"tasted_dishes": [],
+			"vip_coupon": false,
+			"xp": {
+				"brawl": 0,
+				"clout": 0,
+				"grit": 0,
+				"hustle": 0
+			}
+		},
+		"fathom": {
+			"cash": 1234,
+			"heat": 1,
+			"levels": {
+				"brawl": 3,
+				"clout": 2,
+				"grit": 4,
+				"hustle": 2
+			},
+			"magnet_level": 1,
+			"pocket_capacity": 2,
+			"pockets": [
+				{
+					"heal": 25.0,
+					"id": "energy_can",
+					"name": "Energy Can To-Go",
+					"speed_buff": 5.0
+				},
+				{
+					"heal": 35.0,
+					"id": "burger",
+					"name": "Street Burger To-Go",
+					"speed_buff": 0.0
+				}
+			],
+			"skills": {
+				"rapid_chomp": true
+			},
+			"tasted_dishes": [
+				"fish_chips",
+				"surf_tacos"
+			],
+			"vip_coupon": false,
+			"xp": {
+				"brawl": 120,
+				"clout": 5,
+				"grit": 45,
+				"hustle": 60
+			}
+		},
+		"maelstrom": {
+			"cash": 0,
+			"heat": 0,
+			"levels": {
+				"brawl": 1,
+				"clout": 1,
+				"grit": 1,
+				"hustle": 1
+			},
+			"magnet_level": 0,
+			"pocket_capacity": 1,
+			"pockets": [],
+			"skills": {},
+			"tasted_dishes": [],
+			"vip_coupon": false,
+			"xp": {
+				"brawl": 0,
+				"clout": 0,
+				"grit": 0,
+				"hustle": 0
+			}
+		},
+		"surge": {
+			"cash": 0,
+			"heat": 0,
+			"levels": {
+				"brawl": 1,
+				"clout": 1,
+				"grit": 1,
+				"hustle": 1
+			},
+			"magnet_level": 0,
+			"pocket_capacity": 1,
+			"pockets": [],
+			"skills": {},
+			"tasted_dishes": [],
+			"vip_coupon": false,
+			"xp": {
+				"brawl": 0,
+				"clout": 0,
+				"grit": 0,
+				"hustle": 0
+			}
+		}
+	},
+	"version": 1
+}
