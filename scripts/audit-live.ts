@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AFTER_START_KEYS, PRE_START_DISMISS, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome,
+  AFTER_START_KEYS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
   budgetLine, byteBudget, canvasClickPositions, canvasClicksRequired, clickBlockedBy, contactSheetHtml,
   containedOutPath, isReachable, mergeScroll, parseArgs, redactSecrets, redactUrl,
   responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes,
@@ -103,10 +103,14 @@ type Case = {
   after: string;
   error?: string;
   incompleteBodyReads: number;
+  incompleteBodyLog?: string[];
+  mediaWithoutDeclaredSize?: string[];
 };
 
 const cases: Case[] = [];
 const browser = await chromium.launch({ headless: true });
+
+const MEDIA_TYPE = /^(?:audio|video)\//i;
 
 /** Attach failure tracking and byte accounting to a page. */
 function track(page: Page) {
@@ -115,19 +119,43 @@ function track(page: Page) {
   const httpErrors: string[] = [];
   const sizes: number[] = [];
   let incompleteBodyReads = 0;
+  const incompleteLog: string[] = [];
+  const mediaMissingSize: string[] = [];
   const pending = new Set<Promise<void>>();
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(redactSecrets(m.text()).slice(0, 400));
   });
   page.on('pageerror', (e) => consoleErrors.push(redactSecrets(`pageerror: ${e.message}`).slice(0, 400)));
+  let ignoreAborted = false;
   page.on('requestfailed', (r) => {
-    failedRequests.push(`${redactUrl(r.url())} (${r.failure()?.errorText ?? 'failed'})`);
+    const reason = r.failure()?.errorText ?? 'failed';
+    if (ignoreAborted && reason === 'net::ERR_ABORTED') return;
+    failedRequests.push(`${redactUrl(r.url())} (${reason})`);
   });
   page.on('response', (r) => {
     if (r.status() >= 400) httpErrors.push(`${redactUrl(r.url())} (HTTP ${r.status()})`);
     // One metric for every response: decoded bytes from body(). A stalled or
     // failed read must neither hang the matrix nor pass as 0 bytes silently.
     const status = r.status();
+    // Redirects (3xx) are recorded by their own redirect response; asking for
+    // their body is meaningless and was the only source of "incomplete" on a
+    // healthy build.
+    if (status >= 300 && status < 400) return;
+    // Media streams (Range requests such as audio/mpeg 206) never finish while
+    // the page wants to keep playing; reading them to EOF hangs. Their size is
+    // the declared Content-Length of the range, taken from headers alone.
+    if (MEDIA_TYPE.test(r.headers()['content-type'] ?? '') || status === 206) {
+      const declared = Number(r.headers()['content-length']);
+      if (Number.isFinite(declared) && declared > 0) {
+        sizes.push(declared);
+        return;
+      }
+      // No declared size (chunked video stream): no byte count can be proven
+      // without reading the whole stream, which the page is still playing.
+      // Recorded as an informational note, not counted as a failure.
+      mediaMissingSize.push(`${status} ${redactUrl(r.url())}`);
+      return;
+    }
     const task = r.body()
       .then((body) => {
         const n = responseBytes(body, r.headers()['content-length']);
@@ -135,7 +163,12 @@ function track(page: Page) {
         if (outcome.bytes) sizes.push(n);
         if (outcome.incomplete) incompleteBodyReads++;
       })
-      .catch(() => { incompleteBodyReads++; })
+      .catch((err) => {
+        // A redirect / bodyless response whose body could not be read is fine.
+        if (bodylessStatus(status)) return;
+        incompleteBodyReads++;
+        incompleteLog.push(`HTTP ${status} ${redactUrl(r.url())}: ${redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 120)}`);
+      })
       .finally(() => { pending.delete(task); });
     pending.add(task);
   });
@@ -143,6 +176,9 @@ function track(page: Page) {
     consoleErrors, failedRequests, httpErrors,
     bytes: () => sumBytes(sizes),
     incomplete: () => incompleteBodyReads,
+    incompleteLog: () => incompleteLog.slice(0, 20),
+    mediaMissingSize: () => mediaMissingSize.slice(0, 20),
+    ignoreAborts: (on: boolean) => { ignoreAborted = on; },
     /** Wait for lazy bodies; time-bounded so one stalled stream cannot hang the matrix. */
     settle: async () => {
       const deadline = Date.now() + 20_000;
@@ -226,6 +262,23 @@ async function readHook(page: Page, cabinet: boolean, hook: string | null): Prom
   return frame.evaluate(read, { head, tail }).catch(() => null);
 }
 
+/** Read `__sft.currentScene().active` from the page or the cabinet frame. */
+async function readScenes(page: Page, cabinet: boolean, headName: string | null): Promise<string[] | null> {
+  if (!headName) return null;
+  const read = (arg: { head: string }) => {
+    try {
+      const api = (window as any)[arg.head];
+      if (!api || typeof api.currentScene !== 'function') return null;
+      const info = api.currentScene();
+      return Array.isArray(info?.active) ? info.active.slice() : null;
+    } catch { return null; }
+  };
+  if (!cabinet) return page.evaluate(read, { head: headName }).catch(() => null);
+  const frame = await gameFrame(page);
+  if (!frame) return null;
+  return frame.evaluate(read, { head: headName }).catch(() => null);
+}
+
 /** The cabinet's #game-frame, never another child frame. */
 async function gameFrame(page: Page) {
   for (const frame of page.frames()) {
@@ -259,12 +312,13 @@ for (const game of selected) {
       const page = await context.newPage();
       const tracker = track(page);
       const path = `/${game.slug}/${game.smokePath ?? ''}`;
-      const url = `${opts.base}${mode === 'cabinet' ? `/cabinet/${game.slug}/` : path}`;
+      const directPath = `${path}${QA_SUFFIX[game.slug] ?? ''}`;
+      const url = `${opts.base}${mode === 'cabinet' ? `/cabinet/${game.slug}/` : directPath}`;
       const slug = `${game.slug}-${mode}-${viewportName}`;
       const beforeName = `${slug}-before.png`;
       const afterName = `${slug}-after.png`;
       const steps = startSteps(game.slug, mode);
-      const rule: { hook: string | null } = { hook: null };
+      const rule: { hook: string | null; scene: string | null } = { hook: null, scene: null };
       const result: Case = {
         game: game.slug, mode: mode as Case['mode'], viewport: viewportName,
         url: redactUrl(url),
@@ -296,6 +350,21 @@ for (const game of selected) {
           throw new Error(`navigation HTTP ${response?.status() ?? 'no response'}`);
         }
         result.loadMs = Date.now() - started;
+        // The cabinet always loads /<slug>/ in its iframe. A game that needs
+        // its QA façade (QA_SUFFIX, e.g. Space Tycoon's ?debug=1) has its frame
+        // navigated to the same URL with the query appended, so the game's
+        // own state hook is available to the start proof.
+        if (mode === 'cabinet' && QA_SUFFIX[game.slug]) {
+          const frame = await gameFrame(page);
+          if (!frame) throw new Error('cabinet #game-frame missing for QA suffix navigation');
+          // The cabinet's own first iframe load is aborted when we replace it
+          // with the QA-suffix URL; those aborts are this navigation, not a
+          // failed request.
+          tracker.ignoreAborts(true);
+          await frame.goto(`${opts.base}/${game.slug}/${QA_SUFFIX[game.slug]}`, { waitUntil: 'load', timeout: 180_000 }).catch(() => null);
+          await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+          tracker.ignoreAborts(false);
+        }
         // Several pages lazy-load the game frame only when scrolled to it.
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         await page.waitForTimeout(800);
@@ -325,23 +394,22 @@ for (const game of selected) {
         if (mode === 'cabinet' && !frameBox) throw new Error('cabinet #game-frame has no box');
         result.startControl.box = box;
         const geometric = isReachable(box, viewport, frameBox);
-        // Hit-test the control's centre in its own document: elementFromPoint
-        // sees overlays that geometry cannot. The cabinet frame is same-origin.
-        // The cabinet iframe is same-origin, so the top-document point works
-        // for both modes. frameBox is in the top document, box is the
-        // element's own viewport box: add them.
-        const hit = box
-          ? await handle.evaluate((el, centre) => {
-              const top = el.ownerDocument.elementFromPoint(centre.x, centre.y)
-                ?? document.elementFromPoint(centre.x, centre.y);
-              if (!top) return { inside: false, by: 'nothing' };
-              const inside = top === el || el.contains(top) || el.contains(top.ownerDocument?.body ?? top);
-              return inside ? { inside: true } : { inside: false, by: `${top.tagName.toLowerCase()}${top.id ? `#${top.id}` : ''}${typeof top.className === 'string' && top.className.trim() ? `.${top.className.trim().split(/\s+/).join('.')}` : ''}` };
-            }, {
-              x: box.x + box.width / 2,
-              y: box.y + box.height / 2,
-            }).catch(() => null)
-          : null;
+        // Hit-test the control's centre with the frame's own elementFromPoint
+        // (coordinates are relative to the control's own document). Inside
+        // the cabinet the frame scrolls independently, so scroll the control
+        // into view first and then use its in-frame box.
+        let hit: { inside: boolean; by?: string } | null = null;
+        if (box) {
+          hit = await handle.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const target = el.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            if (!target) return { inside: false, by: 'nothing' };
+            if (target === el || el.contains(target)) return { inside: true };
+            const cls = typeof target.className === 'string' && target.className.trim()
+              ? `.${target.className.trim().split(/\s+/).join('.')}` : '';
+            return { inside: false, by: `${target.tagName.toLowerCase()}${target.id ? `#${target.id}` : ''}${cls}` };
+          }).catch(() => null);
+        }
         result.startControl.hitTest = hit;
         result.startControl.blockedBy = geometric ? clickBlockedBy(hit) : null;
         result.startControl.reachable = geometric;
@@ -365,10 +433,12 @@ for (const game of selected) {
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
         // Proof hook: the game's declared end state, read before and after input.
-        const proofRule = (START_PROOF as Record<string, { hook?: string }>)[game.slug];
+        const proofRule = (START_PROOF as Record<string, { hook?: string; scene?: string }>)[game.slug];
         rule.hook = proofRule?.hook ?? null;
-        result.startProofHook = rule.hook;
+        rule.scene = proofRule?.scene ?? null;
+        result.startProofHook = rule.hook ?? (rule.scene ? `${rule.scene}.currentScene()` : null);
         const hookBefore = await readHook(page, mode === 'cabinet', rule.hook);
+        const scenesBefore = await readScenes(page, mode === 'cabinet', rule.scene);
         beforeShot = await pngShot(page, 60_000);
         if (beforeShot) { saveShot(beforeName, beforeShot); beforeCaptured = true; }
         if (!result.startControl.computedReachability) {
@@ -412,6 +482,9 @@ for (const game of selected) {
         if (rule.hook) {
           const hookAfter = await readHook(page, mode === 'cabinet', rule.hook);
           verdict = startVerdict(game.slug, { hook: hookAfter, hookBefore });
+        } else if (rule.scene) {
+          const scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+          verdict = startVerdict(game.slug, { scenes, scenesBefore });
         } else {
           const primaryGone = !(await isVisible(handle));
           const screenVisible = screenLocator
@@ -448,12 +521,21 @@ for (const game of selected) {
         result.startProved = false;
       }
       // Body reads are bounded; a stalled stream cannot hang the next case.
+      // The page is closed after this case, so a read still pending at the
+      // deadline is a stalled stream: counted, never silently 0 bytes.
       const stillPending = await tracker.settle();
       result.consoleErrors = tracker.consoleErrors;
       result.failedRequests = tracker.failedRequests;
       result.httpErrors = tracker.httpErrors;
       result.bytes = tracker.bytes();
       result.incompleteBodyReads = tracker.incomplete() + stillPending;
+      if (tracker.incompleteLog().length || stillPending) {
+        result.incompleteBodyLog = [
+          ...tracker.incompleteLog(),
+          ...(stillPending ? [`${stillPending} body read(s) still pending after 20s`] : []),
+        ];
+      }
+      if (tracker.mediaMissingSize().length) result.mediaWithoutDeclaredSize = tracker.mediaMissingSize();
       // An incomplete byte sum cannot justify an over-budget verdict.
       result.overBudget = result.incompleteBodyReads === 0 && result.bytes > result.byteBudget;
       cases.push(result);

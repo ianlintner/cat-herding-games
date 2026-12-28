@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   BYTE_BUDGETS, CANVAS_CLICK_STEPS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, PRE_START_DISMISS, START_PROOF,
-  START_SELECTORS, VIEWPORTS,
+  QA_SUFFIX, START_SELECTORS, VIEWPORTS,
   anySidewaysScroll, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions,
   canvasClicksRequired, clickBlockedBy, containedOutPath, contactSheetHtml, escapeHtml, hasSidewaysScroll,
   isReachable, mergeScroll, normalizeBase, ownValue, parseArgs, readStartHook, redactDiagnostics,
@@ -176,7 +176,9 @@ test('a failed or unexpectedly empty body read makes the byte count incomplete',
     assert.equal(bodylessStatus(status), true);
     assert.deepEqual(bodyReadOutcome(status, 'empty'), { bytes: false, incomplete: false });
   }
-  assert.equal(bodylessStatus(302), false);
+  assert.equal(bodylessStatus(302), true);
+  assert.equal(bodylessStatus(301), true);
+  assert.deepEqual(bodyReadOutcome(302, 'failed'), { bytes: false, incomplete: true });
 });
 
 test('chunked byte counts ignore missing and non-finite sizes', () => {
@@ -226,8 +228,26 @@ test('start verdict: NES/DOM hooks must report a play state', () => {
   assert.equal(startVerdict('monster-league-arcade', { hook: 'HUB', hookBefore: 'HUB' }).ok, false);
 });
 
+test('start verdict: Space Tycoon must reach GameHUDScene, not the New Galaxy setup modal', () => {
+  assert.equal(START_PROOF['space-tycoon'].scene, '__sft');
+  assert.deepEqual(START_PROOF['space-tycoon'].values, ['GameHUDScene']);
+  assert.equal(startVerdict('space-tycoon', { scenes: ['GalaxySetupScene'], scenesBefore: ['VideoBackdropScene'] }).ok, false);
+  assert.match(startVerdict('space-tycoon', { scenes: ['GalaxySetupScene'] }).why, /GalaxySetupScene/);
+  assert.equal(startVerdict('space-tycoon', { scenes: null, scenesBefore: null }).ok, false);
+  assert.match(startVerdict('space-tycoon', { scenes: null }).why, /not exposed/);
+  assert.equal(startVerdict('space-tycoon', { scenes: ['GalaxyMapScene', 'GameHUDScene'] }).ok, true);
+  // The DOM proof must never be used for a game with a scene hook: the Play
+  // button stays visible after it opens the setup modal.
+  assert.equal(startVerdict('space-tycoon', { startControlPresent: false, screenVisible: true }).ok, false);
+});
+
+test('Space Tycoon gets its QA façade via a query suffix; other games do not', () => {
+  assert.equal(QA_SUFFIX['space-tycoon'], '?debug=1');
+  assert.equal(QA_SUFFIX.pawfall, undefined);
+});
+
 test('start verdict: a DOM game passes only when its start control is gone and the screen is visible', () => {
-  for (const slug of ['void-relic', 'astrolog', 'space-tycoon']) {
+  for (const slug of ['void-relic', 'astrolog']) {
     assert.equal(START_PROOF[slug].dom, true, slug);
     assert.equal(startVerdict(slug, { startControlPresent: false, screenVisible: true }).ok, true, slug);
     assert.equal(startVerdict(slug, { startControlPresent: true, screenVisible: true }).ok, false, slug);
@@ -246,7 +266,7 @@ test('every manifest game has a first-press selector and a start-proof rule', as
     assert.ok(START_SELECTORS[game.slug], `missing start selector for ${game.slug}`);
     assert.ok(START_PROOF[game.slug], `missing start-proof rule for ${game.slug}`);
     const rule = START_PROOF[game.slug];
-    assert.ok(rule.hook || rule.dom, `${game.slug}: rule must have a hook or be DOM-based`);
+    assert.ok(rule.hook || rule.scene || rule.dom, `${game.slug}: rule must have a hook, scene or DOM proof`);
   }
   assert.deepEqual(Object.keys(START_PROOF).sort(), games.map((g) => g.slug).sort());
 });

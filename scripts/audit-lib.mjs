@@ -109,7 +109,20 @@ export const START_PROOF = {
   'guild-and-greed': { hook: '__nesPlayer.state', values: ['running'] },
   'void-relic': { dom: true },
   astrolog: { dom: true },
-  'space-tycoon': { dom: true },
+  // Space Tycoon's Play button only opens the New Galaxy setup modal (the
+  // button stays in the product chrome). The QA façade `window.__sft`
+  // (installed with ?debug=1) reports the active Phaser scenes; gameplay is
+  // GameHUDScene. See QA_SUFFIX below.
+  'space-tycoon': { scene: '__sft', values: ['GameHUDScene'] },
+};
+
+/**
+ * Query string appended to a game's URL for the audit only (never for the
+ * game's own users). Space Tycoon installs its QA façade only with ?debug=1;
+ * the smoke spec proves the game works without it.
+ */
+export const QA_SUFFIX = {
+  'space-tycoon': '?debug=1',
 };
 
 /**
@@ -122,6 +135,21 @@ export function readStartHook(doc, hook) {
     const [head, tail] = String(hook).split('.');
     const value = doc?.[head]?.[tail];
     return value === undefined ? null : value;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read a scene-list hook (`__sft.currentScene()` -> { active: [...] }).
+ * Returns the active scene keys, or null when the façade is absent.
+ */
+export function readSceneHook(doc, headName) {
+  try {
+    const api = doc?.[headName];
+    if (!api || typeof api.currentScene !== 'function') return null;
+    const info = api.currentScene();
+    return Array.isArray(info?.active) ? info.active.slice() : null;
   } catch {
     return null;
   }
@@ -147,6 +175,16 @@ export function startVerdict(slug, after) {
       return { ok: false, why: `${rule.hook} is ${JSON.stringify(after.hook)}, expected ${rule.values.join(' or ')}` };
     }
     return { ok: true, why: `${rule.hook} = ${after.hook}`, observed: after.hook };
+  }
+  if (rule.scene) {
+    if (!Array.isArray(after.scenes)) {
+      return { ok: false, why: `${rule.scene}.currentScene() not exposed (before: ${JSON.stringify(after.scenesBefore ?? null)})` };
+    }
+    const hit = after.scenes.find((scene) => rule.values.includes(scene));
+    if (!hit) {
+      return { ok: false, why: `${rule.scene}.currentScene() active ${JSON.stringify(after.scenes)}, expected ${rule.values.join(' or ')}` };
+    }
+    return { ok: true, why: `${rule.scene} active includes ${hit}`, observed: hit };
   }
   if (after.startControlPresent !== false) return { ok: false, why: 'start control is still on the page' };
   if (after.screenVisible !== true) return { ok: false, why: 'game screen is not visible' };
@@ -346,7 +384,7 @@ export function responseBytes(body, _declaredLength) {
 
 /** HTTP statuses that never carry a response body worth reading. */
 export function bodylessStatus(status) {
-  return status === 204 || status === 205 || status === 304 || (status >= 100 && status < 200);
+  return status === 204 || status === 205 || status === 304 || (status >= 300 && status < 400) || (status >= 100 && status < 200);
 }
 
 /**

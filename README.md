@@ -133,10 +133,17 @@ screen, and before/after screenshots. Output goes to a fresh timestamped
 directory inside the gitignored `.audit/`: `audit-report.json` (incl. per-game
 byte budgets) and a self-contained `contact-sheet.html` with every screenshot
 embedded. It exits 1 on console errors, failed/HTTP-error requests, sideways
-scroll, an unreachable start control, or a start that does not visibly change
-the game, or a response body that never finishes reading (an incomplete byte
-count). Byte budgets are informational in the report and do not change the
-exit code. URLs in artifacts have userinfo and their whole query/fragment
-redacted, including non-http and scheme-relative URLs, and the audit refuses
-output paths through symlinks. Phones are emulated in Chromium, not real
-devices. The audit is not in CI.
+scroll (before or after starting, in the page or the cabinet frame), an
+unreachable or obstructed start control, a start that does not reach the
+game's declared end state, or a response body that does not finish reading
+(an incomplete byte count). "Started" means the game's own state says so, not
+just that a control was clicked: Shark City must reach `__fcb.mode === 'play'`,
+each NES game `__nesPlayer.state === 'running'`, Monster League a play state
+of `__mlf.mode`, and Space Tycoon `GameHUDScene` via its QA façade on
+`?debug=1`; the DOM-only games must dismiss their start control while the
+screen stays visible. Byte budgets are informational in the report and do not
+change the exit code. URLs in artifacts have userinfo and their whole
+query/fragment redacted, including non-http and scheme-relative URLs, and the
+audit refuses output paths through symlinks and writes every artifact with
+`O_EXCL`. Phones are emulated in Chromium, not real devices. The audit is not
+in CI.

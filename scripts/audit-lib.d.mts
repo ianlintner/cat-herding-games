@@ -8,12 +8,15 @@ export const HUB_START_STEPS: Record<string, string[]>;
 export const AFTER_START_KEYS: Record<string, string[]>;
 export const CANVAS_CLICK_STEPS: Record<string, { steps: Array<[number, number]>; required: boolean }>;
 export const PRE_START_DISMISS: Record<string, string>;
-export const START_PROOF: Record<string, { hook?: string; values?: string[]; dom?: boolean }>;
+export const START_PROOF: Record<string, { hook?: string; scene?: string; values?: string[]; dom?: boolean }>;
+export const QA_SUFFIX: Record<string, string>;
+export function readSceneHook(doc: any, headName: string): string[] | null;
 export function canvasClickPositions(slug: string, box: { width: number; height: number } | null): Array<{ x: number; y: number }>;
 export function canvasClicksRequired(slug: string): boolean;
 export function readStartHook(doc: any, hook: string): unknown;
 export function startVerdict(slug: string, after: {
-  hook?: unknown; hookBefore?: unknown; startControlPresent?: boolean; screenVisible?: boolean;
+  hook?: unknown; hookBefore?: unknown; scenes?: string[] | null; scenesBefore?: string[] | null;
+  startControlPresent?: boolean; screenVisible?: boolean;
 } | null | undefined): { ok: boolean; why: string; observed?: unknown };
 export function startSteps(slug: string, mode: string): string[];
 export const SCREEN_SELECTORS: Record<string, string[]>;
