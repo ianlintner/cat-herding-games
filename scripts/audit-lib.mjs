@@ -55,6 +55,8 @@ export const CANVAS_CLICK_STEPS = {
   // The Play button opens a "New Galaxy" setup dialog; its Launch button is
   // drawn inside the canvas near the bottom centre.
   'space-tycoon': { steps: [[0.5, 0.86], [0.5, 0.86]], required: true }, // New Game / Launch
+  // MenuScene draws START NEW RUN at (640, 400) on a 1280x720 canvas.
+  'primordial-swamp': { steps: [[0.5, 0.556]], required: true },
 };
 
 /**
@@ -101,8 +103,10 @@ export function startSteps(slug, mode) {
 export const START_PROOF = {
   'shark-city-showdown': { hook: '__fcb.mode', values: ['play'] },
   'monster-league-arcade': { hook: '__mlf.mode', values: ['PICK', 'PRE_SNAP', 'LIVE'] },
-  'primordial-swamp': { hook: '__nesPlayer.state', values: ['running'] },
-  'nyan-noodle': { hook: '__nesPlayer.state', values: ['running'] },
+  // Phaser games: the active scene name is the game's own state. A scene
+  // change cannot be caused by idle animation on the title scene.
+  'primordial-swamp': { phaser: '__psGame', values: ['CharacterSelectScene', 'MapScene', 'CombatScene'] },
+  'nyan-noodle': { phaser: '__nyan', values: ['PrepScene', 'ServiceScene'] },
   'cat-herding': { hook: '__nesPlayer.state', values: ['running'] },
   '8bitspace': { hook: '__nesPlayer.state', values: ['running'] },
   pawfall: { hook: '__nesPlayer.state', values: ['running'] },
@@ -176,15 +180,16 @@ export function startVerdict(slug, after) {
     }
     return { ok: true, why: `${rule.hook} = ${after.hook}`, observed: after.hook };
   }
-  if (rule.scene) {
+  if (rule.scene || rule.phaser) {
+    const label = rule.scene ? `${rule.scene}.currentScene()` : `${rule.phaser}.scene`;
     if (!Array.isArray(after.scenes)) {
-      return { ok: false, why: `${rule.scene}.currentScene() not exposed (before: ${JSON.stringify(after.scenesBefore ?? null)})` };
+      return { ok: false, why: `${label} not exposed (before: ${JSON.stringify(after.scenesBefore ?? null)})` };
     }
     const hit = after.scenes.find((scene) => rule.values.includes(scene));
     if (!hit) {
-      return { ok: false, why: `${rule.scene}.currentScene() active ${JSON.stringify(after.scenes)}, expected ${rule.values.join(' or ')}` };
+      return { ok: false, why: `${label} active ${JSON.stringify(after.scenes)}, expected ${rule.values.join(' or ')}` };
     }
-    return { ok: true, why: `${rule.scene} active includes ${hit}`, observed: hit };
+    return { ok: true, why: `${label} active includes ${hit}`, observed: hit };
   }
   if (after.startControlPresent !== false) return { ok: false, why: 'start control is still on the page' };
   if (after.screenVisible !== true) return { ok: false, why: 'game screen is not visible' };

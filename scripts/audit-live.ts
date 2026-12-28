@@ -156,6 +156,7 @@ function track(page: Page) {
       mediaMissingSize.push(`${status} ${redactUrl(r.url())}`);
       return;
     }
+    const declaredLength = Number(r.headers()['content-length']);
     const task = r.body()
       .then((body) => {
         const n = responseBytes(body, r.headers()['content-length']);
@@ -163,11 +164,24 @@ function track(page: Page) {
         if (outcome.bytes) sizes.push(n);
         if (outcome.incomplete) incompleteBodyReads++;
       })
-      .catch((err) => {
+      .catch(async (err) => {
         // A redirect / bodyless response whose body could not be read is fine.
         if (bodylessStatus(status)) return;
+        const message = err instanceof Error ? err.message : String(err);
+        // The page can consume (or the browser evict) a large body before the
+        // async read completes. The request's own transfer accounting still
+        // reports the response body size Chromium received, over HTTP.
+        const fallback = await r.request().sizes().then((s) => s.responseBodySize).catch(() => 0);
+        if (Number.isFinite(fallback) && fallback > 0) {
+          sizes.push(fallback);
+          return;
+        }
+        if (/evicted from inspector cache/i.test(message) && Number.isFinite(declaredLength) && declaredLength > 0) {
+          sizes.push(declaredLength);
+          return;
+        }
         incompleteBodyReads++;
-        incompleteLog.push(`HTTP ${status} ${redactUrl(r.url())}: ${redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 120)}`);
+        incompleteLog.push(`HTTP ${status} ${redactUrl(r.url())}: ${redactSecrets(message).slice(0, 120)}`);
       })
       .finally(() => { pending.delete(task); });
     pending.add(task);
@@ -262,15 +276,27 @@ async function readHook(page: Page, cabinet: boolean, hook: string | null): Prom
   return frame.evaluate(read, { head, tail }).catch(() => null);
 }
 
-/** Read `__sft.currentScene().active` from the page or the cabinet frame. */
+/**
+ * Read active scene keys from the page or the cabinet frame:
+ *   - `__sft.currentScene().active` (Space Tycoon's QA façade)
+ *   - a Phaser.Game on `window[head]` (`scene.getScenes(true)` keys)
+ * Returns null when the hook is absent.
+ */
 async function readScenes(page: Page, cabinet: boolean, headName: string | null): Promise<string[] | null> {
   if (!headName) return null;
   const read = (arg: { head: string }) => {
     try {
       const api = (window as any)[arg.head];
-      if (!api || typeof api.currentScene !== 'function') return null;
-      const info = api.currentScene();
-      return Array.isArray(info?.active) ? info.active.slice() : null;
+      if (!api) return null;
+      if (typeof api.currentScene === 'function') {
+        const info = api.currentScene();
+        return Array.isArray(info?.active) ? info.active.slice() : null;
+      }
+      if (api.scene && typeof api.scene.getScenes === 'function') {
+        const active = api.scene.getScenes(true);
+        return Array.isArray(active) ? active.map((s: any) => s?.scene?.key).filter(Boolean) : null;
+      }
+      return null;
     } catch { return null; }
   };
   if (!cabinet) return page.evaluate(read, { head: headName }).catch(() => null);
@@ -433,10 +459,10 @@ for (const game of selected) {
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
         // Proof hook: the game's declared end state, read before and after input.
-        const proofRule = (START_PROOF as Record<string, { hook?: string; scene?: string }>)[game.slug];
+        const proofRule = (START_PROOF as Record<string, { hook?: string; scene?: string; phaser?: string }>)[game.slug];
         rule.hook = proofRule?.hook ?? null;
-        rule.scene = proofRule?.scene ?? null;
-        result.startProofHook = rule.hook ?? (rule.scene ? `${rule.scene}.currentScene()` : null);
+        rule.scene = proofRule?.scene ?? proofRule?.phaser ?? null;
+        result.startProofHook = rule.hook ?? (proofRule?.scene ? `${proofRule.scene}.currentScene()` : proofRule?.phaser ? `${proofRule.phaser}.scene` : null);
         const hookBefore = await readHook(page, mode === 'cabinet', rule.hook);
         const scenesBefore = await readScenes(page, mode === 'cabinet', rule.scene);
         beforeShot = await pngShot(page, 60_000);
@@ -480,10 +506,24 @@ for (const game of selected) {
         // start control being gone while the screen is still visible).
         let verdict;
         if (rule.hook) {
-          const hookAfter = await readHook(page, mode === 'cabinet', rule.hook);
+          // The game may report the end state a moment after the click (the
+          // NES players reach `running` once the ROM's first frame slices in).
+          const want = ((START_PROOF as Record<string, { values?: unknown[] }>)[game.slug]?.values ?? []) as unknown[];
+          let hookAfter = await readHook(page, mode === 'cabinet', rule.hook);
+          const until = Date.now() + 15_000;
+          while (!(want.length ? want.includes(hookAfter) : hookAfter !== hookBefore) && Date.now() < until) {
+            await page.waitForTimeout(500);
+            hookAfter = await readHook(page, mode === 'cabinet', rule.hook);
+          }
           verdict = startVerdict(game.slug, { hook: hookAfter, hookBefore });
         } else if (rule.scene) {
-          const scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+          let scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+          const want = ((START_PROOF as Record<string, { values?: string[] }>)[game.slug]?.values ?? []);
+          const until = Date.now() + 15_000;
+          while (!(Array.isArray(scenes) && scenes.some((scene) => want.includes(scene))) && Date.now() < until) {
+            await page.waitForTimeout(500);
+            scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+          }
           verdict = startVerdict(game.slug, { scenes, scenesBefore });
         } else {
           const primaryGone = !(await isVisible(handle));

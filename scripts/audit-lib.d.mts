@@ -8,7 +8,7 @@ export const HUB_START_STEPS: Record<string, string[]>;
 export const AFTER_START_KEYS: Record<string, string[]>;
 export const CANVAS_CLICK_STEPS: Record<string, { steps: Array<[number, number]>; required: boolean }>;
 export const PRE_START_DISMISS: Record<string, string>;
-export const START_PROOF: Record<string, { hook?: string; scene?: string; values?: string[]; dom?: boolean }>;
+export const START_PROOF: Record<string, { hook?: string; scene?: string; phaser?: string; values?: string[]; dom?: boolean }>;
 export const QA_SUFFIX: Record<string, string>;
 export function readSceneHook(doc: any, headName: string): string[] | null;
 export function canvasClickPositions(slug: string, box: { width: number; height: number } | null): Array<{ x: number; y: number }>;

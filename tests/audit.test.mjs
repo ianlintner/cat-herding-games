@@ -218,7 +218,7 @@ test('start verdict: Shark City must reach play, not just fighter select', () =>
 });
 
 test('start verdict: NES/DOM hooks must report a play state', () => {
-  for (const slug of ['pawfall', 'cat-herding', '8bitspace', 'guild-and-greed', 'primordial-swamp', 'nyan-noodle']) {
+  for (const slug of ['pawfall', 'cat-herding', '8bitspace', 'guild-and-greed']) {
     assert.equal(START_PROOF[slug].hook, '__nesPlayer.state', slug);
     assert.equal(startVerdict(slug, { hook: 'ready', hookBefore: 'loading' }).ok, false, slug);
     assert.equal(startVerdict(slug, { hook: 'running', hookBefore: 'loading' }).ok, true, slug);
@@ -226,6 +226,17 @@ test('start verdict: NES/DOM hooks must report a play state', () => {
   }
   assert.equal(startVerdict('monster-league-arcade', { hook: 'PICK', hookBefore: 'HUB' }).ok, true);
   assert.equal(startVerdict('monster-league-arcade', { hook: 'HUB', hookBefore: 'HUB' }).ok, false);
+});
+
+test('start verdict: Phaser games must leave the title scene for a play scene', () => {
+  assert.equal(START_PROOF['primordial-swamp'].phaser, '__psGame');
+  assert.equal(startVerdict('primordial-swamp', { scenes: ['MenuScene'] }).ok, false);
+  assert.equal(startVerdict('primordial-swamp', { scenes: ['CharacterSelectScene'] }).ok, true);
+  assert.equal(START_PROOF['nyan-noodle'].phaser, '__nyan');
+  assert.equal(startVerdict('nyan-noodle', { scenes: ['TitleScene'] }).ok, false);
+  assert.equal(startVerdict('nyan-noodle', { scenes: ['PrepScene'] }).ok, true);
+  assert.equal(startVerdict('nyan-noodle', { scenes: ['ServiceScene'] }).ok, true);
+  assert.equal(startVerdict('nyan-noodle', { scenes: null }).ok, false);
 });
 
 test('start verdict: Space Tycoon must reach GameHUDScene, not the New Galaxy setup modal', () => {
@@ -266,7 +277,7 @@ test('every manifest game has a first-press selector and a start-proof rule', as
     assert.ok(START_SELECTORS[game.slug], `missing start selector for ${game.slug}`);
     assert.ok(START_PROOF[game.slug], `missing start-proof rule for ${game.slug}`);
     const rule = START_PROOF[game.slug];
-    assert.ok(rule.hook || rule.scene || rule.dom, `${game.slug}: rule must have a hook, scene or DOM proof`);
+    assert.ok(rule.hook || rule.scene || rule.phaser || rule.dom, `${game.slug}: rule must have a hook, scene, phaser or DOM proof`);
   }
   assert.deepEqual(Object.keys(START_PROOF).sort(), games.map((g) => g.slug).sort());
 });
