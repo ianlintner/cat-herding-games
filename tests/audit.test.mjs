@@ -183,8 +183,8 @@ test('cabinet hub games press the hub control before the game control', () => {
 test('canvas menu clicks are element-relative and ignore the frame origin', () => {
   const box = { x: 136.765, y: 253, width: 570, height: 321 };
   const positions = canvasClickPositions('space-tycoon', box);
-  assert.equal(positions.length, 1);
-  for (const [i, [fx, fy]] of [[0.5, 0.86]].entries()) {
+  assert.equal(positions.length, 2);
+  for (const [i, [fx, fy]] of [[0.5, 0.86], [0.5, 0.86]].entries()) {
     assert.ok(Math.abs(positions[i].x - 570 * fx) < 1e-9);
     assert.ok(Math.abs(positions[i].y - 321 * fy) < 1e-9);
   }

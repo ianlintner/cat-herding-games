@@ -49,7 +49,7 @@ export const PRE_START_DISMISS = {
 export const CANVAS_CLICK_STEPS = {
   // The Play button opens a "New Galaxy" setup dialog; its Launch button is
   // drawn inside the canvas near the bottom centre (verified against live).
-  'space-tycoon': [[0.5, 0.86]], // New Game, then Launch
+  'space-tycoon': [[0.5, 0.86], [0.5, 0.86]], // New Game / Launch (portrait needs both)
 };
 
 /**
