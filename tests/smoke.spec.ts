@@ -173,6 +173,8 @@ test('shark-city-showdown: Godot web export boots and reaches gameplay', async (
   const csp = res?.headers()['content-security-policy'] ?? '';
   expect(csp, 'route-scoped CSP is served').toContain("'wasm-unsafe-eval'");
   expect(csp).not.toContain("'unsafe-eval'");
+  expect(csp.split(';').find((d) => d.trim().startsWith('script-src'))).not.toContain("'unsafe-inline'");
+  expect(await page.evaluate(() => [...document.scripts].filter((s) => !s.src).length), 'scripts inside the page').toBe(0);
   const violations: string[] = [];
   page.on('console', (m) => {
     if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
