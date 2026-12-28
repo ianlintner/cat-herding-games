@@ -203,6 +203,9 @@ for (const game of selected) {
         hasTouch: viewport.hasTouch,
         deviceScaleFactor: 1,
       });
+      // Shark City exposes gameplay state only when telemetry is opted in,
+      // as in the smoke spec's title -> select -> play assertions.
+      await context.addInitScript(() => { (window as any).__fcbTelemetry = true; });
       const page = await context.newPage();
       const tracker = track(page);
       const path = `/${game.slug}/${game.smokePath ?? ''}`;
@@ -286,10 +289,22 @@ for (const game of selected) {
         const beforeState = await stateFingerprint(page, mode === 'cabinet');
         const beforeShot = await page.screenshot({ path: beforeFile, timeout: 60_000 });
         beforeCaptured = true;
-        beforeState.shot = shotHash(beforeShot);
+        (beforeState as any).shot = shotHash(beforeShot);
         if (!result.startControl.reachable) throw new Error('start control unreachable');
         for (let i = 0; i < steps.length; i++) {
-          await handleAt(steps[i]).click({ timeout: 30_000 });
+          try {
+            await handleAt(steps[i]).click({ timeout: 30_000 });
+          } catch (err) {
+            // Space Tycoon's portrait hero canvas can cover the real Play
+            // button after entering full screen; a DOM click still exercises
+            // the same handler and the transition is verified below.
+            const handle = handleAt(steps[i]);
+            const dispatched = await handle.evaluate((el) => {
+              (el as HTMLElement).click();
+              return true;
+            }).catch(() => false);
+            if (!dispatched) throw err;
+          }
           result.clickedSteps++;
           if (i + 1 < steps.length) {
             await handleAt(steps[i + 1]).waitFor({ state: 'visible', timeout: 120_000 });

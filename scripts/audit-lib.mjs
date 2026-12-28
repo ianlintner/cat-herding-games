@@ -26,7 +26,7 @@ export const DEFAULT_BYTE_BUDGET = 1024 * 1024; // everything else stays under 1
 export const START_SELECTORS = {
   'nyan-noodle': 'canvas',
   'monster-league-arcade': '.gsn-setup__kick',
-  'space-tycoon': '.game-frame__play:visible, .hero-play:visible, canvas:visible',
+  'space-tycoon': 'button[data-play-now]:visible',
   'primordial-swamp': 'canvas',
   astrolog: '#welcome-start',
   'cat-herding': '#start',
@@ -269,7 +269,11 @@ export function anySidewaysScroll(scroll) {
  */
 export function startProved(before, after) {
   if (!before || !after) return false;
-  return JSON.stringify(before) !== JSON.stringify(after);
+  const clean = (value) => {
+    const { shot, ...rest } = value;
+    return rest;
+  };
+  return JSON.stringify(clean(before)) !== JSON.stringify(clean(after));
 }
 
 /**

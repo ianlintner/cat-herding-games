@@ -139,8 +139,10 @@ test('scroll observations after start are merged and unreadable frames fail', ()
 });
 
 test('start verification requires a state change', () => {
-  assert.equal(startProved({ pixels: 'a' }, { pixels: 'a' }), false);
-  assert.equal(startProved({ pixels: 'a' }, { pixels: 'b' }), true);
+  assert.equal(startProved({ a: 1 }, { a: 1 }), false);
+  assert.equal(startProved({ a: 1 }, { a: 2 }), true);
+  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 1, shot: 'y' }), false);
+  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 2, shot: 'y' }), true);
   assert.equal(startProved(null, { pixels: 'b' }), false);
 });
 
