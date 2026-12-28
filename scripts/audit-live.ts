@@ -112,11 +112,21 @@ type Case = {
 
 const cases: Case[] = [];
 let browser = await chromium.launch({ headless: true });
+/** Page used only to encode contact-sheet thumbnails; recreated after a relaunch. */
+let encoder: Page | null = null;
 
 /** Relaunch the shared browser after a renderer crash took it down. */
 async function relaunchBrowser() {
   try { await browser.close(); } catch { /* already gone */ }
   browser = await chromium.launch({ headless: true });
+  encoder = null;
+}
+
+/** The thumbnail encoder page, recreated on the current browser when needed. */
+async function encoderPage(): Promise<Page | null> {
+  if (encoder && !encoder.isClosed()) return encoder;
+  encoder = await browser.newPage().catch(() => null);
+  return encoder;
 }
 
 const MEDIA_TYPE = /^(?:audio|video)\//i;
@@ -396,7 +406,8 @@ async function canvasSizeIn(doc: Page | Frame) {
   }).catch(() => null);
 }
 
-const encoder: Page | null = await browser.newPage().catch(() => null);
+const encoder0: Page | null = await browser.newPage().catch(() => null);
+encoder = encoder0;
 for (const game of selected) {
   for (const mode of opts.modes) {
     for (const viewportName of opts.viewports) {
@@ -816,12 +827,13 @@ for (const game of selected) {
 }
 const { ok, reasons } = summarize(cases);
 const rows: Array<{ label: string; before: string; after: string; detail: string }> = [];
+const sheetEncoder = await encoderPage();
 for (const c of cases) {
   const afterLabel = c.startProved ? 'after' : 'after (start not verified)';
   rows.push({
     label: `${c.game} · ${c.mode} · ${c.viewport}`,
-    before: await thumbnail(join(OUT, c.before), encoder),
-    after: await thumbnail(join(OUT, c.after), encoder),
+    before: await thumbnail(join(OUT, c.before), sheetEncoder),
+    after: await thumbnail(join(OUT, c.after), sheetEncoder),
     detail: `${budgetLine(c.game, c.bytes)} · load ${c.loadMs} ms · coverage ${Math.round(c.screenCoverage * 100)}% · start ${c.startControl.computedReachability ? 'reachable' : 'UNREACHABLE'}${c.startProved ? '' : ' · unverified'}${c.error ? ` · ${redactSecrets(c.error)}` : ''} · after: ${afterLabel}`,
   });
   log(`  sheet: ${c.game} ${c.mode} ${c.viewport}`);

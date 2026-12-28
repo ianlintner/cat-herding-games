@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-12-28T13:31:47.760Z",
+  "base": "http://127.0.0.1:4193/",
+  "viewports": {
+    "desktop": {
+      "width": 1366,
+      "height": 768,
+      "isMobile": false,
+      "hasTouch": false
+    },
+    "phone-portrait": {
+      "width": 390,
+      "height": 844,
+      "isMobile": true,
+      "hasTouch": true
+    },
+    "phone-landscape": {
+      "width": 844,
+      "height": 390,
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  "note": "Phone viewports are Chromium emulation; not tested on a real phone.",
+  "bytesMetric": "decoded body bytes from response.body() for every response, except responses whose body Chromium evicted before the read: those are counted from the declared Content-Length or Chromium responseBodySize (transfer size, not decoded). Cases that used that fallback list it in encodedFallbackBytes; media streams are counted from their range Content-Length.",
+  "budgetPolicy": "informational: over-budget games are recorded but do not change the exit code",
+  "budgets": {
+    "nyan-noodle": {
+      "bytesBudget": 1048576,
+      "observedMaxBytes": null,
+      "overBudget": false
+    }
+  },
+  "ok": false,
+  "reasons": [
+    "nyan-noodle/direct/desktop: 1 console error(s)",
+    "nyan-noodle/direct/desktop: 1 failed request(s)",
+    "nyan-noodle/direct/desktop: 1 HTTP error(s)",
+    "nyan-noodle/direct/desktop: sideways scroll",
+    "nyan-noodle/direct/desktop: start control unreachable",
+    "nyan-noodle/direct/desktop: 1 response body read(s) did not complete (byte count incomplete)",
+    "nyan-noodle/direct/desktop: locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('canvas').first() to be visible\n"
+  ],
+  "cases": [
+    {
+      "game": "nyan-noodle",
+      "mode": "direct",
+      "viewport": "desktop",
+      "url": "http://127.0.0.1:4193/nyan-noodle/",
+      "loadMs": 69,
+      "bytes": 1421926,
+      "byteBudget": 1048576,
+      "overBudget": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "failedRequests": [
+        "http://127.0.0.1:4193/nyan-noodle/assets/index-gRcl8FYS.js (net::ERR_ABORTED)"
+      ],
+      "httpErrors": [
+        "http://127.0.0.1:4193/nyan-noodle/assets/index-gRcl8FYS.js (HTTP 404)"
+      ],
+      "sidewaysScroll": true,
+      "scroll": {
+        "top": {
+          "scrollWidth": 1366,
+          "innerWidth": 1366
+        },
+        "topAfterStart": {
+          "scrollWidth": null,
+          "innerWidth": null
+        }
+      },
+      "startControl": {
+        "selector": "canvas",
+        "box": null,
+        "reachable": false,
+        "clicked": false,
+        "hitTest": null,
+        "blockedBy": null,
+        "computedReachability": false
+      },
+      "startSteps": [
+        "canvas"
+      ],
+      "clickedSteps": 0,
+      "canvasPresses": 0,
+      "startProved": false,
+      "start": {
+        "ok": false,
+        "why": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('canvas').first() to be visible\n"
+      },
+      "startProofHook": "__nyan.scene",
+      "screenCoverage": 0,
+      "before": "screenshots/nyan-noodle-direct-desktop-before.png",
+      "after": "screenshots/nyan-noodle-direct-desktop-failure.png",
+      "incompleteBodyReads": 1,
+      "error": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n  - waiting for locator('canvas').first() to be visible\n"
+    }
+  ]
+}
