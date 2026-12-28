@@ -426,7 +426,7 @@ for (const game of selected) {
           deviceScaleFactor: 1,
         });
       } catch (err) {
-        caseError = `browser context unavailable: ${err instanceof Error ? err.message : String(err)}`;
+        caseError = redactSecrets(`browser context unavailable: ${err instanceof Error ? err.message : String(err)}`).slice(0, 400);
         log(`  ✗ ${caseError}`);
       }
       const page = context ? await context.newPage().catch(() => null) : null;
