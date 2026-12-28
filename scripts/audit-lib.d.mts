@@ -30,6 +30,7 @@ export function mergeScroll(before: ScrollObservation | undefined, after: Scroll
 export function anySidewaysScroll(scroll: ScrollObservation | undefined): boolean;
 export function startProved(before: unknown, after: unknown): boolean;
 export function redactUrl(raw: unknown): string;
+export function redactDiagnostics(text: unknown): string;
 export function containedOutPath(root: string, relativeOut: string): string;
 export function responseBytes(body: { byteLength: number } | null | undefined, declaredLength: unknown): number;
 export function isReachable(box: { x: number; y: number; width: number; height: number } | null, viewport: { width: number; height: number }, frameBox?: { x: number; y: number; width: number; height: number } | null): boolean;

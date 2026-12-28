@@ -155,6 +155,11 @@ export function redactUrl(raw) {
   }
 }
 
+/** Redact URL-like tokens embedded in a diagnostic message, keep plain text. */
+export function redactDiagnostics(text) {
+  return String(text ?? '').replace(/https?:\/\/[^\s"'<>)]+/gi, (url) => redactUrl(url));
+}
+
 /** Only allow an output directory whose path components contain no symlink. */
 export function containedOutPath(root, relativeOut) {
   const segments = String(relativeOut).split(/[\\/]/).filter(Boolean);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
   anySidewaysScroll, budgetLine, byteBudget, containedOutPath, contactSheetHtml, escapeHtml,
-  hasSidewaysScroll, isReachable, mergeScroll, parseArgs, redactUrl, responseBytes,
+  hasSidewaysScroll, isReachable, mergeScroll, parseArgs, redactDiagnostics, redactUrl, responseBytes,
   screenCoverage, startProved, startSteps, summarize, canvasClickPositions,
   sumBytes, safeImageSrc,
 } from '../scripts/audit-lib.mjs';
@@ -39,6 +39,10 @@ test('redactUrl removes userinfo, query values and fragments', () => {
   assert.ok(!redacted.includes('frag'));
   assert.ok(redacted.includes('token=[redacted]'));
   assert.equal(redactUrl('not a url'), '[unparseable URL]');
+  const diag = redactDiagnostics('net::ERR_FAILED for https://u:pw@cdn.example.com/a.js?sig=SECRET#x');
+  assert.ok(diag.startsWith('net::ERR_FAILED for '));
+  assert.ok(!diag.includes('SECRET'));
+  assert.ok(!diag.includes('pw@'));
 });
 
 test('containedOutPath rejects a symlinked output path component', async () => {

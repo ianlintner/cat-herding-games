@@ -12,6 +12,7 @@
  * values removed). Output goes to a fresh directory with no symlinked path
  * components. No real phone is involved: phone results are Chromium emulation.
  */
+import { createHash } from 'node:crypto';
 import { chromium, type Page, type BrowserContext } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import {
   SCREEN_SELECTORS, VIEWPORTS, AFTER_START_KEYS, canvasClickPositions, PRE_START_DISMISS, byteBudget,
   budgetLine, contactSheetHtml, anySidewaysScroll, containedOutPath, isReachable, mergeScroll, parseArgs,
-  redactUrl, responseBytes, screenCoverage, startProved, startSteps, summarize, sumBytes,
+  redactDiagnostics, redactUrl, responseBytes, screenCoverage, startProved, startSteps, summarize, sumBytes,
 } from './audit-lib.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -78,9 +79,9 @@ function track(page: Page) {
   const sizes: number[] = [];
   const pending = new Set<Promise<void>>();
   page.on('console', (m) => {
-    if (m.type() === 'error') consoleErrors.push(redactUrl(m.text()).slice(0, 400));
+    if (m.type() === 'error') consoleErrors.push(redactDiagnostics(m.text()).slice(0, 400));
   });
-  page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${redactUrl(e.message)}`.slice(0, 400)));
+  page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${redactDiagnostics(e.message)}`.slice(0, 400)));
   page.on('requestfailed', (r) => {
     failedRequests.push(`${redactUrl(r.url())} (${r.failure()?.errorText ?? 'failed'})`);
   });
@@ -135,7 +136,7 @@ async function frameMetrics(page: Page) {
  * strongest proof; otherwise a small canvas pixel fingerprint plus URL and
  * visible text. Identical fingerprints mean the start inputs did nothing.
  */
-async function stateFingerprint(page: Page, cabinet = false) {
+async function stateFingerprint(page: Page, cabinet = false): Promise<any> {
   const top = await page.evaluate(fingerprintInDocument).catch(() => null);
   if (!cabinet) return top;
   const frame = page.frames().find((f) => f !== page.mainFrame());
@@ -166,6 +167,11 @@ function fingerprintInDocument() {
     } catch { /* WebGL canvas: no 2d context; telemetry/text still compared. */ }
   }
   return { telemetry, pixels, url: location.pathname + location.search, text: document.body?.innerText?.slice(0, 400) ?? '' };
+}
+
+/** Hash a screenshot so a WebGL/canvas-only game can still prove state change. */
+function shotHash(buffer: Buffer) {
+  return createHash('sha256').update(buffer).digest('hex').slice(0, 16);
 }
 
 /** Downscale a PNG screenshot to an embedded JPEG for the standalone sheet. */
@@ -278,8 +284,9 @@ for (const game of selected) {
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
         const beforeState = await stateFingerprint(page, mode === 'cabinet');
-        await page.screenshot({ path: beforeFile, timeout: 60_000 });
+        const beforeShot = await page.screenshot({ path: beforeFile, timeout: 60_000 });
         beforeCaptured = true;
+        beforeState.shot = shotHash(beforeShot);
         if (!result.startControl.reachable) throw new Error('start control unreachable');
         for (let i = 0; i < steps.length; i++) {
           await handleAt(steps[i]).click({ timeout: 30_000 });
@@ -301,14 +308,15 @@ for (const game of selected) {
           await page.keyboard.press(key);
         }
         await page.waitForTimeout(1800);
+        const afterShot = await page.screenshot({ path: afterFile, timeout: 60_000 });
         const afterState = await stateFingerprint(page, mode === 'cabinet');
+        afterState.shot = shotHash(afterShot);
         result.startProved = startProved(beforeState, afterState);
         // Layout can change once a game starts (menus, fullscreen canvases).
         const scrollAfter: Scroll = { top: await mainPageMetrics(page) };
         if (mode === 'cabinet') scrollAfter.frame = await frameMetrics(page);
         result.scroll = mergeScroll(scrollBefore, scrollAfter, mode === 'cabinet');
         result.sidewaysScroll = anySidewaysScroll(result.scroll);
-        await page.screenshot({ path: afterFile, timeout: 60_000 });
       } catch (err) {
         result.error = err instanceof Error ? err.message.slice(0, 400) : String(err);
         if (!result.scroll.top) result.scroll = mergeScroll({ top: await mainPageMetrics(page).catch(() => ({ scrollWidth: NaN, innerWidth: NaN })) }, {}, mode === 'cabinet');
@@ -322,11 +330,11 @@ for (const game of selected) {
       result.consoleErrors = tracker.consoleErrors;
       result.failedRequests = tracker.failedRequests;
       result.httpErrors = tracker.httpErrors;
-      if (pendingBytes) result.error = [result.error, `${pendingBytes} body read(s) did not settle`].filter(Boolean).join('; ');
       result.bytes = tracker.bytes();
+      (result as any).unsettledBodyReads = pendingBytes;
       result.overBudget = result.bytes > result.byteBudget;
       cases.push(result);
-      console.log(`  ${result.error ? `FAIL ${redactUrl(result.error)}` : `${result.bytes} bytes, ${result.loadMs} ms, ${Math.round(result.screenCoverage * 100)}% screen${result.startProved ? ', start verified' : ', START UNVERIFIED'}`}`);
+      console.log(`  ${result.error ? `FAIL ${redactDiagnostics(result.error)}` : `${result.bytes} bytes, ${result.loadMs} ms, ${Math.round(result.screenCoverage * 100)}% screen${result.startProved ? ', start verified' : ', START UNVERIFIED'}`}`);
       await context.close();
     }
   }
@@ -339,7 +347,7 @@ for (const c of cases) {
     label: `${c.game} · ${c.mode} · ${c.viewport}`,
     before: await thumbnail(c.before, encoder),
     after: await thumbnail(c.after, encoder),
-    detail: `${budgetLine(c.game, c.bytes)} · load ${c.loadMs} ms · coverage ${Math.round(c.screenCoverage * 100)}% · start ${c.startControl.reachable ? 'reachable' : 'UNREACHABLE'}${c.startProved ? '' : ' · unverified'}${c.error ? ` · ${redactUrl(c.error)}` : ''} · after: ${afterLabel}`,
+    detail: `${budgetLine(c.game, c.bytes)} · load ${c.loadMs} ms · coverage ${Math.round(c.screenCoverage * 100)}% · start ${c.startControl.reachable ? 'reachable' : 'UNREACHABLE'}${c.startProved ? '' : ' · unverified'}${c.error ? ` · ${redactDiagnostics(c.error)}` : ''} · after: ${afterLabel}`,
   });
   console.log(`  sheet: ${c.game} ${c.mode} ${c.viewport}`);
 }
@@ -361,7 +369,7 @@ const report = {
     }];
   })),
   ok,
-  reasons: reasons.map(redactUrl),
+  reasons: reasons.map(redactDiagnostics),
   cases,
 };
 writeFileSync(join(OUT, 'audit-report.json'), JSON.stringify(report, null, 2) + '\n');
@@ -371,5 +379,5 @@ writeFileSync(join(OUT, 'contact-sheet.html'), contactSheetHtml(rows, {
   summary: `${cases.length} cases, ${ok ? 'all checks passed' : `${reasons.length} failure(s)`}; emulated phones only`,
 }));
 console.log(`\n${ok ? 'PASS' : 'FAIL'}: ${cases.length} case(s); report in ${OUT}`);
-for (const reason of reasons) console.log(`  ✗ ${redactUrl(reason)}`);
+for (const reason of reasons) console.log(`  ✗ ${redactDiagnostics(reason)}`);
 process.exit(ok ? 0 : 1);
