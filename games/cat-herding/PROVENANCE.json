@@ -8,6 +8,6 @@
   "bytes": 81936,
   "sha256": "b026a17973ea05ad61d51c2ed5a3877b62fa464c2dd87b3da7c3d72a34229d46",
   "buildDate": "2026-12-28",
-  "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
+  "publicationApproval": "Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself. It updates a game he already approved for this site; merging this PR is the publication step.",
   "buildNote": "Main's CI does not keep the cartridge, so it was built again from this commit with the same pinned tools (vendored art kit, cc65, FamiStudio 4.5.3). Size and all three CRC32 values are the ones the green CI run on this commit logged for its own build; make validate passes."
 }
