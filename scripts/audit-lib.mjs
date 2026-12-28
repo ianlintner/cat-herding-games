@@ -1,7 +1,10 @@
 /**
- * Pure helpers for `scripts/audit-live.ts`. No browser, no filesystem, no
- * network access here so node:test can exercise the audit's decisions directly.
+ * Pure helpers for `scripts/audit-live.ts`. No browser, no filesystem writes,
+ * no network access here so node:test can exercise the audit's decisions
+ * directly. `containedOutPath` only inspects path components for symlinks.
  */
+import { existsSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const DEFAULT_BASE = 'https://games.cat-herding.net';
 
@@ -60,6 +63,9 @@ export function canvasClickPositions(slug, canvasBox) {
 
 export const AFTER_START_KEYS = {
   'space-tycoon': ['Enter'],
+  // The Godot title click only reaches fighter selection; Enter reaches play
+  // in both the standalone page and the cabinet iframe (see smoke.spec.ts).
+  'shark-city-showdown': ['Enter'],
 };
 
 /** Some cabinets open a hub before the game: press these in order to start. */
@@ -102,7 +108,8 @@ export function parseArgs(argv) {
     if (flag === 'base') {
       opts.base = value;
     } else if (flag === 'out') {
-      // Results must stay inside the worktree: no absolute paths or traversal.
+      // Results must stay inside the worktree: no absolute paths, traversal or
+      // credential-bearing input. Filesystem links are checked at write time.
       if (value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value) || value.split(/[\\/]/).includes('..')) {
         throw new Error('--out must be a relative path inside the worktree');
       }
@@ -122,16 +129,62 @@ export function parseArgs(argv) {
   try {
     const url = new URL(opts.base);
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('bad protocol');
+    // A URL with userinfo embeds credentials; never accept or record one.
+    if (url.username || url.password) throw new Error('credentials in base URL');
   } catch {
-    throw new Error(`--base must be an http(s) URL, got ${opts.base}`);
+    throw new Error(`--base must be an http(s) URL without credentials, got ${redactUrl(opts.base)}`);
   }
   opts.base = opts.base.replace(/\/$/, '');
   return opts;
 }
 
+/**
+ * Strip userinfo and query/hash values before a URL goes into a shareable
+ * artifact. Signed CDN links often carry tokens in query values.
+ */
+export function redactUrl(raw) {
+  try {
+    const url = new URL(String(raw));
+    url.username = '';
+    url.password = '';
+    if (url.search) url.search = '?' + [...url.searchParams.keys()].map((k) => `${k}=[redacted]`).join('&');
+    if (url.hash) url.hash = '#[redacted]';
+    return url.toString();
+  } catch {
+    return '[unparseable URL]';
+  }
+}
+
+/** Only allow an output directory whose path components contain no symlink. */
+export function containedOutPath(root, relativeOut) {
+  const segments = String(relativeOut).split(/[\\/]/).filter(Boolean);
+  if (!segments.length) throw new Error('empty --out');
+  let current = root;
+  for (const segment of segments) {
+    current = join(current, segment);
+    if (existsSync(current) && lstatSync(current).isSymbolicLink()) {
+      throw new Error(`--out passes through a symlink: ${segment}`);
+    }
+  }
+  return current;
+}
+
 /** Byte budget for a slug (undefined slug uses the small-game default). */
 export function byteBudget(slug) {
   return BYTE_BUDGETS[slug] ?? DEFAULT_BYTE_BUDGET;
+}
+
+/**
+ * One consistent transfer-size metric: decoded body bytes from response.body()
+ * for every response, whether or not it declared a content-length. Encoded
+ * content-length and decoded body bytes must never be mixed.
+ */
+export function responseBytes(body, declaredLength) {
+  if (body != null && Number.isFinite(Number(body.byteLength)) && Number(body.byteLength) > 0) {
+    return Number(body.byteLength);
+  }
+  const declared = Number(declaredLength);
+  return Number.isFinite(declared) && declared > 0 ? declared : 0;
 }
 
 /** Sum byte counts, ignoring missing/non-finite values. */
@@ -156,13 +209,59 @@ export function hasSidewaysScroll(metrics) {
   return Number(metrics.scrollWidth) > Number(metrics.innerWidth) + 1;
 }
 
-/** Share of the window covered by the game screen, rounded to 4 decimals. */
-export function screenCoverage(screen, viewport) {
-  if (!screen || !screen.width || !screen.height) return 0;
-  const area = screen.width * screen.height;
-  const windowArea = viewport.width * viewport.height;
-  if (!windowArea) return 0;
-  return Math.round(Math.min(area / windowArea, 1) * 10000) / 10000;
+/**
+ * Share of the window covered by the VISIBLE part of the game screen. A
+ * half-visible screen is 50%, not 100%: clip to the viewport and, when given,
+ * to the containing cabinet frame.
+ */
+export function screenCoverage(screen, viewport, frameBox = null) {
+  if (!screen || !screen.width || !screen.height || !viewport?.width || !viewport?.height) return 0;
+  const x = screen.x ?? 0;
+  const y = screen.y ?? 0;
+  const left = Math.max(0, x, frameBox ? frameBox.x : 0);
+  const top = Math.max(0, y, frameBox ? frameBox.y : 0);
+  const right = Math.min(viewport.width, x + screen.width,
+    frameBox ? frameBox.x + frameBox.width : viewport.width);
+  const bottom = Math.min(viewport.height, y + screen.height,
+    frameBox ? frameBox.y + frameBox.height : viewport.height);
+  const width = Math.max(0, right - left);
+  const height = Math.max(0, bottom - top);
+  return Math.round(Math.min(width * height / (viewport.width * viewport.height), 1) * 10000) / 10000;
+}
+
+/**
+ * Merge scroll observations taken before and after startup. A missing frame
+ * metric is an unreadable frame, not "no overflow": treat it as a failure.
+ */
+export function mergeScroll(before, after, cabinet = false) {
+  const merged = {
+    top: before?.top ?? { scrollWidth: NaN, innerWidth: NaN },
+    ...(after?.top ? { topAfterStart: after.top } : {}),
+  };
+  if (cabinet) {
+    merged.frame = before?.frame;
+    if (after?.frame) merged.frameAfterStart = after.frame;
+  }
+  return merged;
+}
+
+/** Sideways scroll in any observed document (main page, frame, before/after). */
+export function anySidewaysScroll(scroll) {
+  return Object.values(scroll ?? {}).some((m) => m && (
+    !Number.isFinite(Number(m.scrollWidth)) || !Number.isFinite(Number(m.innerWidth)) ||
+    hasSidewaysScroll(m)
+  ));
+}
+
+/**
+ * Cheap fingerprint of the page's live state used to prove a start actually
+ * happened. Game-specific telemetry is used by the browser side when present;
+ * otherwise canvas pixels, URL and visible text are compared. Two identical
+ * fingerprints mean the inputs did not change the game and the case fails.
+ */
+export function startProved(before, after) {
+  if (!before || !after) return false;
+  return JSON.stringify(before) !== JSON.stringify(after);
 }
 
 /**
@@ -193,6 +292,9 @@ export function summarize(cases) {
     if (c.httpErrors?.length) reasons.push(`${where}: ${c.httpErrors.length} HTTP error(s)`);
     if (c.sidewaysScroll) reasons.push(`${where}: sideways scroll`);
     if (c.startControl?.reachable === false) reasons.push(`${where}: start control unreachable`);
+    if (c.startControl?.reachable === true && c.startControl.clicked === true && c.startProved !== true) {
+      reasons.push(`${where}: game did not start (no state change after input)`);
+    }
     if (c.error) reasons.push(`${where}: ${c.error}`);
   }
   return { ok: reasons.length === 0, reasons };

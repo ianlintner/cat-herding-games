@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BYTE_BUDGETS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, START_SELECTORS, VIEWPORTS,
-  budgetLine, byteBudget, contactSheetHtml, escapeHtml, hasSidewaysScroll,
-  isReachable, parseArgs,  screenCoverage, startSteps, summarize, canvasClickPositions,
+  anySidewaysScroll, budgetLine, byteBudget, containedOutPath, contactSheetHtml, escapeHtml,
+  hasSidewaysScroll, isReachable, mergeScroll, parseArgs, redactUrl, responseBytes,
+  screenCoverage, startProved, startSteps, summarize, canvasClickPositions,
   sumBytes, safeImageSrc,
 } from '../scripts/audit-lib.mjs';
 
@@ -24,6 +25,37 @@ test('CLI rejects bad flags, values, viewports and modes', () => {
   assert.throws(() => parseArgs(['--out', '../../elsewhere']), /inside the worktree/);
   assert.throws(() => parseArgs(['--out', 'C:\\temp']), /inside the worktree/);
   assert.equal(parseArgs(['--out', '.work/audit-probe']).out, '.work/audit-probe');
+});
+
+test('CLI rejects credential-bearing base URLs', () => {
+  assert.throws(() => parseArgs(['--base', 'https://user:secret@games.cat-herding.net']), /credentials/);
+  assert.throws(() => parseArgs(['--base', 'http://a:b@127.0.0.1:4173']), /credentials/);
+});
+
+test('redactUrl removes userinfo, query values and fragments', () => {
+  const redacted = redactUrl('https://user:pw@example.com/game?token=SECRET&x=1#frag');
+  assert.ok(!redacted.includes('user'));
+  assert.ok(!redacted.includes('SECRET'));
+  assert.ok(!redacted.includes('frag'));
+  assert.ok(redacted.includes('token=[redacted]'));
+  assert.equal(redactUrl('not a url'), '[unparseable URL]');
+});
+
+test('containedOutPath rejects a symlinked output path component', async () => {
+  const { mkdtempSync, symlinkSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const root = mkdtempSync(`${tmpdir()}/audit-out-`);
+  symlinkSync(tmpdir(), `${root}/linked`);
+  assert.throws(() => containedOutPath(root, 'linked/x'), /symlink/);
+  assert.equal(containedOutPath(root, 'fresh/nested'), `${root}/fresh/nested`);
+});
+
+test('responseBytes uses one decoded-body metric for all responses', () => {
+  assert.equal(responseBytes({ byteLength: 512 }, '1000'), 512);
+  assert.equal(responseBytes(Buffer.alloc(37), undefined), 37);
+  assert.equal(responseBytes(null, '1000'), 1000);
+  assert.equal(responseBytes(undefined, NaN), 0);
+  assert.equal(responseBytes(undefined, 0), 0);
 });
 
 test('chunked byte counts ignore missing and non-finite sizes', () => {
@@ -74,6 +106,38 @@ test('sideways scroll is only reported beyond a CSS pixel of slack', () => {
   assert.equal(hasSidewaysScroll({ scrollWidth: 1366, innerWidth: 1366 }), false);
   assert.equal(hasSidewaysScroll({ scrollWidth: 1367, innerWidth: 1366 }), false);
   assert.equal(hasSidewaysScroll({ scrollWidth: 1400, innerWidth: 1366 }), true);
+});
+
+test('screen coverage counts only the visible intersection, not the full rect', () => {
+  const vp = { width: 1366, height: 768 };
+  assert.equal(screenCoverage({ x: 0, y: 0, width: 683, height: 384 }, vp), 0.25);
+  assert.equal(screenCoverage({ x: 683, y: 0, width: 683, height: 384 }, vp), 0.25);
+  const half = { x: 683, y: 0, width: 683, height: 768 };
+  assert.equal(screenCoverage(half, vp), 0.5);
+  assert.equal(screenCoverage({ x: 1400, y: 0, width: 100, height: 100 }, vp), 0);
+  const frame = { x: 100, y: 100, width: 400, height: 300 };
+  assert.equal(screenCoverage({ x: 0, y: 0, width: 1366, height: 768 }, vp, frame), 0.1144);
+});
+
+test('scroll observations after start are merged and unreadable frames fail', () => {
+  const merged = mergeScroll(
+    { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 200, innerWidth: 200 } },
+    { top: { scrollWidth: 100, innerWidth: 100 }, frame: undefined }, true,
+  );
+  assert.ok(merged.frameAfterStart === undefined);
+  assert.equal(anySidewaysScroll(mergeScroll({ top: { scrollWidth: 400, innerWidth: 100 } }, {}, false)), true);
+  const after = mergeScroll(
+    { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 200, innerWidth: 200 } },
+    { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 400, innerWidth: 200 } }, true,
+  );
+  assert.equal(anySidewaysScroll(after), true);
+  assert.equal(anySidewaysScroll({ frame: { scrollWidth: NaN, innerWidth: 100 } }), true);
+});
+
+test('start verification requires a state change', () => {
+  assert.equal(startProved({ pixels: 'a' }, { pixels: 'a' }), false);
+  assert.equal(startProved({ pixels: 'a' }, { pixels: 'b' }), true);
+  assert.equal(startProved(null, { pixels: 'b' }), false);
 });
 
 test('screen coverage is clamped, rounded and zero for a missing screen', () => {
@@ -131,6 +195,7 @@ test('phone modals and canvas menus have declared start helpers', async () => {
   assert.equal(PRE_START_DISMISS['primordial-swamp:phone-portrait'], '#ps-continue-portrait');
   assert.equal(CANVAS_CLICK_STEPS['space-tycoon'].length, 2);
   assert.deepEqual(AFTER_START_KEYS['space-tycoon'], ['Enter']);
+  assert.deepEqual(AFTER_START_KEYS['shark-city-showdown'], ['Enter']);
   for (const [key, value] of Object.entries(CANVAS_CLICK_STEPS)) {
     assert.ok(typeof key === 'string');
     for (const [fx, fy] of value) {
@@ -141,6 +206,11 @@ test('phone modals and canvas menus have declared start helpers', async () => {
 
 test('summarize fails on every required condition and passes on a clean case', () => {
   assert.equal(summarize([{}]).ok, true);
+  const clean = { game: 'pawfall', mode: 'direct', viewport: 'desktop', startControl: { reachable: true, clicked: true }, startProved: true };
+  assert.equal(summarize([clean]).ok, true);
+  const unverified = summarize([{ ...clean, startProved: false }]);
+  assert.equal(unverified.ok, false);
+  assert.match(unverified.reasons[0], /game did not start/);
   const bad = summarize([{
     game: 'pawfall', mode: 'direct', viewport: 'desktop',
     consoleErrors: ['boom'], failedRequests: ['/x'], httpErrors: ['500 /y'],
