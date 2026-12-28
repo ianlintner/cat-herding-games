@@ -104,18 +104,21 @@ body.preview-shot #deck { display: none; }
 	#deck { inset: 0; pointer-events: none; }
 	#deck > * { pointer-events: auto; opacity: .7; }
 	#pad {
-		left: calc(env(safe-area-inset-left) + 20px);
+		left: calc(env(safe-area-inset-left) + 8px);
 		bottom: calc(env(safe-area-inset-bottom) + 14px);
 	}
 	#btns {
-		right: calc(env(safe-area-inset-right) + 20px);
+		right: calc(env(safe-area-inset-right) + 8px);
 		bottom: calc(env(safe-area-inset-bottom) + 14px);
 	}
-	/* One row under the HUD's own pause/mute icons (top ~8% of the canvas). On
-	   menus there is no HUD there, so the row moves into the corner. */
+	/* One row under the HUD's score line (top ~8% of the canvas). On menus
+	   there is no HUD there, so the row moves into the corner. */
 	#sys { top: calc(env(safe-area-inset-top) + 4px); right: calc(env(safe-area-inset-right) + 6px); }
-	body[data-screen="play"] #sys { top: calc(env(safe-area-inset-top) + 13dvh); }
+	/* Higher on a very short frame, to stay 12 px clear of the action buttons. */
+	body[data-screen="play"] #sys { top: calc(env(safe-area-inset-top) + min(13dvh, 100dvh - 152px)); }
 	.pill { height: 34px; min-width: 60px; padding: 0 10px; font-size: 15px; }
+	/* In play these are the only PAUSE / MUTE; on menus a taller pill covers items. */
+	body[data-screen="play"] .pill { height: 44px; }
 }
 /* Short, near-square portrait (split screen, keyboard up): little room is left
    under the canvas, so the buttons take what the system row leaves. */
@@ -127,6 +130,13 @@ body.preview-shot #deck { display: none; }
 	}
 	#sys { top: 4px; }
 	.pill { height: 34px; min-width: 60px; font-size: 15px; }
+	/* In play these are the only PAUSE / MUTE: full height, from smaller buttons. */
+	body[data-screen="play"] {
+		--btn: clamp(44px, calc((100dvh - 56.25vw - env(safe-area-inset-bottom) - 78px) / 2), min(20vw, 84px));
+	}
+	body[data-screen="play"] .pill { height: 44px; }
+	/* Over the deck's top rule, to stay 12 px clear of the action buttons. */
+	body[data-screen="play"] #sys { top: -4px; }
 	#hint { display: none; }
 	#pad, #btns { bottom: calc(env(safe-area-inset-bottom) + 4px); }
 }
@@ -136,7 +146,9 @@ body.preview-shot #deck { display: none; }
 	body { --g: 8px; --pad: 96px; --btn: 44px; }
 	body:not([data-screen="play"]) { --cw: min(100vw - 152px, calc(100dvh * 16 / 9)); }
 	body:not([data-screen="play"]) #sys { flex-direction: column; gap: 6px; }
-	#pad, #btns { bottom: calc(env(safe-area-inset-bottom) + 6px); }
+	/* Tight, so the 44 px pills fit between the wallet and the action buttons. */
+	body[data-screen="play"] { --g: 4px; }
+	#pad, #btns { bottom: calc(env(safe-area-inset-bottom) + 4px); }
 }
 </style>
 <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -167,7 +179,7 @@ body.preview-shot #deck { display: none; }
 </div>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":22700324,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28463248,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Keep the 1280x720 backing store and let CSS scale it: the portrait layout needs a
 // 16:9 canvas flush to the top, which the adaptive (full-window) policy cannot give.
 GODOT_CONFIG.canvasResizePolicy = 1;
@@ -218,36 +230,42 @@ window.addEventListener('keydown', function (ev) {
 
 // ---- Virtual gamepad -------------------------------------------------------
 // Publishes plain properties on window.__fcbTouch every change; the game polls them
-// (scripts/touch_bridge.gd). Quick taps are held for MIN_HOLD ms so they survive
-// until the next engine frame. CSP-safe: addEventListener only, script-src hash stays valid.
+// (scripts/touch_bridge.gd). Held flags alone lose a tap that is over before the next
+// engine frame, so `taps` also logs each press not yet voided as "seq,control,ms,fresh;"
+// (ms: event time; fresh 0: the pad was dragged there). CSP-safe: addEventListener only,
+// script-src hash stays valid.
 (function () {
-	const MIN_HOLD = 80;
 	const deck = document.getElementById('deck');
 	const pad = document.getElementById('pad');
 	const knob = document.getElementById('knob');
 	const T = { active: false, dx: 0, dy: 0, atk: false, jump: false, spc: false,
-		back: false, start: false, pause: false, mute: false };
+		back: false, start: false, pause: false, mute: false, coverL: 0, coverR: 0,
+		taps: '', epoch: 0, get now() { return performance.now(); } };
 	window.__fcbTouch = T;
+	const LOG_MAX = 32;
+	let log = [];
+	let seq = 0;
+	let tapped = false;   // this pad touch already counted its left / right tap
+	function write() {
+		T.taps = log.map(function (e) { return e.join(',') + ';'; }).join('');
+	}
+	function record(n, ev, fresh) {
+		seq += 1;
+		log.push([seq, n, Math.round(ev.timeStamp), fresh ? 1 : 0]);
+		if (log.length > LOG_MAX) { log.shift(); }
+		write();
+	}
 	const names = ['atk', 'jump', 'spc', 'back', 'start', 'pause', 'mute'];
 	const down = {};      // name -> Set of pointerIds holding it
-	const until = {};     // name -> release-linger deadline
 	let padId = null;
 	let pdx = 0;
 	let pdy = 0;
-	let dirUntil = 0;
-	let ldx = 0;
-	let ldy = 0;
 
 	function publish() {
-		const now = performance.now();
-		names.forEach(function (n) {
-			T[n] = (down[n] && down[n].size > 0) || now < (until[n] || 0);
-		});
-		const held = padId !== null || now < dirUntil;
-		T.dx = padId !== null ? pdx : (held ? ldx : 0);
-		T.dy = padId !== null ? pdy : (held ? ldy : 0);
+		names.forEach(function (n) { T[n] = down[n].size > 0; });
+		T.dx = pdx;
+		T.dy = pdy;
 	}
-	function later() { setTimeout(publish, MIN_HOLD + 10); }
 
 	function setActive(on) {
 		if (T.active === on) { return; }
@@ -255,10 +273,14 @@ window.addEventListener('keydown', function (ev) {
 		document.body.classList.toggle('touch', on);
 		if (!on) { releaseAll(); }
 	}
-	function releaseAll() {
-		names.forEach(function (n) { down[n] = new Set(); until[n] = 0; });
+	// Drops held controls and unread presses. `keep` names controls whose presses survive.
+	function releaseAll(keep) {
+		log = log.filter(function (e) { return !!keep && keep.includes(e[1]); });
+		write();
+		T.epoch += 1;
+		names.forEach(function (n) { down[n] = new Set(); });
 		document.querySelectorAll('[data-btn].on').forEach(function (e) { e.classList.remove('on'); });
-		padId = null; pdx = 0; pdy = 0; dirUntil = 0;
+		padId = null; pdx = 0; pdy = 0;
 		knob.style.transform = '';
 		pad.classList.remove('on');
 		publish();
@@ -271,6 +293,7 @@ window.addEventListener('keydown', function (ev) {
 		el.addEventListener('pointerdown', function (ev) {
 			ev.preventDefault();
 			try { el.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
+			if (down[n].size === 0) { record(n, ev, true); }
 			down[n].add(ev.pointerId);
 			el.classList.add('on');
 			publish();
@@ -278,9 +301,7 @@ window.addEventListener('keydown', function (ev) {
 		function release(ev) {
 			if (!down[n].delete(ev.pointerId)) { return; }
 			if (down[n].size === 0) { el.classList.remove('on'); }
-			until[n] = performance.now() + MIN_HOLD;
 			publish();
-			later();
 		}
 		['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
 			el.addEventListener(t, release);
@@ -293,8 +314,13 @@ window.addEventListener('keydown', function (ev) {
 		const rad = r.width / 2;
 		const vx = (ev.clientX - (r.left + rad)) / rad;
 		const vy = (ev.clientY - (r.top + rad)) / rad;
-		pdx = vx > 0.3 ? 1 : (vx < -0.3 ? -1 : 0);
-		pdy = vy > 0.3 ? 1 : (vy < -0.3 ? -1 : 0);
+		const x = vx > 0.3 ? 1 : (vx < -0.3 ? -1 : 0);
+		const y = vy > 0.3 ? 1 : (vy < -0.3 ? -1 : 0);
+		// Only the first left / right of a touch is a tap: a drag back is not a double tap.
+		if (x !== 0 && x !== pdx) { record(x < 0 ? 'left' : 'right', ev, !tapped); tapped = true; }
+		if (y !== 0 && y !== pdy) { record(y < 0 ? 'up' : 'down', ev, true); }
+		pdx = x;
+		pdy = y;
 		const k = Math.min(1, Math.hypot(vx, vy));
 		const a = Math.atan2(vy, vx);
 		knob.style.transform = 'translate(' + (Math.cos(a) * k * rad * 0.55) + 'px,' +
@@ -305,6 +331,7 @@ window.addEventListener('keydown', function (ev) {
 		ev.preventDefault();
 		if (padId !== null) { return; }
 		padId = ev.pointerId;
+		tapped = false;
 		try { pad.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic pointer */ }
 		pad.classList.add('on');
 		padMove(ev);
@@ -314,29 +341,50 @@ window.addEventListener('keydown', function (ev) {
 	});
 	function padRelease(ev) {
 		if (ev.pointerId !== padId) { return; }
-		ldx = pdx; ldy = pdy;
 		padId = null; pdx = 0; pdy = 0;
-		dirUntil = performance.now() + MIN_HOLD;
 		knob.style.transform = '';
 		pad.classList.remove('on');
 		publish();
-		later();
 	}
 	['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
 		pad.addEventListener(t, padRelease);
 	});
-	window.addEventListener('blur', releaseAll);
+	window.addEventListener('blur', function () { releaseAll(); });
 	deck.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 
-	// Follow the game's screen. Held inputs are dropped on a change so a finger
-	// resting on a control that just disappeared cannot stick.
+	// How far the thumb controls reach into the canvas from each side, in its
+	// 1280 px design space, so the game can keep fighters out from under them.
+	const btns = document.getElementById('btns');
+	function measure() {
+		const c = canvas.getBoundingClientRect();
+		const p = pad.getBoundingClientRect();
+		const b = btns.getBoundingClientRect();
+		if (!T.active) { T.coverL = 0; T.coverR = 0; return; }
+		if (!p.width || !c.width) { return; } // menus hide them: keep the last value
+		// Each side on its own, and only a control that reaches up past the lowest
+		// feet (design y 704): portrait puts the deck under the canvas.
+		const floor = c.top + c.height * 704 / 720;
+		T.coverL = p.top < floor ? Math.max(0, p.right - c.left) * 1280 / c.width : 0;
+		T.coverR = b.top < floor ? Math.max(0, c.right - b.left) * 1280 / c.width : 0;
+	}
+
+	// Follow the game's screen. Held and unread inputs are dropped the moment the game
+	// writes a new one, so nothing pressed on the old screen acts on the new one. Going
+	// into or out of pause keeps unread PAUSE / MUTE taps: two quick taps toggle twice.
 	let screen = '';
+	Object.defineProperty(T, 'screen', {
+		enumerable: true,
+		get: function () { return screen; },
+		set: function (v) {
+			if (v === screen) { return; }
+			const pausing = [screen, v].sort().join() === 'pause,play';
+			screen = v;
+			releaseAll(pausing ? ['pause', 'mute'] : null);
+			document.body.dataset.screen = v;
+		},
+	});
 	(function follow() {
-		if (T.screen && T.screen !== screen) {
-			screen = T.screen;
-			releaseAll();
-			document.body.dataset.screen = screen;
-		}
+		measure();
 		window.requestAnimationFrame(follow);
 	})();
 

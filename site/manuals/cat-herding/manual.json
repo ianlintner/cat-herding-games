@@ -29,7 +29,7 @@
         {
           "kind": "img",
           "src": "img/title.png",
-          "caption": "The Title Screen: - CAT HERDING - A SUNNY LAKESIDE DAY.",
+          "caption": "The Title Screen names your two moves: **A JUMP  B POUNCE-YARN**.",
           "frame": "screenshot"
         },
         {
@@ -74,13 +74,13 @@
         {
           "kind": "controller",
           "buttons": {
-            "dpad": "LEFT / RIGHT: Run across ground and ledges (Up / Down unused).",
+            "dpad": "LEFT / RIGHT: Run across ground and ledges. DOWN: Hold it and press B to pounce even with yarn in hand. UP is not used.",
             "a": "Jump (Keyboard: X). Tap for a short hop; hold for full height.",
-            "b": "Throw Yarn (Keyboard: Z). Fires a yarn ball when armed.",
+            "b": "Pounce (Keyboard: Z). While you hold a Yarn Ball it throws yarn instead.",
             "start": "Start game, pause / resume during play, advance from Stage Complete, or exit Game Over (Enter).",
             "select": "Toggle background music ON / OFF during play (Shift)."
           },
-          "note": "Keyboard legend: Arrow keys = D-pad, X = A (Jump), Z = B (Throw Yarn), Enter = Start, Shift = Select. Switching browser tabs auto-pauses."
+          "note": "Keyboard legend: Arrow keys = D-pad, X = A (Jump), Z = B (Pounce / Throw Yarn), Enter = Start, Shift = Select. Switching browser tabs auto-pauses."
         },
         {
           "kind": "callout",
@@ -97,7 +97,7 @@
         {
           "kind": "img",
           "src": "img/park_start.png",
-          "caption": "Opening park clearing from the committed ROM: lives, hearts, score and yarn count in the top bar.",
+          "caption": "The first clearing of the park. The top bar shows lives, hearts, score and yarn.",
           "frame": "screenshot"
         },
         {
@@ -123,17 +123,23 @@
         },
         {
           "kind": "p",
-          "text": "You play as a plucky **orange-and-cream tabby cat** with pointed ears, bright whiskers, a white belly, and a striped tail, standing upright on two paws."
+          "text": "You play as a plucky **orange-and-cream tabby cat** with pointed ears, bright whiskers, a white belly, and a striped tail. Once the adventure starts, you run upright on your hind paws."
         },
         {
           "kind": "p",
-          "text": "Normally your fur is warm **brown, orange, and cream**. Pick up a **Yarn Ball**, and your coat shifts to **black, white, and gold** so you know at a glance that your throwing arm is ready!"
+          "text": "Normally your fur is **golden orange** with a **white** face and belly. Pick up a **Yarn Ball**, and your coat turns **white and gold**, so you know at a glance that your throwing arm is ready!"
         },
         {
           "kind": "callout",
           "tone": "note",
           "title": "Watch Your Coat",
           "text": "Enemy contact knocks the Yarn powerup loose. Entering the next stage or respawning after a lost life clears it too—grab a fresh ball whenever you start a run."
+        },
+        {
+          "kind": "img",
+          "src": "img/two_coats.png",
+          "caption": "On the screen: your everyday coat, and the coat you wear while you hold a **Yarn Ball**.",
+          "frame": "map"
         }
       ]
     },
@@ -147,9 +153,49 @@
             "**Momentum & Coasting:** Hold **LEFT** or **RIGHT** to build speed up to full stride; release to skid gently to a stop.",
             "**Variable Jump:** Tap **A** (X) for a quick hop, or hold **A** for maximum height.",
             "**Ledge Forgiveness:** Built-in coyote time and jump buffering let you leap a split-second after leaving a ledge or just before landing.",
-            "**Stomp Bounce:** Drop onto any critter from above to squash it and bounce halfway back into the air!",
-            "**Yarn Throw:** Press **B** (Z) while armed to hurl a fast yarn ball straight ahead."
+            "**Stomp:** Drop onto any critter from above to squash it. Hold **A** as you land for a small hop off its back.",
+            "**Pounce:** Press **B** (Z) to shoot forward, claws first. The next page tells you all about it.",
+            "**Yarn Throw:** While you hold a **Yarn Ball**, **B** (Z) hurls a fast ball of yarn straight ahead instead."
           ]
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "One Way Only",
+          "text": "The screen never scrolls back. What has slipped off its left edge is gone, so grab your fish before you move on."
+        }
+      ]
+    },
+    {
+      "title": "The Pounce",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "src": "img/pounce.png",
+          "caption": "No yarn, no problem: claws first, straight at the rat.",
+          "frame": "screenshot"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**How:** Press **B** (Z) without yarn. With yarn in hand, hold **DOWN** and press **B**.",
+            "**Hit:** The first critter you touch is out. You lose no heart, and you score **+10**—a stomp or a ball of yarn scores nothing.",
+            "**In the Air:** Once per jump. A jump carries you about three blocks; with a pounce at its top it is almost six.",
+            "**Again:** A wall stops you at once. The next pounce is ready after about half a second."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "When It Pays",
+          "text": "In the Alley, where no yarn lies before the middle of the street. Behind a raccoon: you are three times as fast. And whenever you want points."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "Mind the Edge",
+          "text": "You slide on after a pounce, almost as far again, and a pit does not stop you. Pounce too early and you slide right into the critter: that costs a heart."
         }
       ]
     },
@@ -182,6 +228,12 @@
           "tone": "tip",
           "title": "Unlimited Throws",
           "text": "Throwing yarn never uses up your powerup! Enemy contact, stage entry and respawning all clear it."
+        },
+        {
+          "kind": "img",
+          "src": "img/yarn_throw.png",
+          "caption": "Yarn in hand: the coat turns white and gold, and **B** throws.",
+          "frame": "screenshot"
         }
       ]
     },
@@ -192,8 +244,8 @@
         {
           "kind": "list",
           "items": [
-            "**Contact Damage:** Bumping an enemy from the side or below costs **1 heart**—not a life, as long as you still have a heart left. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability. If that hit takes your last heart, you lose a life instead.",
-            "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** them!",
+            "**Contact Damage:** Bumping an enemy from the side or below without a pounce costs **1 heart**—not a life, as long as you still have a heart left. You keep playing, lose the Yarn powerup, and get **1.5 seconds** of blinking invulnerability. If that hit takes your last heart, you lose a life instead.",
+            "**Blinking Safety:** While blinking after a hit, enemies cannot hurt you—and you can still **stomp** and **pounce** on them!",
             "**Pits & Open Water:** Falling into a park gap or off the dock into the lake costs **1 life** right away, no matter how many hearts you had left.",
             "**Respawn:** After you lose a life, what happens depends on whether you have reached the stage's checkpoint yet. Before it, you restart the stage from its beginning with your score kept. After it, you resume at the checkpoint and your score rolls back to the score you had there—points scored since are lost.",
             "**Fresh Hearts:** All 3 hearts are restored when you enter the next stage and when you respawn. Lose all **3 lives** for **GAME OVER**."
@@ -207,7 +259,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Every critter can be defeated either by a **Stomp** from above or a **Yarn Ball** throw. Watch their habits before you pounce!"
+          "text": "Every critter can be defeated by a **Stomp** from above, a **Pounce** or a thrown **Yarn Ball**. Watch their habits before you strike!"
         },
         {
           "kind": "grid",
@@ -216,17 +268,17 @@
             {
               "name": "Park Rat",
               "art": "park_rat",
-              "text": "Long, low brown rodent with a hunched back and big round ear. Patrols steadily back and forth, turning around at walls and ledges."
+              "text": "Long, low brown rodent with a hunched back and big round ears. Patrols steadily back and forth, turning around at walls and ledges."
             },
             {
               "name": "Chaser Dog",
               "art": "enemy_dog",
-              "text": "Tan-and-dark-brown hound with dark ears and a curled tail. Runs straight toward your column, stopping only at walls and drops."
+              "text": "Tan-and-dark-brown hound with dark ears and a curled tail. Runs straight at you and stops only at walls and drops."
             },
             {
               "name": "Skittish Raccoon",
               "art": "enemy_raccoon",
-              "text": "Low bandit with a dark mask and ringed tail. Unlike the dog, it **flees** away from you—corner it against a wall or snipe it with yarn!"
+              "text": "Low bandit with a dark mask and ringed tail. Unlike the dog, it **flees** from you and stops only at walls and drops. Pounce after it, or snipe it with yarn!"
             }
           ]
         }
@@ -238,7 +290,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Keep your eyes on the skies and watch for sudden vertical leaps—these two feathered foes guard both the high ledges and the ground."
+          "text": "These two feathered foes keep their own beat: one hops on the spot, the other sails over your head."
         },
         {
           "kind": "grid",
@@ -247,13 +299,29 @@
             {
               "name": "Leaping Turkey",
               "art": "enemy_turkey",
-              "text": "Plump dark-brown turkey with a big fan tail and throat wattle. Stands in place and springs straight up on a steady beat—dash under or stomp at the peak!"
+              "text": "Plump dark-brown turkey with a big fan tail and throat wattle. Never leaves its spot and gives a short hop about once a second. Pounce straight at it, or drop on its head!"
             },
             {
               "name": "Swooping Goose",
               "art": "enemy_goose",
-              "text": "White-and-gray goose with a long neck and dark beak. Glides horizontally while bobbing in a smooth wave above rooftops and clearings."
+              "text": "White-and-gray goose with a long neck and dark beak. Sails slowly to the right at ledge height, bobbing gently. Let it pass above you, or jump and pounce at it."
             }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Herding Tips",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "list",
+          "items": [
+            "**Protect Your Yarn:** Your Yarn Ball lasts through every throw, but enemy contact, stage entry and respawning all clear it. A single throw clears dogs, turkeys, and geese from afar!",
+            "**Hold A for Ledges:** Stacked ledges are two blocks apart, and a tap lifts you only one. Hold **A** (X) for the full jump.",
+            "**Corner the Raccoon:** Raccoons run as soon as you step toward them, but they stop at walls and drops. Herd one into a corner, or pounce after it.",
+            "**Strike Back:** You can stomp and pounce even while you blink after a hit. Use those 1.5 seconds!",
+            "**Climb for Points:** Almost every high ledge run is lined with **Fish Treats**—the safest path is often the richest one too."
           ]
         }
       ]
@@ -265,7 +333,7 @@
         {
           "kind": "img",
           "src": "img/stage_intro.png",
-          "caption": "The six-stage run opens here: the ROM's STAGE 1 intro card (\"STAGE 1  THE PARK\") with its \"PRESS START TO SKIP\" prompt.",
+          "caption": "The card before the first stage: \"STAGE 1  THE PARK\". **PRESS START TO SKIP**, or just wait.",
           "frame": "screenshot"
         },
         {
@@ -276,10 +344,11 @@
           "kind": "list",
           "items": [
             "**Early Yarn:** Grab the tutorial **Yarn Ball** near the start to practice throwing before the first gaps appear.",
-            "**High vs. Low Routes:** Stacked grassy ledges and blue one-way platforms hold extra **Fish Treats** high above the patroling rats and dogs.",
-            "**The Lakefront Crossing:** Near the back third of the park, leap onto the white wooden dock and cross the blue bridge over open water.",
+            "**High vs. Low Routes:** Stacked grassy ledges and one-way platforms hold extra **Fish Treats** high above the patrolling rats and dogs.",
+            "**The First Wall:** A brick wall soon bars the path, too high to jump. Climb the ledges just before it and walk over the top.",
+            "**The Lakefront Crossing:** Near the back third of the park, hop onto the dock and cross the long white bridge over open water.",
             "**The Flag:** Clear one last narrow pit and touch the tall **flag** on the far right to finish the stage!",
-            "**Six To Go:** The same flag waits at the end of each of the six stages. Stage 2 is only the beginning!"
+            "**One of Six:** Every stage ends at such a flag, and every stage has one wall you must climb. This is only the first!"
           ]
         }
       ]
@@ -291,12 +360,12 @@
         {
           "kind": "img",
           "src": "map/stage1_park.png",
-          "caption": "Illustrated overview of Stage 1: The Park—from the opening clearing to the lake bridge and final flag.",
+          "caption": "Stage 1: The Park. Above, the first half; below, the second half with the lake bridge and the flag.",
           "frame": "map"
         },
         {
           "kind": "p",
-          "text": "**Route Note:** Watch the consecutive grassy islands in the middle stretch and time your jump onto the raised lake dock."
+          "text": "**Reading the Map:** Fish, yarn and turkeys stay where you see them. Rats, dogs, raccoons and geese are on the move. Watch the small grassy islands and time your jump onto the dock."
         }
       ]
     },
@@ -318,8 +387,9 @@
           "kind": "list",
           "items": [
             "**Solid Asphalt:** The street runs continuously from start to finish with **no bottomless pits**—focus on dodging critters!",
-            "**Brick Rooftops & Ledges:** Climb blue awnings and one-way fire-escape ledges across seven warm-brick buildings for high-road **Fish Treats**.",
-            "**Crates & Clotheslines:** Hop over stacked gray crates on the curb and dart beneath overhead clotheslines to reach the Alley Goal!"
+            "**Bring Your Claws:** The only **Yarn Ball** lies halfway down the street. Until then, pounce!",
+            "**Sills & Lintels:** The window sills and door lintels of seven brick buildings are ledges too. They lead up to the **Fish Treats**.",
+            "**The Crate Wall:** A tall stack of crates blocks the street early on. Climb the ledges just before it and cross on the high walk, then dart beneath the clotheslines to the flag."
           ]
         }
       ]
@@ -331,37 +401,74 @@
         {
           "kind": "img",
           "src": "map/stage2_alley.png",
-          "caption": "Full 128-column overview of Stage 2: The Alley—seven brick facades, stacked crates, and floating ledges.",
+          "caption": "Stage 2: The Alley. Above, the first half with the crate wall; below, the second half with the yarn and the flag.",
           "frame": "map"
         },
         {
           "kind": "p",
-          "text": "**Route Note:** Three taller brick buildings open the alley before four shorter facades lead to the final **Goal** marker."
+          "text": "**Route Note:** Three taller brick buildings open the alley before four shorter facades lead to the final flag."
         }
       ]
     },
     {
-      "title": "Stages 3-6",
+      "title": "Stages 3 & 4",
       "banner": "primary",
       "blocks": [
         {
           "kind": "p",
-          "text": "Each stage flag sends you onward with your lives, hearts refilled to 3, and score intact; your Yarn powerup is cleared. The stage intro always offers **PRESS START TO SKIP**."
+          "text": "Each flag sends you onward with your lives, hearts refilled to 3, and score intact; your Yarn powerup is cleared. A fresh **Yarn Ball** lies near the start of every stage from here on."
         },
         {
-          "kind": "list",
-          "items": [
-            "**Stage 3 - ROOFTOP RUN:** The third intro card names this rooftop stage.",
-            "**Stage 4 - LAKESIDE:** The fourth card returns to the waterfront.",
-            "**Stage 5 - FOUNDRY:** The fifth card names the foundry run.",
-            "**Stage 6 - MINE SHAFT:** The sixth and final card before the win screen."
-          ]
+          "kind": "h",
+          "text": "STAGE 3  ROOFTOP RUN"
+        },
+        {
+          "kind": "img",
+          "src": "map/stage3_rooftop.png",
+          "caption": "Gaps between the roofs from the first steps on. The chimney wall comes just after the middle, with fish on top and a second ball of yarn before it.",
+          "frame": "map"
+        },
+        {
+          "kind": "h",
+          "text": "STAGE 4  LAKESIDE"
+        },
+        {
+          "kind": "img",
+          "src": "map/stage4_lakeside.png",
+          "caption": "Short piers over open water, and geese in the air. The wall stands on the shore just past the middle.",
+          "frame": "map"
+        }
+      ]
+    },
+    {
+      "title": "Stages 5 & 6",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "STAGE 5  FOUNDRY"
+        },
+        {
+          "kind": "img",
+          "src": "map/stage5_foundry.png",
+          "caption": "The busiest stage: 20 critters, six of them dogs. The furnace wall waits in the last third.",
+          "frame": "map"
+        },
+        {
+          "kind": "h",
+          "text": "STAGE 6  MINE SHAFT"
+        },
+        {
+          "kind": "img",
+          "src": "map/stage6_mine.png",
+          "caption": "Here the wall comes early, before the checkpoint. 19 critters stand between you and the last flag.",
+          "frame": "map"
         },
         {
           "kind": "callout",
-          "tone": "note",
-          "title": "On-screen proof",
-          "text": "The stage intro and Stage Complete cards name every stage: THE PARK, THE ALLEY, ROOFTOP RUN, LAKESIDE, FOUNDRY and MINE SHAFT."
+          "tone": "tip",
+          "title": "Count Your Critters",
+          "text": "These two stages hold fewer than ten fish each, but every pounce that hits is worth as much as a fish."
         }
       ]
     },
@@ -371,31 +478,15 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Clear the first five flags and a Stage Complete card shows your next destination; **START** moves you on. The sixth flag goes straight to one final win card reading **ALL 6 STAGES CLEAR** and **YOU WIN!**—there is no extra Stage Complete card at the end."
+          "text": "Clear the first five flags and a Stage Complete card shows your next destination, from **NEXT: THE ALLEY** to **NEXT: MINE SHAFT**; **START** moves you on. The sixth flag goes straight to one final win card reading **ALL 6 STAGES CLEAR** and **YOU WIN!**—there is no extra Stage Complete card at the end."
         },
         {
           "kind": "list",
           "items": [
-            "**Fish Treats:** Collect them for points; your four-digit score carries through the whole run.",
-            "**Best Score:** The game records **BEST** and celebrates a **NEW BEST!**",
-            "**Mishaps:** A critter contact costs a heart, and your last heart costs a life; falling into a pit or off the dock costs a life right away. Losing a life before the stage checkpoint restarts the stage from its beginning with your score kept; after it you resume at the checkpoint with the score rolled back to that point.",
+            "**Points:** Every fish and every pounce that hits is worth **10**. Your four-digit score carries through the whole run.",
+            "**Best Score:** At the end of a run the game shows your **BEST** and celebrates a **NEW BEST!** The cartridge keeps it on its battery; on this site it lasts until you reload the page.",
+            "**Mishaps:** Touching a critter costs a heart, and your last heart costs a life; falling into a pit or off the dock costs a life right away. Losing a life before the stage checkpoint restarts the stage from its beginning with your score kept; after it you resume at the checkpoint with the score rolled back to that point.",
             "**Game Over:** When the lives run out, press **START** to return to the title screen and try again."
-          ]
-        }
-      ]
-    },
-    {
-      "title": "Herding Tips",
-      "banner": "primary",
-      "blocks": [
-        {
-          "kind": "list",
-          "items": [
-            "**Protect Your Yarn:** Your Yarn Ball lasts through every throw, but enemy contact, stage entry and respawning all clear it. A single throw clears dogs, turkeys, and swooping geese from afar!",
-            "**Use Short Hops:** Tap **A** (X) instead of holding it when hopping between stacked ledges or dodging under a Swooping Goose.",
-            "**Corner the Raccoon:** Raccoons sprint away as soon as you step toward them—herd them into a crate or tree trunk, or bonk them with yarn before they bolt.",
-            "**Chain Your Stomps:** You can stomp enemies even during post-hit blinking invulnerability, and every stomp bounces you safely upward.",
-            "**Climb for Points:** Almost every high ledge run is lined with **Fish Treats**—the safest path is often the richest one too."
           ]
         }
       ]

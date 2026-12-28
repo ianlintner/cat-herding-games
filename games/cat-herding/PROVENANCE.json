@@ -2,12 +2,12 @@
   "name": "Cat Herding (NES)",
   "sourceRepo": "ianlintner/cat-herding",
   "sourceRepoVisibility": "private",
-  "sourceCommit": "9887e96009520899566bf7c27f14f8aa265015a1",
+  "sourceCommit": "2ce01886439f45a587bbf378a8eef29926d39da1",
   "sourcePath": "build/catherding.nes",
   "file": "catherding.nes",
-  "bytes": 49168,
-  "sha256": "9776038de7e46016a4f005a3007065075d8f6ccc306ae03806f48a064a10fbfd",
-  "buildDate": "2026-12-25",
+  "bytes": 81936,
+  "sha256": "b026a17973ea05ad61d51c2ed5a3877b62fa464c2dd87b3da7c3d72a34229d46",
+  "buildDate": "2026-12-28",
   "publicationApproval": "Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step.",
-  "buildNote": "Built off-box from the pinned commit with the vendored art kit, cc65 and FamiStudio 4.5.3; make validate passes."
+  "buildNote": "Main's CI does not keep the cartridge, so it was built again from this commit with the same pinned tools (vendored art kit, cc65, FamiStudio 4.5.3). Size and all three CRC32 values are the ones the green CI run on this commit logged for its own build; make validate passes."
 }

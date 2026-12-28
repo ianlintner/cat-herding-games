@@ -137,14 +137,14 @@
       "label": "NES homebrew",
       "repo": "ianlintner/cat-herding",
       "private": true,
-      "ref": "9887e96009520899566bf7c27f14f8aa265015a1",
+      "ref": "2ce01886439f45a587bbf378a8eef29926d39da1",
       "workdir": ".",
       "output": "dist/cat-herding",
       "rom": "games/cat-herding/catherding.nes",
       "provenance": "games/cat-herding/PROVENANCE.json",
       "playerConfig": "games/cat-herding/player.json",
       "thumbnail": "/thumbnails/cat-herding.webp",
-      "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
+      "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly: pounce on critters, throw yarn, grab fish and reach the flag in six stages. Plays right here in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
@@ -157,7 +157,7 @@
         "NES",
         "Action"
       ],
-      "summary": "Grab fish, dodge dogs and reach the flag in six stages."
+      "summary": "Grab fish, pounce on critters, reach the flag in six stages."
     },
     {
       "slug": "8bitspace",
@@ -252,7 +252,7 @@
       "title": "Void Relic",
       "repo": "AI-Data-Slate/void-relic",
       "ref": "main",
-      "buildSha": "1b5471835a434586dc5dcbc68f72d526b57659a0",
+      "buildSha": "396312d1d5f311a7b0ba752cece7f1314317598b",
       "cacheRoutes": false,
       "workdir": ".",
       "install": "npm ci",
@@ -282,13 +282,13 @@
       "label": "Godot web build",
       "repo": "ianlintner/fission-city-brawl",
       "private": true,
-      "ref": "b36b10a0f2930cbe253beb6cf46723287cadc312",
+      "ref": "1fdcd431d68a13cb29f973f30575cd0841749ae3",
       "workdir": ".",
       "output": "dist/shark-city-showdown",
       "webDir": "games/shark-city-showdown/web",
       "provenance": "games/shark-city-showdown/PROVENANCE.json",
       "thumbnail": "/thumbnails/shark-city-showdown.webp",
-      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
+      "blurb": "A dockside beat-'em-up in two stages: pick a fighter from the shark crew, clear the street, choose your way to the docks and face Captain Krait. Spend the loot on food, stats and new moves.",
       "status": "playable",
       "tags": [
         "beat-em-up",
@@ -299,7 +299,7 @@
       "filters": [
         "Action"
       ],
-      "summary": "Pick a shark, brawl along the waterfront, spend the loot."
+      "summary": "Pick a shark, brawl from the street to Pier 13, spend the loot."
     }
   ]
 }

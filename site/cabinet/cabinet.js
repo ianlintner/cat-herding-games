@@ -53,16 +53,19 @@ const KEYBOARD_HINTS = {
     ['L', 'C'],
     ['P', 'Start'],
   ],
-  // Shark City Showdown: scripts/input_director.gd. The arrows move player 1
-  // only until a second player joins, who then owns them. Enter also opens a
-  // shop door (scripts/shop_door.gd).
+  // Shark City Showdown: scripts/input_director.gd, with the names of the
+  // game's own move list. The arrows move player 1 only until a second player
+  // joins, who then owns them. Enter also opens a shop door
+  // (scripts/shop_door.gd).
   'shark-city-showdown': [
     ['W A S D', 'Move'],
     ['Arrows', 'Move (one player)'],
-    ['J', 'Attack'],
-    ['K', 'Jump'],
-    ['L', 'Special'],
+    ['J / Z', 'Punch'],
+    ['K / X', 'Jump'],
+    ['L / C', 'Spin'],
+    ['U / B', 'Back attack'],
     ['Enter', 'Start / open shop'],
+    ['Esc', 'Pause'],
   ],
   // Nyan Noodle: apps/game/src/service/ServiceScene.ts binds SPACE/W (heat
   // broth) and the topping keys 1-6; ESC opens the Paused overlay
