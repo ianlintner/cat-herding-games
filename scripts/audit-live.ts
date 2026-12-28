@@ -143,7 +143,7 @@ async function stateFingerprint(page: Page, cabinet = false, canvasProof = false
       ? page.frameLocator('#game-frame').locator('canvas').first()
       : page.locator('canvas').first();
     const png = await canvas.screenshot({ timeout: 15_000 }).catch(() => null);
-    if (top && png) top.canvas = shotHash(png);
+    if (top && png) (top as any).canvas = shotHash(png);
   }
   if (!cabinet) return top;
   const frame = page.frames().find((f) => f !== page.mainFrame());
