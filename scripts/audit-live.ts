@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import {
   AFTER_START_KEYS, CANVAS_WIDGET_STEPS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
   budgetLine, byteBudget, canvasClickPositions, canvasClicksRequired, clickBlockedBy, contactSheetHtml,
-  containedOutPath, findWidget, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl,
+  containedOutPath, findWidget, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl, bodyEvicted,
   responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes, widgetCanvasPosition,
 } from './audit-lib.mjs';
 
@@ -176,7 +176,12 @@ function track(page: Page) {
           sizes.push(fallback);
           return;
         }
-        if (/evicted from inspector cache/i.test(message) && Number.isFinite(declaredLength) && declaredLength > 0) {
+        // Chromium drops a response body from its inspector cache once the
+        // page has consumed it: the protocol error is either "evicted from
+        // inspector cache" or "No data found for resource with given
+        // identifier". The declared Content-Length still counts the bytes
+        // the page downloaded.
+        if (bodyEvicted(message) && Number.isFinite(declaredLength) && declaredLength > 0) {
           sizes.push(declaredLength);
           return;
         }
@@ -426,13 +431,16 @@ for (const game of selected) {
         // frameEl.src only after its metadata fetch resolves, so wait for the
         // cabinet to report the game ready first — otherwise the cabinet would
         // overwrite our QA navigation with the plain URL and the façade (and
-        // therefore the start proof) would never load.
+        // therefore the start proof) would never load. Pending response-body
+        // reads from the first document settle before that document is
+        // replaced, so its images are still counted and are not evicted.
         if (mode === 'cabinet' && QA_SUFFIX[game.slug]) {
           await page.waitForFunction(
             (slug) => (window as any).__cabinetReady === slug,
             game.slug,
             { timeout: 120_000 },
           ).catch(() => null);
+          await tracker.settle();
           const frame = await gameFrame(page);
           if (!frame) throw new Error('cabinet #game-frame missing for QA suffix navigation');
           // The cabinet's own first iframe load is aborted when we replace it

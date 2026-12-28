@@ -57,6 +57,7 @@ export function realOrResolve(path: string): string;
 export function responseBytes(body: { byteLength: number } | null | undefined, declaredLength: unknown): number;
 export function bodylessStatus(status: number): boolean;
 export function bodyReadOutcome(status: number, outcome: 'ok' | 'empty' | 'failed'): { bytes: boolean; incomplete: boolean };
+export function bodyEvicted(message: string | null | undefined): boolean;
 export function isReachable(box: { x: number; y: number; width: number; height: number } | null, viewport: { width: number; height: number }, frameBox?: { x: number; y: number; width: number; height: number } | null): boolean;
 export function clickBlockedBy(hit: { inside: boolean; by?: string } | null | undefined): string | null;
 export function summarize(cases: Array<Record<string, any>>): { ok: boolean; reasons: string[] };

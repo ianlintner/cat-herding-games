@@ -471,6 +471,15 @@ export function bodyReadOutcome(status, outcome) {
   return { bytes: false, incomplete: true };
 }
 
+/**
+ * True when Chromium dropped a response body from its inspector cache before
+ * the audit could read it (the page already consumed it). The declared
+ * Content-Length is then the only byte count available.
+ */
+export function bodyEvicted(message) {
+  return /(?:evicted from inspector cache|No data found for resource with given identifier)/i.test(String(message ?? ''));
+}
+
 /** Sum byte counts, ignoring missing/non-finite values. */
 export function sumBytes(values) {
   return (values ?? []).reduce((total, value) => {

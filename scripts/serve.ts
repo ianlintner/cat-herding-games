@@ -74,6 +74,10 @@ createServer((req, res) => {
   res.writeHead(200, {
     ...routeHeaders(url.pathname),
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
+    // Static Web Apps sends a Content-Length for static files; doing the same
+    // locally keeps byte accounting (and the audit's evicted-body fallback)
+    // the same against a local build as against production.
+    'content-length': String(statSync(file).size),
   });
   createReadStream(file).pipe(res);
 }).listen(PORT, '127.0.0.1', () => {

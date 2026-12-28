@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import {
   BYTE_BUDGETS, CANVAS_CLICK_STEPS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, PRE_START_DISMISS, START_PROOF,
   QA_SUFFIX, START_SELECTORS, VIEWPORTS,
-  anySidewaysScroll, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions,
+  anySidewaysScroll, bodyEvicted, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions,
   canvasClicksRequired, clickBlockedBy, containedOutPath, contactSheetHtml, escapeHtml, hasSidewaysScroll,
   isReachable, mergeScroll, normalizeBase, ownValue, parseArgs, readStartHook, redactDiagnostics,
   redactUrl, responseBytes, safeImageSrc, safeWrite, screenCoverage, startSteps, startVerdict,
@@ -179,6 +179,18 @@ test('a failed or unexpectedly empty body read makes the byte count incomplete',
   assert.equal(bodylessStatus(302), true);
   assert.equal(bodylessStatus(301), true);
   assert.deepEqual(bodyReadOutcome(302, 'failed'), { bytes: false, incomplete: true });
+});
+
+test('both chromium body-eviction messages count as evicted', () => {
+  // Chromium says either of these once the page consumed the response body;
+  // the declared Content-Length is then the only byte count available.
+  assert.equal(bodyEvicted('Protocol error (Network.getResponseBody): No data found for resource with given identifier'), true);
+  assert.equal(bodyEvicted('Response body is unavailable for redirect responses'), false);
+  assert.equal(bodyEvicted('Target closed'), false);
+  assert.equal(bodyEvicted('Protocol error (Network.getResponseBody): No resource with given identifier found'), false);
+  assert.equal(bodyEvicted('The resource has been evicted from inspector cache'), true);
+  assert.equal(bodyEvicted(null), false);
+  assert.equal(bodyEvicted(undefined), false);
 });
 
 test('chunked byte counts ignore missing and non-finite sizes', () => {
