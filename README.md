@@ -129,10 +129,12 @@ npm run audit -- --base http://127.0.0.1:4173   # same audit against a local bui
 1366x768 plus emulated phone portrait/landscape. It records console errors,
 failed requests, load time, download bytes, sideways scroll, whether the first
 start control is inside the window, the share of the window covered by the game
-screen, and before/after screenshots. Output goes to the gitignored `.audit/`:
-`audit-report.json` (incl. per-game byte budgets) and a self-contained
-`contact-sheet.html` with every screenshot embedded. It exits 1 on console
-errors, failed/HTTP-error requests, sideways scroll or an unreachable start
-control. Byte budgets are informational in the report and do not change the
-exit code. Phones are emulated in Chromium, not real devices. The audit is not
-in CI.
+screen, and before/after screenshots. Output goes to a fresh timestamped
+directory inside the gitignored `.audit/`: `audit-report.json` (incl. per-game
+byte budgets) and a self-contained `contact-sheet.html` with every screenshot
+embedded. It exits 1 on console errors, failed/HTTP-error requests, sideways
+scroll, an unreachable start control, or a start that does not visibly change
+the game. Byte budgets are informational in the report and do not change the
+exit code. URLs in artifacts are redacted, and the audit refuses output paths
+through symlinks. Phones are emulated in Chromium, not real devices. The audit
+is not in CI.
