@@ -66,6 +66,7 @@ type Case = {
   before: string;
   after: string;
   error?: string;
+  unsettledBodyReads?: number;
 };
 
 const cases: Case[] = [];
@@ -99,9 +100,9 @@ function track(page: Page) {
     consoleErrors, failedRequests, httpErrors,
     /** Sum only settled, finite byte counts. */
     bytes: () => sumBytes(sizes),
-    /** Wait up to a fixed window for lazy bodies; report what did not settle. */
+    /** Wait for lazy bodies; time-bounded so one stalled stream cannot hang the matrix. */
     settle: async () => {
-      const deadline = Date.now() + 5000;
+      const deadline = Date.now() + 15_000;
       while (pending.size && Date.now() < deadline) {
         await Promise.race([Promise.all([...pending]), new Promise((r) => setTimeout(r, deadline - Date.now()))]);
       }
@@ -353,8 +354,9 @@ for (const game of selected) {
       result.failedRequests = tracker.failedRequests;
       result.httpErrors = tracker.httpErrors;
       result.bytes = tracker.bytes();
-      (result as any).unsettledBodyReads = pendingBytes;
-      result.overBudget = result.bytes > result.byteBudget;
+      result.unsettledBodyReads = pendingBytes;
+      // An incomplete byte sum cannot justify an over-budget verdict.
+      result.overBudget = pendingBytes === 0 && result.bytes > result.byteBudget;
       cases.push(result);
       console.log(`  ${result.error ? `FAIL ${redactDiagnostics(result.error)}` : `${result.bytes} bytes, ${result.loadMs} ms, ${Math.round(result.screenCoverage * 100)}% screen${result.startProved ? ', start verified' : ', START UNVERIFIED'}`}`);
       await context.close();

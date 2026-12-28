@@ -134,7 +134,9 @@ directory inside the gitignored `.audit/`: `audit-report.json` (incl. per-game
 byte budgets) and a self-contained `contact-sheet.html` with every screenshot
 embedded. It exits 1 on console errors, failed/HTTP-error requests, sideways
 scroll, an unreachable start control, or a start that does not visibly change
-the game. Byte budgets are informational in the report and do not change the
-exit code. URLs in artifacts are redacted, and the audit refuses output paths
-through symlinks. Phones are emulated in Chromium, not real devices. The audit
-is not in CI.
+the game, or a response body that never finishes reading (an incomplete byte
+count). Byte budgets are informational in the report and do not change the
+exit code. URLs in artifacts have userinfo and their whole query/fragment
+redacted, including non-http and scheme-relative URLs, and the audit refuses
+output paths through symlinks. Phones are emulated in Chromium, not real
+devices. The audit is not in CI.

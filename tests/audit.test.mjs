@@ -32,17 +32,33 @@ test('CLI rejects credential-bearing base URLs', () => {
   assert.throws(() => parseArgs(['--base', 'http://a:b@127.0.0.1:4173']), /credentials/);
 });
 
-test('redactUrl removes userinfo, query values and fragments', () => {
+test('redactUrl removes userinfo and the whole query/fragment', () => {
   const redacted = redactUrl('https://user:pw@example.com/game?token=SECRET&x=1#frag');
   assert.ok(!redacted.includes('user'));
   assert.ok(!redacted.includes('SECRET'));
   assert.ok(!redacted.includes('frag'));
-  assert.ok(redacted.includes('token=[redacted]'));
+  assert.ok(!redacted.includes('?'));
   assert.equal(redactUrl('not a url'), '[unparseable URL]');
   const diag = redactDiagnostics('net::ERR_FAILED for https://u:pw@cdn.example.com/a.js?sig=SECRET#x');
   assert.ok(diag.startsWith('net::ERR_FAILED for '));
   assert.ok(!diag.includes('SECRET'));
   assert.ok(!diag.includes('pw@'));
+});
+
+test('redaction covers non-http URLs, scheme-relative links and secret query keys', () => {
+  const diag = redactDiagnostics([
+    'wss://user:SECRET@example.com/ws?token=SECRET2',
+    '//cdn.example.com/a.js?sig=SECRET3',
+    'chrome-extension://abcd/asset?token=SECRET4',
+    'https://cdn.example.com/x?SECRET_KEY=SECRET5',
+  ].join(' '));
+  for (const secret of ['SECRET', 'SECRET2', 'SECRET3', 'SECRET4', 'SECRET5', 'SECRET_KEY']) {
+    assert.ok(!diag.includes(secret), `leaked ${secret}: ${diag}`);
+  }
+  assert.ok(diag.includes('wss://example.com/ws'));
+  assert.ok(diag.includes('//[redacted]/a.js'));
+  assert.ok(diag.includes('chrome-extension://abcd/asset'));
+  assert.ok(redactUrl('//cdn.example.com/a.js?sig=SECRET').includes('//[redacted]/a.js'));
 });
 
 test('containedOutPath rejects a symlinked output path component', async () => {
@@ -57,7 +73,8 @@ test('containedOutPath rejects a symlinked output path component', async () => {
 test('responseBytes uses one decoded-body metric for all responses', () => {
   assert.equal(responseBytes({ byteLength: 512 }, '1000'), 512);
   assert.equal(responseBytes(Buffer.alloc(37), undefined), 37);
-  assert.equal(responseBytes(null, '1000'), 1000);
+  assert.equal(responseBytes(null, '1000'), 0);
+  assert.equal(responseBytes({ byteLength: 0 }, '1000'), 0);
   assert.equal(responseBytes(undefined, NaN), 0);
   assert.equal(responseBytes(undefined, 0), 0);
 });
@@ -128,8 +145,11 @@ test('scroll observations after start are merged and unreadable frames fail', ()
     { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 200, innerWidth: 200 } },
     { top: { scrollWidth: 100, innerWidth: 100 }, frame: undefined }, true,
   );
-  assert.ok(merged.frameAfterStart === undefined);
+  assert.equal(merged.frameAfterStart.scrollWidth, NaN);
+  assert.equal(anySidewaysScroll(merged), true);
   assert.equal(anySidewaysScroll(mergeScroll({ top: { scrollWidth: 400, innerWidth: 100 } }, {}, false)), true);
+  // Missing after-start top metrics likewise never mean "no overflow".
+  assert.equal(anySidewaysScroll(mergeScroll({ top: { scrollWidth: 100, innerWidth: 100 } }, {}, false)), true);
   const after = mergeScroll(
     { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 200, innerWidth: 200 } },
     { top: { scrollWidth: 100, innerWidth: 100 }, frame: { scrollWidth: 400, innerWidth: 200 } }, true,
@@ -141,7 +161,7 @@ test('scroll observations after start are merged and unreadable frames fail', ()
 test('start verification requires a state change', () => {
   assert.equal(startProved({ a: 1 }, { a: 1 }), false);
   assert.equal(startProved({ a: 1 }, { a: 2 }), true);
-  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 1, shot: 'y' }), false);
+  assert.equal(startProved({ a: 1, shot: 'x' }, { a: 1, shot: 'y' }), true);
   assert.equal(startProved({ a: 1, shot: 'x' }, { a: 2, shot: 'y' }), true);
   assert.equal(startProved(null, { pixels: 'b' }), false);
 });
@@ -228,6 +248,15 @@ test('summarize fails on every required condition and passes on a clean case', (
   assert.ok(bad.reasons.every((r) => r.startsWith('pawfall/direct/desktop:')));
   // Budgets are tracked in the report but are not in the spec's exit-1 list.
   assert.equal(summarize([{ overBudget: true }]).ok, true);
+  // A bounded-but-unsettled body read leaves the byte count incomplete; the
+  // case must not silently pass with an undercount.
+  const unsettled = summarize([{ ...clean, unsettledBodyReads: 1 }]);
+  assert.equal(unsettled.ok, false);
+  assert.match(unsettled.reasons[0], /body read\(s\) did not settle/);
+});
+
+test('redactUrl redacts query strings on a base URL', () => {
+  assert.equal(redactUrl('http://127.0.0.1:4173/?token=SECRET#x'), 'http://127.0.0.1:4173/');
 });
 
 test('contact sheet escapes text and embeds both screenshots as data URLs', () => {

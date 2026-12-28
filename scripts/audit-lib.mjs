@@ -144,25 +144,33 @@ export function parseArgs(argv) {
 }
 
 /**
- * Strip userinfo and query/hash values before a URL goes into a shareable
- * artifact. Signed CDN links often carry tokens in query values.
+ * Strip userinfo and the entire query/hash before a URL goes into a shareable
+ * artifact. Signed CDN links and secret query keys are both common, so keys
+ * are dropped too rather than just their values.
  */
 export function redactUrl(raw) {
+  const text = String(raw);
   try {
-    const url = new URL(String(raw));
+    const url = new URL(text);
     url.username = '';
     url.password = '';
-    if (url.search) url.search = '?' + [...url.searchParams.keys()].map((k) => `${k}=[redacted]`).join('&');
-    if (url.hash) url.hash = '#[redacted]';
+    if (url.search) url.search = '';
+    if (url.hash) url.hash = '';
     return url.toString();
   } catch {
+    // Scheme-relative and extension-style URLs are still link-like; redact
+    // them without losing the non-sensitive path (e.g. localhost/path).
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) || text.startsWith('//')) {
+      return text.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, (prefix) => `${prefix.split('//')[0]}//[redacted]`)
+        .replace(/[?#].*$/, '[redacted]');
+    }
     return '[unparseable URL]';
   }
 }
 
 /** Redact URL-like tokens embedded in a diagnostic message, keep plain text. */
 export function redactDiagnostics(text) {
-  return String(text ?? '').replace(/https?:\/\/[^\s"'<>)]+/gi, (url) => redactUrl(url));
+  return String(text ?? '').replace(/(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'<>)]+/gi, (url) => redactUrl(url));
 }
 
 /** Only allow an output directory whose path components contain no symlink. */
@@ -189,12 +197,9 @@ export function byteBudget(slug) {
  * for every response, whether or not it declared a content-length. Encoded
  * content-length and decoded body bytes must never be mixed.
  */
-export function responseBytes(body, declaredLength) {
-  if (body != null && Number.isFinite(Number(body.byteLength)) && Number(body.byteLength) > 0) {
-    return Number(body.byteLength);
-  }
-  const declared = Number(declaredLength);
-  return Number.isFinite(declared) && declared > 0 ? declared : 0;
+export function responseBytes(body, _declaredLength) {
+  if (body == null || !Number.isFinite(Number(body.byteLength)) || Number(body.byteLength) <= 0) return 0;
+  return Number(body.byteLength);
 }
 
 /** Sum byte counts, ignoring missing/non-finite values. */
@@ -246,11 +251,13 @@ export function screenCoverage(screen, viewport, frameBox = null) {
 export function mergeScroll(before, after, cabinet = false) {
   const merged = {
     top: before?.top ?? { scrollWidth: NaN, innerWidth: NaN },
-    ...(after?.top ? { topAfterStart: after.top } : {}),
+    // A document that was readable before but is unreadable after starting
+    // cannot be assumed to have no overflow: NaN makes anySidewaysScroll fail.
+    topAfterStart: after?.top ?? { scrollWidth: NaN, innerWidth: NaN },
   };
   if (cabinet) {
-    merged.frame = before?.frame;
-    if (after?.frame) merged.frameAfterStart = after.frame;
+    merged.frame = before?.frame ?? { scrollWidth: NaN, innerWidth: NaN };
+    merged.frameAfterStart = after?.frame ?? { scrollWidth: NaN, innerWidth: NaN };
   }
   return merged;
 }
@@ -271,11 +278,9 @@ export function anySidewaysScroll(scroll) {
  */
 export function startProved(before, after) {
   if (!before || !after) return false;
-  const clean = (value) => {
-    const { shot, ...rest } = value;
-    return rest;
-  };
-  return JSON.stringify(clean(before)) !== JSON.stringify(clean(after));
+  // Include every signal, notably the full-page screenshot hash: a WebGL game
+  // may change only on screen, with no telemetry, text or 2d-canvas change.
+  return JSON.stringify(before) !== JSON.stringify(after);
 }
 
 /**
@@ -309,6 +314,7 @@ export function summarize(cases) {
     if (c.startControl?.reachable === true && c.startControl.clicked === true && c.startProved !== true) {
       reasons.push(`${where}: game did not start (no state change after input)`);
     }
+    if (c.unsettledBodyReads > 0) reasons.push(`${where}: ${c.unsettledBodyReads} response body read(s) did not settle (byte count incomplete)`);
     if (c.error) reasons.push(`${where}: ${c.error}`);
   }
   return { ok: reasons.length === 0, reasons };
