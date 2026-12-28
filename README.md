@@ -14,7 +14,7 @@ One Azure Static Web App (https://games.cat-herding.net) serving a small cat-the
 | `/guild-and-greed/` | NES push-your-luck guild deckbuilder, private repo `ianlintner/guild-and-greed`; ROM committed here, shared jsnes player |
 | `/shark-city-showdown/` | Godot beat-'em-up, private repo `ianlintner/fission-city-brawl`; prebuilt web export committed here |
 | `/pawfall/` | PAWFALL, a clean-room NES falling-block game, private repo `ianlintner/nes-tetris-spike`; ROM committed here, shared jsnes player |
-| `/void-relic/` | Gothic roguelike deckbuilder, public repo `AI-Data-Slate/void-relic@main` pinned to reviewed commit `8e23968` via `buildSha` |
+| `/void-relic/` | Gothic roguelike deckbuilder, public repo `AI-Data-Slate/void-relic@main` pinned to reviewed commit `69875fd` via `buildSha` |
 
 The games remain in separate repositories — this hub is a build-and-deploy orchestrator, not a monorepo.
 
