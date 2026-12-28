@@ -293,7 +293,7 @@ for (const game of selected) {
         }
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
-        const beforeState = await stateFingerprint(page, mode === 'cabinet', game.slug === 'space-tycoon');
+        const beforeState = await stateFingerprint(page, mode === 'cabinet', true);
         const beforeShot = await page.screenshot({ path: beforeFile, timeout: 60_000 });
         beforeCaptured = true;
         (beforeState as any).shot = shotHash(beforeShot);
@@ -331,7 +331,7 @@ for (const game of selected) {
         }
         await page.waitForTimeout(1800);
         const afterShot = await page.screenshot({ path: afterFile, timeout: 60_000 });
-        const afterState = await stateFingerprint(page, mode === 'cabinet', game.slug === 'space-tycoon');
+        const afterState = await stateFingerprint(page, mode === 'cabinet', true);
         afterState.shot = shotHash(afterShot);
         result.startProved = startProved(beforeState, afterState);
         // Layout can change once a game starts (menus, fullscreen canvases).
