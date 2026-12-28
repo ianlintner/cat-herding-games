@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inlineCode } from '../scripts/page-scripts.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const { games, featured } = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -174,7 +175,7 @@ test('shark-city-showdown: Godot web export boots and reaches gameplay', async (
   expect(csp, 'route-scoped CSP is served').toContain("'wasm-unsafe-eval'");
   expect(csp).not.toContain("'unsafe-eval'");
   expect(csp.split(';').find((d) => d.trim().startsWith('script-src'))).not.toContain("'unsafe-inline'");
-  expect(await page.evaluate(() => [...document.scripts].filter((s) => !s.src).length), 'scripts inside the page').toBe(0);
+  expect(inlineCode(await res!.text()), 'code inside the page').toEqual([]);
   const violations: string[] = [];
   page.on('console', (m) => {
     if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
