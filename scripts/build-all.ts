@@ -25,6 +25,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assertBuildSha, assertTrustPolicy, isBranchRef, isThirdParty } from './check-build-sha.mjs';
 import { shipLicenseNotice } from './license-notice.mjs';
+import { moveInlineScripts } from './page-scripts.mjs';
 import { addShareTags } from './share-tags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,6 +50,9 @@ type Game = {
   kind?: 'vite' | 'static' | 'nes-rom' | 'godot-prebuilt';
   /** godot-prebuilt kind: committed Godot web export dir, verified against `provenance`. */
   webDir?: string;
+  /** godot-prebuilt kind: fingerprint of the export's start script, once it has been checked
+   *  to do the same from a file (see page-scripts.mjs). */
+  startScript?: string;
   repo: string;
   ref: string;
   workdir: string;
@@ -249,6 +253,14 @@ function shipCabinetCss(game: Game, dest: string): void {
   console.log(`🖥 ${game.slug}: shipped ${game.cabinetCss} as ${name}`);
 }
 
+/** The game's policy runs files of this site only, no script inside the page: see page-scripts.mjs. */
+function shipPageScripts(game: Game, dest: string): void {
+  const html = join(dest, 'index.html');
+  const { page, files } = moveInlineScripts(readFileSync(html, 'utf8'), game.startScript);
+  for (const [name, code] of files) writeFileSync(join(dest, name), code);
+  writeFileSync(html, page);
+}
+
 /** A link to the game shows its picture and name: see share-tags.mjs. */
 function shipShareTags(game: Game, dest: string): void {
   const html = join(dest, 'index.html');
@@ -364,7 +376,10 @@ function buildGodotPrebuilt(game: Game): { bytes: number; sha: string } {
       );
     }
   }
-  const bytes = finishStatic(game, (dest) => cpSync(webPath, dest, { recursive: true }));
+  const bytes = finishStatic(game, (dest) => {
+    cpSync(webPath, dest, { recursive: true });
+    shipPageScripts(game, dest);
+  });
   return { bytes, sha: prov.sourceCommit };
 }
 

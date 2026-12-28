@@ -160,8 +160,9 @@ ul.b-list li::before { content: '▶'; color: var(--primary); font-size: 0.7em; 
 .b-spacer { height: 10px; }
 
 img.pix { image-rendering: pixelated; image-rendering: crisp-edges; }
-/* On the page a 512 px picture shrinks to about 300 px: hard pixels would drop rows and break the letters. */
-.frame-screenshot img.pix { image-rendering: auto; }
+/* On the page a 512 px picture shrinks to about 300 px and a stage map to half its size: hard pixels
+   would drop rows, break the letters and cut the fish. */
+.frame-screenshot img.pix, .frame-map img.pix { image-rendering: auto; }
 img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-gradient(45deg, #ccc 0 6px, #eee 6px 12px); }
 .page img[data-zoom] { cursor: zoom-in; }
 

@@ -7,6 +7,7 @@ import { basename, join } from 'node:path';
 import { assertBuildSha, assertTrustPolicy, isThirdParty, repoOwner } from '../scripts/check-build-sha.mjs';
 import { THIRD_PARTY_OWNERS } from '../scripts/third-party-policy.mjs';
 import { shipLicenseNotice } from '../scripts/license-notice.mjs';
+import { inlineCode, moveInlineScripts } from '../scripts/page-scripts.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -280,14 +281,24 @@ test('shark-city-showdown runs under a route-scoped CSP without unsafe-eval or u
   assert.ok(script && !script.includes("'unsafe-eval'") && !script.includes("'unsafe-inline'"), script);
   assert.ok(script.includes("'wasm-unsafe-eval'"), 'wasm needs wasm-unsafe-eval');
   assert.ok(csp.includes("frame-ancestors 'self'"), 'cabinet iframe still allowed');
-  // Every inline <script> in the committed export must be allowed by hash, nothing else.
-  const html = readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8');
-  const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
-    (m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`,
-  );
-  assert.ok(inline.length > 0);
-  const hashes = script.match(/'sha256-[^']+'/g) ?? [];
-  assert.deepEqual(hashes.sort(), inline.sort(), 'CSP hashes match the export inline scripts');
+  // Godot writes a start script into its page. The builder moves it into a file, so the policy
+  // needs no exception for it and does not change with a new export. It moves only the script
+  // whose fingerprint the manifest holds: an export with other code fails here first.
+  const { startScript } = manifest.games.find((g) => g.slug === 'shark-city-showdown');
+  assert.match(startScript, /^[0-9a-f]{64}$/);
+  const { page, files } = moveInlineScripts(readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8'), startScript);
+  assert.equal(files.size, 1, 'one start script');
+  const loaded = (html) => [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(inlineCode(page), [], 'no script is left in the page');
+  assert.deepEqual(loaded(page), ['index.js', ...files.keys()], 'the engine still loads first');
+  // After a build, the page that goes to the site is checked itself.
+  const dist = join(ROOT, 'dist/shark-city-showdown');
+  if (existsSync(join(dist, 'index.html'))) {
+    const built = readFileSync(join(dist, 'index.html'), 'utf8');
+    assert.deepEqual(inlineCode(built), [], 'no script in the built page');
+    assert.deepEqual(loaded(built), loaded(page), 'the built page comes from the committed export');
+    for (const [name, code] of files) assert.equal(readFileSync(join(dist, name), 'utf8'), code, name);
+  }
 });
 
 test('featured game exists in the manifest', () => {

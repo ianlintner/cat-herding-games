@@ -37,6 +37,24 @@ test('a game picture shrinks smoothly on the page and keeps hard pixels when enl
   await expect(page.locator('#lightbox img')).toHaveCSS('image-rendering', /pixelated|crisp-edges/);
 });
 
+test('the Cat Herding stage maps shrink smoothly, and every page of the booklet fits', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the reader ignores a jump while a page is still turning
+  await page.goto('/manuals/#/cat-herding/19');
+  await expect(page.locator('#book h2')).toContainText('Stages 3 & 4');
+  const maps = page.locator('#book .frame-map img');
+  await expect(maps).toHaveCount(2);
+  for (const map of await maps.all()) {
+    await expect(map).toHaveCSS('image-rendering', 'auto');
+    await expect.poll(() => map.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
+  }
+  const { pages } = await (await page.request.get('/manuals/cat-herding/manual.json')).json();
+  for (let i = 0; i < pages.length; i++) {
+    await page.goto(`/manuals/#/cat-herding/${i + 3}`); // after the cover, the welcome page and the contents
+    await expect(page.locator('#book h2').first()).toHaveText(pages[i].title);
+    await expect(page.locator('#book .overflowing'), pages[i].title).toHaveCount(0);
+  }
+});
+
 test('the archive shelf card announces its status as well as showing it', async ({ page }) => {
   await page.goto('/manuals/#/');
   await expect(page.locator('#shelf')).toBeVisible();

@@ -8,7 +8,7 @@ before/after viewport pairs.
 
 | Manual | Corrected statement | Proof screen |
 |---|---|---|
-| Cat Herding | Title reads CAT HERDING, not CAT HEROES; tagline "A SUNNY LAKESIDE DAY"; controls "A JUMP B YARN"; goal is "REACH THE FLAG". | `site/manuals/cat-herding/img/title.png` (captured from `games/cat-herding/catherding.nes`) |
+| Cat Herding | Title reads CAT HERDING, not CAT HEROES; tagline "A SUNNY LAKESIDE DAY"; controls "A JUMP  B POUNCE-YARN" (up to ROM `9887e96` "A JUMP   B YARN"); goal is "REACH THE FLAG". | `site/manuals/cat-herding/img/title.png` (captured from `games/cat-herding/catherding.nes`) |
 | Cat Herding | Six stages, not two: THE PARK, THE ALLEY, ROOFTOP RUN, LAKESIDE, FOUNDRY, MINE SHAFT. | `site/manuals/cat-herding/img/stage_intro.png` ("STAGE 1 THE PARK", "PRESS START TO SKIP"); stage names also printed verbatim in the ROM text bank |
 | Cat Herding | START pauses/resumes play; SELECT toggles background music. Neither button was described correctly before. | Controls page, `after-ch-controls-phone.png` / `after-ch-controls-desktop.png` |
 | Cat Herding | Yarn is cleared by enemy contact, stage entry and respawn, not only enemy hits. | Items callout (`after-ch-controls-phone.png` is the controls page; yarn callout is on Items & Pickups, booklet page 9) and `after-ch-finishing-desktop.png` (Stages 3-6) |
@@ -16,6 +16,17 @@ before/after viewport pairs.
 | Cat Herding | The final flag shows one win card ("ALL 6 STAGES CLEAR" / "YOU WIN!"), not a Stage Complete card followed by another screen. | ROM text bank `catherding.nes`; `after-ch-finishing-desktop.png` |
 | Cat Herding | Score carries through all six stages; BEST / NEW BEST are shown. | ROM text bank and "Finishing the Herd" page in `after-ch-finishing-desktop.png` |
 | Cat Herding | Current HUD is lives + 3 hearts + 4-digit score + yarn 00/01; opening frame replaced. | `site/manuals/cat-herding/img/park_start.png` |
+| Cat Herding | B pounces without yarn and throws with it; DOWN+B pounces even with yarn. The lunge lasts 12 frames at 3.25 pixels each, more than twice the running speed, and knocks out the first critter it touches: no heart lost, +10 points. Once per jump; the next one 24 frames after the last began. | `site/manuals/cat-herding/img/pounce.png`; run on `2ce0188`: the rat goes at frame 6, score 0 to 10, 3 hearts; with yarn in hand DOWN+B moves the cat and no ball flies. Source `state_play.asm` `b_action_decide`, `combat.asm` `@hh_pounce_kill` |
+| Cat Herding | After the lunge the cat slides on: 42 pixels of lunge, 80 in all. A running jump carries 52 pixels, with a pounce at its top 91. | Measured on `2ce0188` with the emulator |
+| Cat Herding | Only fish and pounces score. A stomp and a ball of yarn score nothing. | `score_add` is called in two places only: the fish pickup and the pounce |
+| Cat Herding | A stomp gives a small hop (9 pixels with A held, 2 without), not one "halfway back into the air". | Measured on `2ce0188`; a full jump is 38 pixels |
+| Cat Herding | Stacked ledges are 32 pixels apart. A tap on A lifts 14, so the old tip to use short hops between ledges could not work. | Measured on `2ce0188`; ledge rows in `tools/gen_level.py` |
+| Cat Herding | The turkey hops 8 pixels and never leaves its spot, so nobody can "dash under" it. The goose always flies to the right. The raccoon stops at walls and drops, not at tree trunks. | `behaviors.asm` `jump_tbl`, `behavior_flyer`, `step_right_safe` |
+| Cat Herding | Every stage has one wall that no jump clears, with ledges just before it. The manual never said so. | The stage maps; `docs/ch_stages_pacing_slice_1.md` and the stage generators in the source repository |
+| Cat Herding | The lake bridge is white, not blue, and the alley has window sills and door lintels, not blue awnings. Its only ball of yarn lies in the middle. | `site/manuals/cat-herding/map/stage1_park.png`, `stage2_alley.png` |
+| Cat Herding | In the game the cat runs upright. It is golden orange with a white face and belly, and white and gold while it holds yarn; the old text said "brown, orange, and cream" and "black, white, and gold". The drawing of the cat walks on four paws, so the page now says so and shows both coats as the game draws them. | `site/manuals/cat-herding/img/two_coats.png`, from ROM `2ce0188` |
+| Cat Herding | Stages 3 to 6 have pages of their own with maps, instead of a list of their names. Critters per stage: 10, 9, 5, 11, 20, 19. Fish: 32, 29, 17, 12, 9, 8. | `site/manuals/cat-herding/map/`; the spawn tables of the six stages |
+| Cat Herding | BEST is kept on the cartridge's battery (header flags6 is 0x43). The hub player loads a fresh cartridge on every page, so here it lasts until the page is reloaded. | `games/cat-herding/catherding.nes` header byte 6 |
 | PAWFALL | Title legend reads "START PAUSE" and "SELECT SOUND"; SELECT toggles sound; START pauses/resumes and returns to title from Game Over. | `site/manuals/pawfall/img/title.png`, `img/pause.png`, `img/game_over.png` |
 | PAWFALL | HI is stored in cartridge SRAM: ROM flags6 is 0x03 (battery bit set), and the game writes/reloads HI there. The hub player re-loads a fresh ROM on every page and never restores that SRAM, so HI resets there. | `games/pawfall/pawfall.nes` header byte 6; `after-pf-getting-started-phone.png` |
 | PAWFALL | SELECT switches the sound, and the label at the bottom right follows every press. Up to ROM `dd567eb` it got stuck at SOUND OFF; the manual said so until `ccf81f4` replaced that ROM. | jsnes with `ccf81f4`: four presses on the title and four in play, the label changes each time |
@@ -24,18 +35,20 @@ before/after viewport pairs.
 | Colin's Quest | Shelf still flags it as an archive-only private patch project with no game on this site; the first authored page says the same. The shelf link now announces that status to screen readers via both `aria-label` and `aria-describedby`. | `after-shelf-colins-phone.png` / `after-shelf-colins-desktop.png`; browser accessible name changed from "Open the COLIN'S QUEST manual" to "Open the COLIN'S QUEST manual. Archive only — private patch project, no game on this site" |
 | Shared styling | Tips-page bullets no longer overlap the floated dragon art (`display: flow-root` isolates the list from the float). | `site/manuals/assets/manual.css`, Guild & Greed tips page at 390 px |
 
-## Six older, now-unreferenced captures
+## Pictures of the Cat Herding manual
 
-The earlier commit stopped using six captures made against pre-PR-21 ROMs:
-Cat Herding `yarn_throw.png`, `park_treats.png`, `death_pit.png`,
-`park_turkey.png`, and PAWFALL `line_clear.png`, `higher_level.png`. They
-remain in the tree but are no longer shown on any page, so they cannot present
-stale UI to readers. Current-ROM frames cover every screen the revised manual
-asserts (title, stage intro, park start, early play, pause, game over). The
-transient action frames (a yarn ball in flight, a sparkling clear, a level-up
-banner) were not reproducible deterministically from the committed ROMs in this
-environment, so no new captures were substituted for them; the surrounding
-text is now backed by the current-ROM screens and ROM text/source facts instead.
+All of them come from ROM `2ce0188`, run in the emulator the site ships
+(jsnes 3.0.0) and saved frame by frame, so moments like a pounce or a ball of
+yarn in flight are exact. The stage card did not change by a single pixel. The
+six maps are put together from the running game: the bare stage first, then
+fish, yarn and turkeys, each from a frame that shows it whole. They show the
+first half of a stage above the second, because one long strip shrank to a
+fifth of its size on the page.
+
+Five captures of an older ROM that no page showed any more are gone:
+`death_pit.png`, `park_dog.png`, `park_raccoon.png`, `park_treats.png`,
+`park_turkey.png`. PAWFALL's `line_clear.png` and `higher_level.png` are still
+in the tree and still not shown on any page.
 
 ## Already fixed elsewhere
 

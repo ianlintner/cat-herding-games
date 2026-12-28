@@ -79,8 +79,22 @@ test('Cat Herding and PAWFALL manuals agree with the committed ROM behaviour', (
     ? readFileSync(join(ROOT, 'games/cat-herding/catherding.nes'), 'latin1')
     : null;
   const catAll = texts(cat);
-  for (const label of ['STAGE 1  THE PARK', 'STAGE 6  MINE SHAFT', 'ALL 6 STAGES CLEAR', 'YOU WIN!']) {
+  for (const label of [
+    'A JUMP  B POUNCE-YARN',
+    'PRESS START TO SKIP',
+    'STAGE 1  THE PARK',
+    'STAGE 3  ROOFTOP RUN',
+    'STAGE 4  LAKESIDE',
+    'STAGE 5  FOUNDRY',
+    'STAGE 6  MINE SHAFT',
+    'NEXT: THE ALLEY',
+    'NEXT: MINE SHAFT',
+    'ALL 6 STAGES CLEAR',
+    'YOU WIN!',
+    'NEW BEST!',
+  ]) {
     if (catRom) assert.ok(catRom.includes(label), `catherding.nes: label "${label}"`);
+    assert.ok(catAll.includes(label), `cat-herding manual: label "${label}"`);
   }
   // The manual quotes the stage cards: the park title verbatim and every stage name.
   assert.match(catAll, /STAGE 1 {2}THE PARK/);
@@ -94,6 +108,26 @@ test('Cat Herding and PAWFALL manuals agree with the committed ROM behaviour', (
   assert.match(texts(cat, (p) => p.title === 'Controls'), /pause \/ resume during play/);
   assert.match(texts(cat, (p) => p.title === 'Controls'), /Toggle background music ON \/ OFF/);
   assert.doesNotMatch(texts(cat), /Unused during gameplay/);
+
+  // B pounces without yarn and throws with it; DOWN + B always pounces.
+  const { buttons } = cat.pages.find((p) => p.title === 'Controls').blocks.find((b) => b.kind === 'controller');
+  assert.match(buttons.b, /^Pounce \(Keyboard: Z\)\..*Yarn Ball.*throws yarn instead/);
+  assert.match(buttons.dpad, /DOWN: Hold it and press B to pounce even with yarn in hand/);
+  const pounce = texts(cat, (p) => p.title === 'The Pounce');
+  assert.match(pounce, /without yarn.*hold \*\*DOWN\*\* and press \*\*B\*\*/);
+  assert.match(pounce, /lose no heart, and you score \*\*\+10\*\*—a stomp or a ball of yarn scores nothing/);
+  assert.match(pounce, /Once per jump/);
+  assert.match(texts(cat, (p) => p.title === 'Enemies (1/2)'), /\*\*Stomp\*\* from above, a \*\*Pounce\*\* or a thrown \*\*Yarn Ball\*\*/);
+  const { legendNote: catNote } = JSON.parse(readFileSync(join(ROOT, 'games/cat-herding/player.json'), 'utf8'));
+  assert.match(catNote, /B pounces.*yarn.*throws.*Down and B.*pounce/);
+  // Every stage has one wall that no jump clears, and the best score does not outlive the page.
+  assert.match(catAll, /every stage has one wall you must climb/);
+  assert.match(catAll, /\*\*BEST\*\*.*battery; on this site it lasts until you reload the page/);
+  assert.equal(readFileSync(join(ROOT, 'games/cat-herding/catherding.nes'))[6] & 0x02, 0x02, 'Cat Herding keeps BEST on a battery');
+  // Measured on the cartridge: a stomp bounces 9 pixels at most, a turkey hops 8, a tap lifts 14.
+  assert.doesNotMatch(catAll, /halfway back into the air|dash under|short hops|springs straight up/i);
+  // Colours and things of older graphics.
+  assert.doesNotMatch(catAll, /blue (bridge|awnings|one-way)|A JUMP {3}B YARN/i);
 
   // Health rules: both respawn paths and the last-heart case must be stated,
   // not collapsed into one absolute sentence.

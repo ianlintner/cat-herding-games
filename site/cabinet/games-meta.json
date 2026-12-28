@@ -139,7 +139,7 @@
     {
       "slug": "cat-herding",
       "title": "Cat Herding",
-      "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly. Plays right here in your browser via jsnes.",
+      "blurb": "An alley-cat platformer for the original NES, written in 6502 assembly: pounce on critters, throw yarn, grab fish and reach the flag in six stages. Plays right here in your browser via jsnes.",
       "kind": "nes-rom",
       "label": "NES homebrew",
       "statusText": "In development, playable start to finish",
@@ -282,7 +282,7 @@
     {
       "slug": "shark-city-showdown",
       "title": "Shark City Showdown",
-      "blurb": "A dockside beat-'em-up: pick a fighter from the shark crew, brawl through the waterfront, grab the loot that drops and spend it on food, stats and new moves.",
+      "blurb": "A dockside beat-'em-up in two stages: pick a fighter from the shark crew, clear the street, choose your way to the docks and face Captain Krait. Spend the loot on food, stats and new moves.",
       "kind": "godot-prebuilt",
       "label": "Godot web build",
       "statusText": null,

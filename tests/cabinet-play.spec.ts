@@ -538,10 +538,12 @@ test.describe('cabinet Play view (desktop)', () => {
     expect(await pairs()).toEqual([
       ['W A S D', 'Move'],
       ['Arrows', 'Move (one player)'],
-      ['J', 'Attack'],
-      ['K', 'Jump'],
-      ['L', 'Special'],
+      ['J / Z', 'Punch'],
+      ['K / X', 'Jump'],
+      ['L / C', 'Spin'],
+      ['U / B', 'Back attack'],
       ['Enter', 'Start / open shop'],
+      ['Esc', 'Pause'],
     ]);
 
     // Nyan Noodle: ServiceScene adds SPACE, W, 1-6; ESC opens the Paused
