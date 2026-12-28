@@ -197,6 +197,7 @@ test('canvas menu clicks are element-relative and ignore the frame origin', () =
 test('phone modals and canvas menus have declared start helpers', async () => {
   const { PRE_START_DISMISS, CANVAS_CLICK_STEPS, AFTER_START_KEYS } = await import('../scripts/audit-lib.mjs');
   assert.equal(PRE_START_DISMISS['primordial-swamp:phone-portrait'], '#ps-continue-portrait');
+  assert.equal(PRE_START_DISMISS['space-tycoon:phone-portrait'], '[data-phone-fullscreen]');
   assert.equal(CANVAS_CLICK_STEPS['space-tycoon'].length, 2);
   assert.deepEqual(AFTER_START_KEYS['space-tycoon'], ['Enter']);
   assert.deepEqual(AFTER_START_KEYS['shark-city-showdown'], ['Enter']);

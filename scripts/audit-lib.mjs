@@ -40,6 +40,9 @@ export const START_SELECTORS = {
 /** A game's own modal must be dismissed before its start control is reachable. */
 export const PRE_START_DISMISS = {
   'primordial-swamp:phone-portrait': '#ps-continue-portrait',
+  // Space Tycoon shows a "rotate or Full Screen" overlay in portrait that
+  // intercepts canvas clicks until it is dismissed.
+  'space-tycoon:phone-portrait': '[data-phone-fullscreen]',
 };
 
 /** Canvas-drawn menus need coordinate presses at fractions of the canvas. */
