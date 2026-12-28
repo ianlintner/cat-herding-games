@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import {
   BYTE_BUDGETS, CANVAS_CLICK_STEPS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, PRE_START_DISMISS, START_PROOF,
   QA_SUFFIX, START_SELECTORS, VIEWPORTS,
-  anySidewaysScroll, bodyEvicted, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions,
+  anySidewaysScroll, bodyEvicted, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions, isExpectedAbort,
   canvasClicksRequired, clickBlockedBy, containedOutPath, contactSheetHtml, escapeHtml, hasSidewaysScroll,
   isReachable, mergeScroll, normalizeBase, ownValue, parseArgs, readStartHook, redactDiagnostics,
   redactUrl, responseBytes, safeImageSrc, safeWrite, screenCoverage, startSteps, startVerdict,
@@ -179,6 +179,19 @@ test('a failed or unexpectedly empty body read makes the byte count incomplete',
   assert.equal(bodylessStatus(302), true);
   assert.equal(bodylessStatus(301), true);
   assert.deepEqual(bodyReadOutcome(302, 'failed'), { bytes: false, incomplete: true });
+});
+
+test('only the replaced cabinet document abort is expected, not every ERR_ABORTED', () => {
+  const ignoreUrl = 'http://127.0.0.1:4173/space-tycoon/';
+  // The QA navigation replaces #game-frame's own document: its abort is expected.
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_ABORTED', url: ignoreUrl, frameUrl: ignoreUrl, ignoreUrl }), true);
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_ABORTED', url: 'http://127.0.0.1:4173/space-tycoon/index.html', frameUrl: ignoreUrl, ignoreUrl }), true);
+  // A different frame's document, or an aborted asset, is not this navigation.
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_ABORTED', url: 'http://127.0.0.1:4173/other/', frameUrl: 'http://127.0.0.1:4173/other/', ignoreUrl }), false);
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_ABORTED', url: 'http://127.0.0.1:4173/space-tycoon/audio.mp3', frameUrl: null, ignoreUrl }), false);
+  // Only ERR_ABORTED is ever excused, and never outside the QA navigation.
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_FAILED', url: ignoreUrl, frameUrl: ignoreUrl, ignoreUrl }), false);
+  assert.equal(isExpectedAbort({ reason: 'net::ERR_ABORTED', url: ignoreUrl, frameUrl: ignoreUrl, ignoreUrl: null }), false);
 });
 
 test('both chromium body-eviction messages count as evicted', () => {

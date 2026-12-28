@@ -472,6 +472,17 @@ export function bodyReadOutcome(status, outcome) {
 }
 
 /**
+ * True when a request failure is the expected abort of the document the audit
+ * itself is replacing (the cabinet's first iframe load, taken over by the
+ * QA-suffix navigation). `ignoreUrl` is that document's URL; anything else —
+ * an aborted asset, a different frame's document — stays a failed request.
+ */
+export function isExpectedAbort({ reason, url, frameUrl, ignoreUrl }) {
+  if (reason !== 'net::ERR_ABORTED' || !ignoreUrl) return false;
+  return url === ignoreUrl || frameUrl === ignoreUrl;
+}
+
+/**
  * True when Chromium dropped a response body from its inspector cache before
  * the audit could read it (the page already consumed it). The declared
  * Content-Length is then the only byte count available.

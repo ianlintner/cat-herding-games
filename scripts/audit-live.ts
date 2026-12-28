@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import {
   AFTER_START_KEYS, CANVAS_WIDGET_STEPS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
   budgetLine, byteBudget, canvasClickPositions, canvasClicksRequired, clickBlockedBy, contactSheetHtml,
-  containedOutPath, findWidget, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl, bodyEvicted,
+  containedOutPath, findWidget, isExpectedAbort, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl, bodyEvicted,
   responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes, widgetCanvasPosition,
 } from './audit-lib.mjs';
 
@@ -105,10 +105,19 @@ type Case = {
   incompleteBodyReads: number;
   incompleteBodyLog?: string[];
   mediaWithoutDeclaredSize?: string[];
+  /** Responses counted from transfer size (Content-Length / responseBodySize)
+   *  instead of decoded body bytes, because Chromium evicted the body first. */
+  encodedFallbackBytes?: { urls: number; bytes: number };
 };
 
 const cases: Case[] = [];
-const browser = await chromium.launch({ headless: true });
+let browser = await chromium.launch({ headless: true });
+
+/** Relaunch the shared browser after a renderer crash took it down. */
+async function relaunchBrowser() {
+  try { await browser.close(); } catch { /* already gone */ }
+  browser = await chromium.launch({ headless: true });
+}
 
 const MEDIA_TYPE = /^(?:audio|video)\//i;
 
@@ -121,15 +130,26 @@ function track(page: Page) {
   let incompleteBodyReads = 0;
   const incompleteLog: string[] = [];
   const mediaMissingSize: string[] = [];
+  // Count of responses whose byte size came from a header/transfer fallback
+  // (encoded Content-Length or Chromium's responseBodySize) because the body
+  // was evicted before it could be read as decoded bytes. Those bytes are
+  // the downloaded transfer size, not decoded size; recorded so the report
+  // never presents the sum as purely decoded.
+  const encodedFallbackBytes: { urls: number; bytes: number } = { urls: 0, bytes: 0 };
   const pending = new Set<Promise<void>>();
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(redactSecrets(m.text()).slice(0, 400));
   });
   page.on('pageerror', (e) => consoleErrors.push(redactSecrets(`pageerror: ${e.message}`).slice(0, 400)));
-  let ignoreAborted = false;
+  // Aborts are ignored only for the document that is being replaced: the
+  // cabinet's own first iframe load is aborted when the QA-suffix navigation
+  // takes it over. `ignoreAbortedUrl` holds that document's URL for the
+  // duration of the navigation; every other ERR_ABORTED stays a failed request.
+  let ignoreAbortedUrl: string | null = null;
   page.on('requestfailed', (r) => {
     const reason = r.failure()?.errorText ?? 'failed';
-    if (ignoreAborted && reason === 'net::ERR_ABORTED') return;
+    const frameUrl = r.frame()?.url() ?? null;
+    if (isExpectedAbort({ reason, url: r.url(), frameUrl, ignoreUrl: ignoreAbortedUrl })) return;
     failedRequests.push(`${redactUrl(r.url())} (${reason})`);
   });
   page.on('response', (r) => {
@@ -174,6 +194,8 @@ function track(page: Page) {
         const fallback = await r.request().sizes().then((s) => s.responseBodySize).catch(() => 0);
         if (Number.isFinite(fallback) && fallback > 0) {
           sizes.push(fallback);
+          encodedFallbackBytes.urls++;
+          encodedFallbackBytes.bytes += fallback;
           return;
         }
         // Chromium drops a response body from its inspector cache once the
@@ -183,6 +205,8 @@ function track(page: Page) {
         // the page downloaded.
         if (bodyEvicted(message) && Number.isFinite(declaredLength) && declaredLength > 0) {
           sizes.push(declaredLength);
+          encodedFallbackBytes.urls++;
+          encodedFallbackBytes.bytes += declaredLength;
           return;
         }
         incompleteBodyReads++;
@@ -197,7 +221,8 @@ function track(page: Page) {
     incomplete: () => incompleteBodyReads,
     incompleteLog: () => incompleteLog.slice(0, 20),
     mediaMissingSize: () => mediaMissingSize.slice(0, 20),
-    ignoreAborts: (on: boolean) => { ignoreAborted = on; },
+    encodedFallback: () => ({ ...encodedFallbackBytes }),
+    ignoreAborts: (url: string | null) => { ignoreAbortedUrl = url; },
     /** Wait for lazy bodies; time-bounded so one stalled stream cannot hang the matrix. */
     settle: async () => {
       const deadline = Date.now() + 20_000;
@@ -246,11 +271,18 @@ function saveShot(name: string, shot: { buffer: Buffer } | null) {
   if (shot) safeWrite(SHOTS, name, shot.buffer);
 }
 
-/** Downscale a PNG buffer to an embedded JPEG for the standalone sheet. */
-async function thumbnail(shotPath: string, encoder: Page): Promise<string> {
+/** Fallback embedded image when the encoder page is gone: the raw PNG. */
+function rawPngDataUrl(shotPath: string): string {
   if (!existsSync(shotPath)) return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  return `data:image/png;base64,${readFileSync(shotPath).toString('base64')}`;
+}
+
+/** Downscale a PNG buffer to an embedded JPEG for the standalone sheet. */
+async function thumbnail(shotPath: string, encoderPage: Page | null): Promise<string> {
+  if (!existsSync(shotPath)) return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  if (!encoderPage) return rawPngDataUrl(shotPath);
   const b64 = readFileSync(shotPath).toString('base64');
-  return encoder.evaluate(async (data) => {
+  return encoderPage.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
     await img.decode();
@@ -261,7 +293,7 @@ async function thumbnail(shotPath: string, encoder: Page): Promise<string> {
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/jpeg', 0.7);
-  }, b64);
+  }, b64).catch(() => rawPngDataUrl(shotPath));
 }
 
 /** Read the declared end-state hook (`<head>.<tail>`, e.g. `__fcb.mode`). */
@@ -364,21 +396,53 @@ async function canvasSizeIn(doc: Page | Frame) {
   }).catch(() => null);
 }
 
-const encoder = await browser.newPage();
+const encoder: Page | null = await browser.newPage().catch(() => null);
 for (const game of selected) {
   for (const mode of opts.modes) {
     for (const viewportName of opts.viewports) {
       const viewport = VIEWPORTS[viewportName as keyof typeof VIEWPORTS];
-      const context: BrowserContext = await browser.newContext({
-        viewport: { width: viewport.width, height: viewport.height },
-        isMobile: viewport.isMobile,
-        hasTouch: viewport.hasTouch,
-        deviceScaleFactor: 1,
-      });
+      // A crashed renderer can take the shared browser down with it. A case
+      // must never lose the rest of the matrix: if the browser is gone, relaunch
+      // and record the crash as this case's error before continuing.
+      let caseError: string | null = null;
+      let context: BrowserContext | null = null;
+      try {
+        if (!browser.isConnected()) await relaunchBrowser();
+        context = await browser.newContext({
+          viewport: { width: viewport.width, height: viewport.height },
+          isMobile: viewport.isMobile,
+          hasTouch: viewport.hasTouch,
+          deviceScaleFactor: 1,
+        });
+      } catch (err) {
+        caseError = `browser context unavailable: ${err instanceof Error ? err.message : String(err)}`;
+        log(`  ✗ ${caseError}`);
+      }
+      const page = context ? await context.newPage().catch(() => null) : null;
+      if (!page) {
+        // No page: the case is recorded as an error and the matrix continues.
+        log(`→ ${game.slug} / ${mode} / ${viewportName}\n  FAIL ${caseError ?? 'browser page unavailable'}`);
+        const failed: Case = {
+          game: game.slug, mode: mode as Case['mode'], viewport: viewportName,
+          url: redactUrl(`${opts.base}${mode === 'cabinet' ? `/cabinet/${game.slug}/` : `/${game.slug}/${game.smokePath ?? ''}${QA_SUFFIX[game.slug] ?? ''}`}`),
+          loadMs: -1, bytes: 0, byteBudget: byteBudget(game.slug), overBudget: false,
+          consoleErrors: [], failedRequests: [], httpErrors: [],
+          sidewaysScroll: false, scroll: {},
+          startControl: { selector: startSteps(game.slug, mode)[0], box: null, reachable: false, clicked: false, hitTest: null, blockedBy: null, computedReachability: false },
+          startSteps: startSteps(game.slug, mode), clickedSteps: 0, canvasPresses: 0,
+          startProved: false, start: { ok: false, why: caseError ?? 'browser page unavailable' }, startProofHook: null,
+          screenCoverage: 0,
+          before: `screenshots/${game.slug}-${mode}-${viewportName}-before.png`,
+          after: `screenshots/${game.slug}-${mode}-${viewportName}-after.png`,
+          error: caseError ?? 'browser page unavailable', incompleteBodyReads: 0,
+        };
+        cases.push(failed);
+        if (context) await context.close().catch(() => {});
+        continue;
+      }
       // Shark City exposes gameplay state only when telemetry is opted in,
       // as in the smoke spec's title -> select -> play assertions.
-      await context.addInitScript(() => { (window as any).__fcbTelemetry = true; });
-      const page = await context.newPage();
+      await context!.addInitScript(() => { (window as any).__fcbTelemetry = true; });
       const tracker = track(page);
       const path = `/${game.slug}/${game.smokePath ?? ''}`;
       const directPath = `${path}${QA_SUFFIX[game.slug] ?? ''}`;
@@ -435,21 +499,28 @@ for (const game of selected) {
         // reads from the first document settle before that document is
         // replaced, so its images are still counted and are not evicted.
         if (mode === 'cabinet' && QA_SUFFIX[game.slug]) {
+          // Both waits are real preconditions: a failure here must say so,
+          // not surface later as a missing widget in another step.
           await page.waitForFunction(
             (slug) => (window as any).__cabinetReady === slug,
             game.slug,
             { timeout: 120_000 },
-          ).catch(() => null);
+          ).catch((err) => { throw new Error(`cabinet did not report ready before QA navigation: ${err instanceof Error ? err.message : err}`); });
           await tracker.settle();
           const frame = await gameFrame(page);
           if (!frame) throw new Error('cabinet #game-frame missing for QA suffix navigation');
+          const plainFrameUrl = frame.url();
           // The cabinet's own first iframe load is aborted when we replace it
-          // with the QA-suffix URL; those aborts are this navigation, not a
-          // failed request.
-          tracker.ignoreAborts(true);
-          await frame.goto(`${opts.base}/${game.slug}/${QA_SUFFIX[game.slug]}`, { waitUntil: 'load', timeout: 180_000 }).catch(() => null);
-          await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
-          tracker.ignoreAborts(false);
+          // with the QA-suffix URL; only that document's aborts are this
+          // navigation, not a failed request.
+          tracker.ignoreAborts(plainFrameUrl);
+          try {
+            await frame.goto(`${opts.base}/${game.slug}/${QA_SUFFIX[game.slug]}`, { waitUntil: 'load', timeout: 180_000 })
+              .catch((err) => { throw new Error(`QA suffix navigation of #game-frame failed: ${err instanceof Error ? err.message : err}`); });
+            await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+          } finally {
+            tracker.ignoreAborts(null);
+          }
         }
         // Several pages lazy-load the game frame only when scrolled to it.
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -706,7 +777,15 @@ for (const game of selected) {
       // Body reads are bounded; a stalled stream cannot hang the next case.
       // The page is closed after this case, so a read still pending at the
       // deadline is a stalled stream: counted, never silently 0 bytes.
-      const stillPending = await tracker.settle();
+      // A dead browser invents nothing: settle only fails if the page is gone,
+      // and then the byte count is incomplete rather than silently zero.
+      let stillPending = 0;
+      try {
+        stillPending = await tracker.settle();
+      } catch (err) {
+        result.error ??= redactSecrets(`byte accounting interrupted: ${err instanceof Error ? err.message : String(err)}`).slice(0, 400);
+        stillPending = 1;
+      }
       result.consoleErrors = tracker.consoleErrors;
       result.failedRequests = tracker.failedRequests;
       result.httpErrors = tracker.httpErrors;
@@ -719,13 +798,19 @@ for (const game of selected) {
         ];
       }
       if (tracker.mediaMissingSize().length) result.mediaWithoutDeclaredSize = tracker.mediaMissingSize();
+      if (tracker.encodedFallback().urls > 0) result.encodedFallbackBytes = tracker.encodedFallback();
       // An incomplete byte sum cannot justify an over-budget verdict.
       result.overBudget = result.incompleteBodyReads === 0 && result.bytes > result.byteBudget;
       cases.push(result);
       log(result.error
         ? `  FAIL ${result.error}`
         : `  ${result.bytes} bytes, ${result.loadMs} ms, ${Math.round(result.screenCoverage * 100)}% screen, start ${result.start.ok ? 'verified' : `UNVERIFIED (${result.start.why})`}${result.incompleteBodyReads ? `, ${result.incompleteBodyReads} incomplete body read(s)` : ''}`);
-      await context.close();
+      await context?.close().catch((err) => {
+        // A crashed renderer can already have torn its context down; that is
+        // not a reason to lose the rest of the matrix (the case's own error
+        // is recorded; the next iteration opens a fresh context).
+        log(`  context close failed after case: ${redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 200)}`);
+      });
     }
   }
 }
@@ -741,14 +826,15 @@ for (const c of cases) {
   });
   log(`  sheet: ${c.game} ${c.mode} ${c.viewport}`);
 }
-await encoder.close();
-await browser.close();
+await encoder?.close().catch(() => {});
+await browser.close().catch(() => {});
 
 const report = {
   generatedAt: new Date().toISOString(),
   base: redactUrl(opts.base),
   viewports: VIEWPORTS,
   note: 'Phone viewports are Chromium emulation; not tested on a real phone.',
+  bytesMetric: 'decoded body bytes from response.body() for every response, except responses whose body Chromium evicted before the read: those are counted from the declared Content-Length or Chromium responseBodySize (transfer size, not decoded). Cases that used that fallback list it in encodedFallbackBytes; media streams are counted from their range Content-Length.',
   budgetPolicy: 'informational: over-budget games are recorded but do not change the exit code',
   budgets: Object.fromEntries(selected.map((g) => {
     const observed = cases.filter((c) => c.game === g.slug && c.incompleteBodyReads === 0).map((c) => c.bytes);

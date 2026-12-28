@@ -145,7 +145,11 @@ the `__sft.list()` New Game / Launch widgets at their own mapped positions;
 the cabinet embed auto-launches past the title menu, so only the remaining
 presses run there); the DOM-only games must dismiss their start control while
 the screen stays visible. Byte budgets are informational in the report and do not
-change the exit code. URLs in artifacts have userinfo and their whole
+change the exit code. Bytes are decoded `response.body()` bytes for every response;
+when Chromium has already evicted a body, that response is counted from its
+declared `Content-Length` (transfer size, not decoded) and the case lists the
+fallback in `encodedFallbackBytes`, so the report never presents a mixed sum as
+purely decoded. URLs in artifacts have userinfo and their whole
 query/fragment redacted, including non-http and scheme-relative URLs, and the
 audit refuses output paths through symlinks and writes every artifact with
 `O_EXCL`. Phones are emulated in Chromium, not real devices. The audit is not
