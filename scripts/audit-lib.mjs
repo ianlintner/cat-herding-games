@@ -50,14 +50,80 @@ export const PRE_START_DISMISS = {
  * Canvas-drawn menus need coordinate presses at fractions of the canvas.
  * `required: true` means the sequence is part of starting the game: a canvas
  * with no measurable box fails the case instead of being skipped silently.
+ * Only games whose canvas menu layout is the same at every aspect ratio
+ * belong here; see CANVAS_WIDGET_STEPS for the rest.
  */
 export const CANVAS_CLICK_STEPS = {
-  // The Play button opens a "New Galaxy" setup dialog; its Launch button is
-  // drawn inside the canvas near the bottom centre.
-  'space-tycoon': { steps: [[0.5, 0.86], [0.5, 0.86]], required: true }, // New Game / Launch
   // MenuScene draws START NEW RUN at (640, 400) on a 1280x720 canvas.
   'primordial-swamp': { steps: [[0.5, 0.556]], required: true },
 };
+
+/**
+ * Canvas menus drawn on a game whose QA façade lists its widgets
+ * (`__sft.list()` -> [{ testId, bounds: {x,y,width,height} }] in the canvas's
+ * internal pixel space). The game re-lays out its canvas per viewport, so a
+ * fixed canvas fraction lands on the wrong button at some sizes; the widget's
+ * own bounds are mapped onto the canvas' on-screen rect instead.
+ * `waitScene` is the scene that must become active after that press.
+ */
+export const CANVAS_WIDGET_STEPS = {
+  'space-tycoon': {
+    api: '__sft',
+    steps: [
+      { testId: 'btn-new-game', waitScene: 'GalaxySetupScene' },
+      { testId: 'btn-launch', waitScene: 'GameHUDScene' },
+    ],
+  },
+};
+
+/** True when a game's canvas menu is started by QA-listed widget presses. */
+export function hasWidgetSteps(slug) {
+  return Boolean(ownValue(CANVAS_WIDGET_STEPS, slug));
+}
+
+/** Find a widget by testId in a `__sft.list()` result. */
+export function findWidget(list, testId) {
+  if (!Array.isArray(list)) return null;
+  const hit = list.find((w) => w && w.testId === testId && w.bounds);
+  return hit ?? null;
+}
+
+/**
+ * The widget presses still needed to start. An embedded cabinet makes some
+ * games skip their title menu (they launch straight into setup), so every
+ * step up to and including the furthest one whose `waitScene` is already
+ * active does not need pressing.
+ */
+export function pendingWidgetSteps(steps, activeScenes) {
+  const list = Array.isArray(steps) ? steps : [];
+  const active = Array.isArray(activeScenes) ? activeScenes : [];
+  let done = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (active.includes(list[i].waitScene)) done = i + 1;
+  }
+  return list.slice(done);
+}
+
+/**
+ * Map a widget's internal-pixel bounds to an element-relative CSS position on
+ * the canvas (the centre of the widget, in CSS pixels inside the canvas
+ * element). The canvas backing store (`canvas.width/height`, i.e. Phaser's
+ * internal size) is scaled to the CSS box by the browser, so one scale per
+ * axis maps the widget's bounds onto the rendered element.
+ * @param {{bounds: {x: number, y: number, width: number, height: number}}} widget
+ * @param {{internalWidth: number, internalHeight: number, cssWidth: number, cssHeight: number}} canvas
+ */
+export function widgetCanvasPosition(widget, canvas) {
+  const b = widget?.bounds;
+  if (!b || !canvas || !(canvas.internalWidth > 0) || !(canvas.internalHeight > 0) ||
+      !(canvas.cssWidth > 0) || !(canvas.cssHeight > 0)) return null;
+  const sx = canvas.cssWidth / canvas.internalWidth;
+  const sy = canvas.cssHeight / canvas.internalHeight;
+  return {
+    x: ((b.x ?? 0) + (b.width ?? 0) / 2) * sx,
+    y: ((b.y ?? 0) + (b.height ?? 0) / 2) * sy,
+  };
+}
 
 /**
  * Element-relative click positions for canvas-drawn menus. Playwright's

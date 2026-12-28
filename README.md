@@ -140,8 +140,11 @@ game's declared end state, or a response body that does not finish reading
 just that a control was clicked: Shark City must reach `__fcb.mode === 'play'`,
 each NES game `__nesPlayer.state === 'running'`, Monster League a play state
 of `__mlf.mode`, and Space Tycoon `GameHUDScene` via its QA façade on
-`?debug=1`; the DOM-only games must dismiss their start control while the
-screen stays visible. Byte budgets are informational in the report and do not
+`?debug=1` (its canvas menu re-lays out per viewport, so the audit presses
+the `__sft.list()` New Game / Launch widgets at their own mapped positions;
+the cabinet embed auto-launches past the title menu, so only the remaining
+presses run there); the DOM-only games must dismiss their start control while
+the screen stays visible. Byte budgets are informational in the report and do not
 change the exit code. URLs in artifacts have userinfo and their whole
 query/fragment redacted, including non-http and scheme-relative URLs, and the
 audit refuses output paths through symlinks and writes every artifact with

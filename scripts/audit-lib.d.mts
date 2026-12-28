@@ -7,6 +7,15 @@ export const START_SELECTORS: Record<string, string>;
 export const HUB_START_STEPS: Record<string, string[]>;
 export const AFTER_START_KEYS: Record<string, string[]>;
 export const CANVAS_CLICK_STEPS: Record<string, { steps: Array<[number, number]>; required: boolean }>;
+export const CANVAS_WIDGET_STEPS: Record<string, { api: string; steps: Array<{ testId: string; waitScene: string }> }>;
+export type CanvasWidget = { testId: string; label?: string; bounds?: { x: number; y: number; width: number; height: number } };
+export function hasWidgetSteps(slug: string): boolean;
+export function findWidget(list: CanvasWidget[] | null | undefined, testId: string): CanvasWidget | null;
+export function pendingWidgetSteps(steps: Array<{ testId: string; waitScene: string }> | null | undefined, activeScenes: string[] | null | undefined): Array<{ testId: string; waitScene: string }>;
+export function widgetCanvasPosition(
+  widget: CanvasWidget | null | undefined,
+  canvas: { internalWidth: number; internalHeight: number; cssWidth: number; cssHeight: number } | null | undefined,
+): { x: number; y: number } | null;
 export const PRE_START_DISMISS: Record<string, string>;
 export const START_PROOF: Record<string, { hook?: string; scene?: string; phaser?: string; values?: string[]; dom?: boolean }>;
 export const QA_SUFFIX: Record<string, string>;

@@ -22,15 +22,15 @@
  * with O_EXCL. No real phone is involved: phone results are Chromium emulation.
  */
 import { createHash } from 'node:crypto';
-import { chromium, type Page, type BrowserContext } from '@playwright/test';
+import { chromium, type Page, type Frame, type BrowserContext } from '@playwright/test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AFTER_START_KEYS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
+  AFTER_START_KEYS, CANVAS_WIDGET_STEPS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
   budgetLine, byteBudget, canvasClickPositions, canvasClicksRequired, clickBlockedBy, contactSheetHtml,
-  containedOutPath, isReachable, mergeScroll, parseArgs, redactSecrets, redactUrl,
-  responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes,
+  containedOutPath, findWidget, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl,
+  responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes, widgetCanvasPosition,
 } from './audit-lib.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -321,6 +321,44 @@ async function isVisible(locator: ReturnType<Page['locator']>) {
   return locator.isVisible().catch(() => false);
 }
 
+/**
+ * QA-listed canvas widgets (Space Tycoon's `__sft.list()`): the canvas is the
+ * only pressable surface, so the audit maps a widget's internal-pixel bounds
+ * onto the canvas' on-screen rect and presses that point with a real pointer
+ * click, instead of guessing a canvas fraction that changes per viewport.
+ */
+type WidgetInfo = { testId: string; label?: string; bounds?: { x: number; y: number; width: number; height: number } };
+
+async function listWidgets(doc: Page | Frame, api: string): Promise<WidgetInfo[]> {
+  const list = await doc.evaluate((name) => {
+    try {
+      const a = (window as any)[name];
+      if (!a || typeof a.list !== 'function') return [];
+      const items = a.list();
+      return Array.isArray(items)
+        ? items.map((w: any) => ({ testId: w?.testId, label: w?.label, bounds: w?.bounds }))
+        : [];
+    } catch { return []; }
+  }, api).catch(() => []);
+  return Array.isArray(list) ? (list as WidgetInfo[]) : [];
+}
+
+/** The game document for this case: the page itself, or the cabinet frame. */
+async function gameDoc(page: Page, cabinet: boolean): Promise<Page | Frame | null> {
+  if (!cabinet) return page;
+  return gameFrame(page);
+}
+
+/** Backing-store size and CSS size of the game canvas inside its document. */
+async function canvasSizeIn(doc: Page | Frame) {
+  return doc.evaluate(() => {
+    const el = document.querySelector('canvas');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { internalWidth: el.width, internalHeight: el.height, cssWidth: r.width, cssHeight: r.height };
+  }).catch(() => null);
+}
+
 const encoder = await browser.newPage();
 for (const game of selected) {
   for (const mode of opts.modes) {
@@ -376,11 +414,25 @@ for (const game of selected) {
           throw new Error(`navigation HTTP ${response?.status() ?? 'no response'}`);
         }
         result.loadMs = Date.now() - started;
+        // Proof hook: the game's declared end state, read before and after input.
+        const proofRule = (START_PROOF as Record<string, { hook?: string; scene?: string; phaser?: string; values?: unknown[] }>)[game.slug];
+        rule.hook = proofRule?.hook ?? null;
+        rule.scene = proofRule?.scene ?? proofRule?.phaser ?? null;
+        result.startProofHook = rule.hook ?? (proofRule?.scene ? `${proofRule.scene}.currentScene()` : proofRule?.phaser ? `${proofRule.phaser}.scene` : null);
         // The cabinet always loads /<slug>/ in its iframe. A game that needs
         // its QA façade (QA_SUFFIX, e.g. Space Tycoon's ?debug=1) has its frame
         // navigated to the same URL with the query appended, so the game's
-        // own state hook is available to the start proof.
+        // own state hook is available to the start proof. The cabinet assigns
+        // frameEl.src only after its metadata fetch resolves, so wait for the
+        // cabinet to report the game ready first — otherwise the cabinet would
+        // overwrite our QA navigation with the plain URL and the façade (and
+        // therefore the start proof) would never load.
         if (mode === 'cabinet' && QA_SUFFIX[game.slug]) {
+          await page.waitForFunction(
+            (slug) => (window as any).__cabinetReady === slug,
+            game.slug,
+            { timeout: 120_000 },
+          ).catch(() => null);
           const frame = await gameFrame(page);
           if (!frame) throw new Error('cabinet #game-frame missing for QA suffix navigation');
           // The cabinet's own first iframe load is aborted when we replace it
@@ -403,21 +455,74 @@ for (const game of selected) {
             await page.waitForTimeout(1000);
           }
         }
-        const handle = handleAt(steps[0]);
-        // The control may be far above the lazy-loaded frame: bring it into
-        // view before waiting for visibility, then again before measuring.
-        await handle.scrollIntoViewIfNeeded({ timeout: 15_000 }).catch(() => {});
-        await handle.waitFor({ state: 'visible', timeout: 120_000 });
-        // Let the game settle: CDN audio and Godot/WASM boot after first paint.
-        await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
-        await page.waitForTimeout(1200);
-        await handle.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
-
-        const box = await handle.boundingBox();
+        const widgetSpec = CANVAS_WIDGET_STEPS[game.slug] as
+          | { api: string; steps: Array<{ testId: string; waitScene: string }> }
+          | undefined;
         const frameBox = mode === 'cabinet'
           ? await page.locator('#game-frame').boundingBox().catch(() => null)
           : null;
         if (mode === 'cabinet' && !frameBox) throw new Error('cabinet #game-frame has no box');
+        const gameCanvas = mode === 'cabinet'
+          ? page.frameLocator('#game-frame').locator('canvas').first()
+          : page.locator('canvas').first();
+        // A game whose first control is a canvas widget (Space Tycoon's
+        // `__sft.list()`) is driven through that widget list: the canvas
+        // relayouts per viewport, so a fixed canvas fraction lands on the
+        // wrong button at some sizes. Everything else uses the declared
+        // selector for its first control.
+        const widgetSteps = widgetSpec ? widgetSpec.steps : [];
+        const handle = widgetSpec ? gameCanvas : handleAt(steps[0]);
+        if (!widgetSpec) {
+          // The control may be far above the lazy-loaded frame: bring it into
+          // view before waiting for visibility, then again before measuring.
+          await handle.scrollIntoViewIfNeeded({ timeout: 15_000 }).catch(() => {});
+          await handle.waitFor({ state: 'visible', timeout: 120_000 });
+        }
+        // Let the game settle: CDN audio and Godot/WASM boot after first paint.
+        await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+        await page.waitForTimeout(1200);
+        await handle.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
+        let box = await handle.boundingBox({ timeout: 10_000 }).catch(() => null);
+        let widgetPoint: { x: number; y: number } | null = null;
+        let pendingWidgets: Array<{ testId: string; waitScene: string }> = widgetSteps;
+        if (widgetSpec) {
+          // Wait for the QA façade and the first widget still to be pressed
+          // (a cabinet embed auto-skips the title menu, so the pending list
+          // can start at a later step). The façade is only installed on the
+          // QA-suffixed URL, so its absence is a real "no start proof
+          // available" failure, not a pass.
+          const doc = await gameDoc(page, mode === 'cabinet');
+          if (!doc) throw new Error('cabinet #game-frame missing for widget steps');
+          await page.waitForTimeout(500);
+          const until = Date.now() + 30_000;
+          let widgets: WidgetInfo[] = [];
+          let pending = widgetSteps;
+          while (Date.now() < until) {
+            widgets = await listWidgets(doc, widgetSpec.api);
+            pending = pendingWidgetSteps(widgetSteps, await readScenes(page, mode === 'cabinet', rule.scene));
+            const firstPending = pending[0]?.testId;
+            if (firstPending && findWidget(widgets, firstPending)) break;
+            await page.waitForTimeout(500);
+          }
+          const firstPending = pending[0]?.testId;
+          const widget = findWidget(widgets, firstPending);
+          if (!widget) {
+            throw new Error(`${widgetSpec.api}.list() has no ${firstPending} widget (scene: ${JSON.stringify(await readScenes(page, mode === 'cabinet', rule.scene))})`);
+          }
+          pendingWidgets = pending;
+          const size = await canvasSizeIn(doc);
+          widgetPoint = widgetCanvasPosition(widget, size);
+          if (!widgetPoint || !size || !box) throw new Error('canvas widget has no measurable canvas box');
+          const sx = size.cssWidth / size.internalWidth;
+          const sy = size.cssHeight / size.internalHeight;
+          const wb = widget.bounds!;
+          box = {
+            x: box.x + (wb.x ?? 0) * sx,
+            y: box.y + (wb.y ?? 0) * sy,
+            width: (wb.width ?? 0) * sx,
+            height: (wb.height ?? 0) * sy,
+          };
+        }
         result.startControl.box = box;
         const geometric = isReachable(box, viewport, frameBox);
         // Hit-test the control's centre with the frame's own elementFromPoint
@@ -425,7 +530,17 @@ for (const game of selected) {
         // the cabinet the frame scrolls independently, so scroll the control
         // into view first and then use its in-frame box.
         let hit: { inside: boolean; by?: string } | null = null;
-        if (box) {
+        if (box && widgetPoint) {
+          hit = await gameCanvas.evaluate((el, point) => {
+            const r = el.getBoundingClientRect();
+            const target = el.ownerDocument.elementFromPoint(r.left + point.x, r.top + point.y);
+            if (!target) return { inside: false, by: 'nothing' };
+            if (target === el || el.contains(target)) return { inside: true };
+            const cls = typeof target.className === 'string' && target.className.trim()
+              ? `.${target.className.trim().split(/\s+/).join('.')}` : '';
+            return { inside: false, by: `${target.tagName.toLowerCase()}${target.id ? `#${target.id}` : ''}${cls}` };
+          }, widgetPoint).catch(() => null);
+        } else if (box) {
           hit = await handle.evaluate((el) => {
             const r = el.getBoundingClientRect();
             const target = el.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -458,11 +573,6 @@ for (const game of selected) {
         }
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
-        // Proof hook: the game's declared end state, read before and after input.
-        const proofRule = (START_PROOF as Record<string, { hook?: string; scene?: string; phaser?: string }>)[game.slug];
-        rule.hook = proofRule?.hook ?? null;
-        rule.scene = proofRule?.scene ?? proofRule?.phaser ?? null;
-        result.startProofHook = rule.hook ?? (proofRule?.scene ? `${proofRule.scene}.currentScene()` : proofRule?.phaser ? `${proofRule.phaser}.scene` : null);
         const hookBefore = await readHook(page, mode === 'cabinet', rule.hook);
         const scenesBefore = await readScenes(page, mode === 'cabinet', rule.scene);
         beforeShot = await pngShot(page, 60_000);
@@ -472,29 +582,54 @@ for (const game of selected) {
             ? `start control unreachable: ${result.startControl.blockedBy}`
             : 'start control unreachable');
         }
-        for (let i = 0; i < steps.length; i++) {
-          // No DOM fallback: a click Playwright cannot deliver (covered,
-          // off-screen, timing out) is a blocked start control, not a pass.
-          await handleAt(steps[i]).click({ timeout: 30_000 });
-          result.clickedSteps++;
-          if (i + 1 < steps.length) {
-            await handleAt(steps[i + 1]).waitFor({ state: 'visible', timeout: 120_000 });
-            await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+        if (widgetSpec) {
+          // Press each QA-listed canvas widget at its own mapped position,
+          // waiting for the scene each press must open. A missing widget or a
+          // scene that never opens is a failure, never a silent skip.
+          for (const step of pendingWidgets) {
+            const doc = await gameDoc(page, mode === 'cabinet');
+            if (!doc) throw new Error('cabinet #game-frame missing for widget step');
+            const widget = findWidget(await listWidgets(doc, widgetSpec.api), step.testId);
+            if (!widget) throw new Error(`${widgetSpec.api}.list() has no ${step.testId} widget`);
+            const size = await canvasSizeIn(doc);
+            const point = widgetCanvasPosition(widget, size);
+            if (!point) throw new Error('canvas widget has no measurable canvas box');
+            await gameCanvas.click({ position: point, timeout: 30_000 });
+            result.canvasPresses++;
+            const until = Date.now() + 15_000;
+            let scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+            while (!(Array.isArray(scenes) && scenes.includes(step.waitScene)) && Date.now() < until) {
+              await page.waitForTimeout(500);
+              scenes = await readScenes(page, mode === 'cabinet', rule.scene);
+            }
+            if (!(Array.isArray(scenes) && scenes.includes(step.waitScene))) {
+              throw new Error(`pressing ${step.testId} did not reach ${step.waitScene} (active: ${JSON.stringify(scenes)})`);
+            }
           }
-        }
-        result.startControl.clicked = true;
-        const canvas = mode === 'cabinet'
-          ? page.frameLocator('#game-frame').locator('canvas').first()
-          : page.locator('canvas').first();
-        const canvasBox = await canvas.boundingBox({ timeout: 10_000 }).catch(() => null);
-        const positions = canvasClickPositions(game.slug, canvasBox);
-        if (canvasClicksRequired(game.slug) && !positions.length) {
-          throw new Error('canvas menu steps required but the canvas has no measurable box');
-        }
-        for (const position of positions) {
-          await canvas.click({ position, timeout: 30_000 });
-          result.canvasPresses++;
-          await page.waitForTimeout(1200);
+          result.startControl.clicked = true;
+        } else {
+          for (let i = 0; i < steps.length; i++) {
+            // No DOM fallback: a click Playwright cannot deliver (covered,
+            // off-screen, timing out) is a blocked start control, not a pass.
+            await handleAt(steps[i]).click({ timeout: 30_000 });
+            result.clickedSteps++;
+            if (i + 1 < steps.length) {
+              await handleAt(steps[i + 1]).waitFor({ state: 'visible', timeout: 120_000 });
+              await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
+            }
+          }
+          result.startControl.clicked = true;
+          const canvas = gameCanvas;
+          const canvasBox = await canvas.boundingBox({ timeout: 10_000 }).catch(() => null);
+          const positions = canvasClickPositions(game.slug, canvasBox);
+          if (canvasClicksRequired(game.slug) && !positions.length) {
+            throw new Error('canvas menu steps required but the canvas has no measurable box');
+          }
+          for (const position of positions) {
+            await canvas.click({ position, timeout: 30_000 });
+            result.canvasPresses++;
+            await page.waitForTimeout(1200);
+          }
         }
         for (const key of AFTER_START_KEYS[game.slug] ?? []) {
           await page.keyboard.press(key);

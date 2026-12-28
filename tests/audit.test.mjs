@@ -379,22 +379,72 @@ test('cabinet hub games press the hub control before the game control', () => {
   ]);
 });
 
-test('canvas menu clicks are element-relative and are required for Space Tycoon', () => {
+test('canvas menu clicks are element-relative and are required for primordial-swamp', () => {
   const box = { x: 136.765, y: 253, width: 570, height: 321 };
-  const positions = canvasClickPositions('space-tycoon', box);
-  assert.equal(positions.length, 2);
-  for (const [i, [fx, fy]] of [[0.5, 0.86], [0.5, 0.86]].entries()) {
-    assert.ok(Math.abs(positions[i].x - 570 * fx) < 1e-9);
-    assert.ok(Math.abs(positions[i].y - 321 * fy) < 1e-9);
-  }
-  assert.deepEqual(canvasClickPositions('space-tycoon', { ...box, x: 999, y: -42 }), positions);
+  const positions = canvasClickPositions('primordial-swamp', box);
+  assert.equal(positions.length, 1);
+  const [fx, fy] = CANVAS_CLICK_STEPS['primordial-swamp'].steps[0];
+  assert.ok(Math.abs(positions[0].x - 570 * fx) < 1e-9);
+  assert.ok(Math.abs(positions[0].y - 321 * fy) < 1e-9);
+  assert.deepEqual(canvasClickPositions('primordial-swamp', { ...box, x: 999, y: -42 }), positions);
   assert.deepEqual(canvasClickPositions('pawfall', box), []);
-  assert.deepEqual(canvasClickPositions('space-tycoon', null), []);
-  assert.deepEqual(canvasClickPositions('space-tycoon', { width: 0, height: 100 }), []);
-  // A missing canvas box is a failure for Space Tycoon, never a silent skip.
-  assert.equal(canvasClicksRequired('space-tycoon'), true);
+  assert.deepEqual(canvasClickPositions('primordial-swamp', null), []);
+  assert.deepEqual(canvasClickPositions('primordial-swamp', { width: 0, height: 100 }), []);
+  // A missing canvas box is a failure for primordial-swamp, never a silent skip.
+  assert.equal(canvasClicksRequired('primordial-swamp'), true);
   assert.equal(canvasClicksRequired('pawfall'), false);
-  assert.equal(CANVAS_CLICK_STEPS['space-tycoon'].required, true);
+  assert.equal(CANVAS_CLICK_STEPS['primordial-swamp'].required, true);
+});
+
+test('Space Tycoon start is widget-driven because its canvas layout changes per viewport', async () => {
+  const { CANVAS_WIDGET_STEPS: SPEC, findWidget, hasWidgetSteps, widgetCanvasPosition } = await import('../scripts/audit-lib.mjs');
+  assert.equal(CANVAS_CLICK_STEPS['space-tycoon'], undefined);
+  assert.equal(hasWidgetSteps('space-tycoon'), true);
+  assert.equal(hasWidgetSteps('pawfall'), false);
+  assert.equal(SPEC['space-tycoon'].api, '__sft');
+  assert.deepEqual(SPEC['space-tycoon'].steps, [
+    { testId: 'btn-new-game', waitScene: 'GalaxySetupScene' },
+    { testId: 'btn-launch', waitScene: 'GameHUDScene' },
+  ]);
+  // Widget bounds are in the canvas backing store's pixels; the canvas CSS
+  // box is what a pointer click is relative to.
+  const list = [
+    { testId: 'btn-continue', label: 'Continue', bounds: { x: 0, y: 0, width: 10, height: 10 } },
+    { testId: 'btn-new-game', label: 'New Game', bounds: { x: 11.75, y: 1470, width: 240, height: 68 } },
+  ];
+  const widget = findWidget(list, 'btn-new-game');
+  assert.equal(widget.testId, 'btn-new-game');
+  assert.equal(findWidget(list, 'btn-launch'), null);
+  assert.equal(findWidget(null, 'btn-new-game'), null);
+  // Phone portrait: canvas backing 739x1600 drawn in a 336x728 CSS box.
+  const portrait = widgetCanvasPosition(widget, { internalWidth: 739, internalHeight: 1600, cssWidth: 336.46875, cssHeight: 728 });
+  assert.ok(Math.abs(portrait.x - (11.75 + 120) * (336.46875 / 739)) < 1e-9);
+  assert.ok(Math.abs(portrait.y - (1470 + 34) * (728 / 1600)) < 1e-9);
+  // Desktop: canvas backing 1438x720, layout re-flows the button to y=590.
+  const desktopWidget = { testId: 'btn-new-game', bounds: { x: 361, y: 590, width: 240, height: 68 } };
+  const desktop = widgetCanvasPosition(desktopWidget, { internalWidth: 1438, internalHeight: 720, cssWidth: 1348, cssHeight: 675 });
+  assert.ok(Math.abs(desktop.x - 481 * (1348 / 1438)) < 1e-9);
+  assert.ok(Math.abs(desktop.y - 624 * (675 / 720)) < 1e-9);
+  assert.equal(widgetCanvasPosition(null, { internalWidth: 739, internalHeight: 1600, cssWidth: 336, cssHeight: 728 }), null);
+  assert.equal(widgetCanvasPosition(widget, null), null);
+  assert.equal(widgetCanvasPosition(widget, { internalWidth: 0, internalHeight: 1600, cssWidth: 336, cssHeight: 728 }), null);
+});
+
+test('the title-menu step is skipped when an embedded cabinet lands in setup already', async () => {
+  const { pendingWidgetSteps } = await import('../scripts/audit-lib.mjs');
+  const steps = [
+    { testId: 'btn-new-game', waitScene: 'GalaxySetupScene' },
+    { testId: 'btn-launch', waitScene: 'GameHUDScene' },
+  ];
+  // Direct page: title menu is shown, both presses are needed.
+  assert.deepEqual(pendingWidgetSteps(steps, ['VideoBackdropScene', 'MainMenuScene']), steps);
+  assert.deepEqual(pendingWidgetSteps(steps, ['VideoBackdropScene']), steps);
+  // Cabinet embed auto-launches into setup: only Launch is still needed.
+  assert.deepEqual(pendingWidgetSteps(steps, ['GalaxySetupScene']), [steps[1]]);
+  // Already in game: nothing left to press.
+  assert.deepEqual(pendingWidgetSteps(steps, ['GalaxyMapScene', 'GameHUDScene']), []);
+  assert.deepEqual(pendingWidgetSteps(null, ['GalaxySetupScene']), []);
+  assert.deepEqual(pendingWidgetSteps(steps, null), steps);
 });
 
 test('phone modals and canvas menus have declared start helpers', async () => {
