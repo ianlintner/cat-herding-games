@@ -136,8 +136,15 @@ async function frameMetrics(page: Page) {
  * strongest proof; otherwise a small canvas pixel fingerprint plus URL and
  * visible text. Identical fingerprints mean the start inputs did nothing.
  */
-async function stateFingerprint(page: Page, cabinet = false): Promise<any> {
+async function stateFingerprint(page: Page, cabinet = false, canvasProof = false): Promise<any> {
   const top = await page.evaluate(fingerprintInDocument).catch(() => null);
+  if (canvasProof) {
+    const canvas = cabinet
+      ? page.frameLocator('#game-frame').locator('canvas').first()
+      : page.locator('canvas').first();
+    const png = await canvas.screenshot({ timeout: 15_000 }).catch(() => null);
+    if (top && png) top.canvas = shotHash(png);
+  }
   if (!cabinet) return top;
   const frame = page.frames().find((f) => f !== page.mainFrame());
   const inner = frame ? await frame.evaluate(fingerprintInDocument).catch(() => null) : null;
@@ -286,7 +293,7 @@ for (const game of selected) {
         }
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
 
-        const beforeState = await stateFingerprint(page, mode === 'cabinet');
+        const beforeState = await stateFingerprint(page, mode === 'cabinet', game.slug === 'space-tycoon');
         const beforeShot = await page.screenshot({ path: beforeFile, timeout: 60_000 });
         beforeCaptured = true;
         (beforeState as any).shot = shotHash(beforeShot);
@@ -324,7 +331,7 @@ for (const game of selected) {
         }
         await page.waitForTimeout(1800);
         const afterShot = await page.screenshot({ path: afterFile, timeout: 60_000 });
-        const afterState = await stateFingerprint(page, mode === 'cabinet');
+        const afterState = await stateFingerprint(page, mode === 'cabinet', game.slug === 'space-tycoon');
         afterState.shot = shotHash(afterShot);
         result.startProved = startProved(beforeState, afterState);
         // Layout can change once a game starts (menus, fullscreen canvases).

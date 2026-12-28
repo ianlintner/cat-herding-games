@@ -26,7 +26,7 @@ export const DEFAULT_BYTE_BUDGET = 1024 * 1024; // everything else stays under 1
 export const START_SELECTORS = {
   'nyan-noodle': 'canvas',
   'monster-league-arcade': '.gsn-setup__kick',
-  'space-tycoon': 'button[data-play-now]:visible',
+  'space-tycoon': '.game-frame__play:visible, .hero-play:visible, canvas:visible',
   'primordial-swamp': 'canvas',
   astrolog: '#welcome-start',
   'cat-herding': '#start',
@@ -47,7 +47,9 @@ export const PRE_START_DISMISS = {
 
 /** Canvas-drawn menus need coordinate presses at fractions of the canvas. */
 export const CANVAS_CLICK_STEPS = {
-  'space-tycoon': [[0.16, 0.84], [0.14, 0.85]], // New Game, then Launch
+  // The Play button opens a "New Galaxy" setup dialog; its Launch button is
+  // drawn inside the canvas near the bottom centre (verified against live).
+  'space-tycoon': [[0.5, 0.86]], // New Game, then Launch
 };
 
 /**
