@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import {
   BYTE_BUDGETS, CANVAS_CLICK_STEPS, DEFAULT_BASE, DEFAULT_BYTE_BUDGET, PRE_START_DISMISS, START_PROOF,
   QA_SUFFIX, START_SELECTORS, VIEWPORTS,
-  anySidewaysScroll, bodyEvicted, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions, isExpectedAbort,
+  anySidewaysScroll, bodyEvicted, bodyReadOutcome, bodylessStatus, budgetLine, byteBudget, canvasClickPositions, isExpectedAbort, isTransientNetworkReset,
   canvasClicksRequired, clickBlockedBy, containedOutPath, contactSheetHtml, escapeHtml, hasSidewaysScroll,
   isReachable, mergeScroll, normalizeBase, ownValue, parseArgs, readStartHook, redactDiagnostics,
   redactUrl, responseBytes, safeImageSrc, safeWrite, screenCoverage, startSteps, startVerdict,
@@ -179,6 +179,16 @@ test('a failed or unexpectedly empty body read makes the byte count incomplete',
   assert.equal(bodylessStatus(302), true);
   assert.equal(bodylessStatus(301), true);
   assert.deepEqual(bodyReadOutcome(302, 'failed'), { bytes: false, incomplete: true });
+});
+
+test('only a host network-route reset is treated as a transient navigation failure', () => {
+  assert.equal(isTransientNetworkReset('page.goto: net::ERR_NETWORK_CHANGED at https://games.cat-herding.net/pawfall/'), true);
+  assert.equal(isTransientNetworkReset('https://games.cat-herding.net/space-tycoon/video/video_01.mp4 (net::ERR_NETWORK_CHANGED)'), true);
+  // Every other failure stays a real failure.
+  assert.equal(isTransientNetworkReset('page.goto: net::ERR_CONNECTION_REFUSED'), false);
+  assert.equal(isTransientNetworkReset('page.goto: Timeout 180000ms exceeded.'), false);
+  assert.equal(isTransientNetworkReset(null), false);
+  assert.equal(isTransientNetworkReset(undefined), false);
 });
 
 test('only the replaced cabinet document abort is expected, not every ERR_ABORTED', () => {

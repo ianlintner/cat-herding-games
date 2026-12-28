@@ -152,5 +152,7 @@ fallback in `encodedFallbackBytes`, so the report never presents a mixed sum as
 purely decoded. URLs in artifacts have userinfo and their whole
 query/fragment redacted, including non-http and scheme-relative URLs, and the
 audit refuses output paths through symlinks and writes every artifact with
-`O_EXCL`. Phones are emulated in Chromium, not real devices. The audit is not
+`O_EXCL`. A host network-route reset (`net::ERR_NETWORK_CHANGED`) during the
+initial page load reloads the page once and is recorded as `navigationRetry`;
+every other failure is recorded as-is. Phones are emulated in Chromium, not real devices. The audit is not
 in CI.

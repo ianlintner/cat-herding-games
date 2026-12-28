@@ -472,6 +472,16 @@ export function bodyReadOutcome(status, outcome) {
 }
 
 /**
+ * True when a request failure is a transient host-network reset that is not
+ * the site's fault (Chromium's net::ERR_NETWORK_CHANGED when the machine's
+ * network route changes mid-request). The audit retries the initial page load
+ * once for this specific code; a persistent failure still fails the case.
+ */
+export function isTransientNetworkReset(reason) {
+  return typeof reason === 'string' && /net::ERR_NETWORK_CHANGED/.test(reason);
+}
+
+/**
  * True when a request failure is the expected abort of the document the audit
  * itself is replacing (the cabinet's first iframe load, taken over by the
  * QA-suffix navigation). `ignoreUrl` is that document's URL; anything else —

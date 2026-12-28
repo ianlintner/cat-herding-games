@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import {
   AFTER_START_KEYS, CANVAS_WIDGET_STEPS, PRE_START_DISMISS, QA_SUFFIX, SCREEN_SELECTORS, START_PROOF, VIEWPORTS, anySidewaysScroll, bodyReadOutcome, bodylessStatus,
   budgetLine, byteBudget, canvasClickPositions, canvasClicksRequired, clickBlockedBy, contactSheetHtml,
-  containedOutPath, findWidget, isExpectedAbort, isReachable, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl, bodyEvicted,
+  containedOutPath, findWidget, isExpectedAbort, isReachable, isTransientNetworkReset, mergeScroll, parseArgs, pendingWidgetSteps, redactSecrets, redactUrl, bodyEvicted,
   responseBytes, safeWrite, screenCoverage, startSteps, startVerdict, summarize, sumBytes, widgetCanvasPosition,
 } from './audit-lib.mjs';
 
@@ -103,6 +103,8 @@ type Case = {
   after: string;
   error?: string;
   incompleteBodyReads: number;
+  /** True when a host network reset forced one reload of the page during load. */
+  navigationRetry?: boolean;
   incompleteBodyLog?: string[];
   mediaWithoutDeclaredSize?: string[];
   /** Responses counted from transfer size (Content-Length / responseBodySize)
@@ -233,6 +235,18 @@ function track(page: Page) {
     mediaMissingSize: () => mediaMissingSize.slice(0, 20),
     encodedFallback: () => ({ ...encodedFallbackBytes }),
     ignoreAborts: (url: string | null) => { ignoreAbortedUrl = url; },
+    /** Discard what the first, host-reset navigation attempt recorded. */
+    resetForRetry: () => {
+      consoleErrors.length = 0;
+      failedRequests.length = 0;
+      httpErrors.length = 0;
+      sizes.length = 0;
+      incompleteBodyReads = 0;
+      incompleteLog.length = 0;
+      mediaMissingSize.length = 0;
+      encodedFallbackBytes.urls = 0;
+      encodedFallbackBytes.bytes = 0;
+    },
     /** Wait for lazy bodies; time-bounded so one stalled stream cannot hang the matrix. */
     settle: async () => {
       const deadline = Date.now() + 20_000;
@@ -489,9 +503,41 @@ for (const game of selected) {
         ? page.frameLocator('#game-frame').locator(selector).first()
         : page.locator(selector).first();
       try {
-        const response = await page.goto(url, { waitUntil: 'load', timeout: 180_000 });
+        // A host network-route reset (net::ERR_NETWORK_CHANGED) aborts the
+        // load for reasons that have nothing to do with the site. Retry the
+        // initial navigation once for that code only; anything else, or a
+        // second failure, is recorded as the case's error as before.
+        let response;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            response = await page.goto(url, { waitUntil: 'load', timeout: 180_000 });
+            break;
+          } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            if (attempt === 0 && isTransientNetworkReset(message)) {
+              log('  ↻ host network reset during navigation; retrying once');
+              result.navigationRetry = true;
+              tracker.resetForRetry();
+              await page.waitForTimeout(1500);
+              continue;
+            }
+            throw err;
+          }
+        }
         if (!response || response.status() >= 400) {
           throw new Error(`navigation HTTP ${response?.status() ?? 'no response'}`);
+        }
+        // A host route reset can also hit a sub-resource mid-load (a wasm/pck/
+        // video fetch). If the page's own load saw one, reload the document
+        // once; the transient failures belong to the discarded attempt.
+        if (tracker.failedRequests.some(isTransientNetworkReset)) {
+          log('  ↻ host network reset during page load; reloading once');
+          result.navigationRetry = true;
+          tracker.resetForRetry();
+          const reloaded = await page.goto(url, { waitUntil: 'load', timeout: 180_000 });
+          if (!reloaded || reloaded.status() >= 400) {
+            throw new Error(`navigation HTTP ${reloaded?.status() ?? 'no response'}`);
+          }
         }
         result.loadMs = Date.now() - started;
         // Proof hook: the game's declared end state, read before and after input.
