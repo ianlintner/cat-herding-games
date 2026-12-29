@@ -501,7 +501,7 @@ function fitRangerFrame() {
   const reset = () => {
     style.width = style.height = style.transform = style.transformOrigin = '';
   };
-  function fit() {
+  function syncRangerViewport() {
     const { width, height } = screenEl.getBoundingClientRect();
     const scale = Math.min(1, width / 768, height / 720);
     if (!phone.hidden || !scale || scale === 1) return reset();
@@ -509,11 +509,11 @@ function fitRangerFrame() {
     style.transformOrigin = '0 0';
     style.transform = `scale(${scale})`;
   }
-  const resize = new ResizeObserver(fit);
+  const resize = new ResizeObserver(syncRangerViewport);
   resize.observe(screenEl);
-  const consent = new MutationObserver(fit);
+  const consent = new MutationObserver(syncRangerViewport);
   consent.observe(phone, { attributes: true, attributeFilter: ['hidden'] });
-  fit();
+  syncRangerViewport();
   releaseRangerFrame = () => {
     resize.disconnect();
     consent.disconnect();

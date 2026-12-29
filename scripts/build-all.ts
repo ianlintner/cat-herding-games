@@ -53,6 +53,10 @@ type Game = {
   /** godot-prebuilt kind: fingerprint of the export's start script, once it has been checked
    *  to do the same from a file (see page-scripts.mjs). */
   startScript?: string;
+  /** godot-prebuilt: hub directory of licence notices shipped beside the export. */
+  notices?: string;
+  /** godot-prebuilt: hub script loaded after the engine, before the start script. */
+  pageAdapter?: string;
   repo: string;
   ref: string;
   workdir: string;
@@ -261,6 +265,35 @@ function shipPageScripts(game: Game, dest: string): void {
   writeFileSync(html, page);
 }
 
+/**
+ * Hub files that travel with a prebuilt export, which stays byte for byte as
+ * provenance records it: licence notices, and a script adapting the page.
+ */
+function shipHubFiles(game: Game, dest: string): void {
+  const inHub = (path: string) => {
+    const source = resolve(ROOT, path);
+    if (!source.startsWith(ROOT + '/') || !existsSync(source)) {
+      throw new Error(`${game.slug}: '${path}' is missing or outside the hub`);
+    }
+    return source;
+  };
+  if (game.notices) {
+    const dir = inHub(game.notices);
+    for (const name of readdirSync(dir)) {
+      if (existsSync(join(dest, name))) throw new Error(`${game.slug}: notice '${name}' would replace a game file`);
+      cpSync(join(dir, name), join(dest, name));
+    }
+  }
+  if (game.pageAdapter) {
+    cpSync(inHub(game.pageAdapter), join(dest, 'chg-adapter.js'));
+    const html = join(dest, 'index.html');
+    const markup = readFileSync(html, 'utf8');
+    const engine = '<script src="index.js"></script>';
+    if (!markup.includes(engine)) throw new Error(`${game.slug}: index.html has no engine script tag`);
+    writeFileSync(html, markup.replace(engine, `${engine}\n<script src="chg-adapter.js"></script>`));
+  }
+}
+
 /** A link to the game shows its picture and name: see share-tags.mjs. */
 function shipShareTags(game: Game, dest: string): void {
   const html = join(dest, 'index.html');
@@ -379,6 +412,7 @@ function buildGodotPrebuilt(game: Game): { bytes: number; sha: string } {
   const bytes = finishStatic(game, (dest) => {
     cpSync(webPath, dest, { recursive: true });
     shipPageScripts(game, dest);
+    shipHubFiles(game, dest);
   });
   return { bytes, sha: prov.sourceCommit };
 }

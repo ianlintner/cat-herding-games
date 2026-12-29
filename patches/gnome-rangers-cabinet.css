@@ -1,0 +1,31 @@
+/*
+ * The phone prompt on a short landscape screen. The export anchors its card to
+ * the bottom with room to spare; in a cabinet 667x260 leaves a frame of about
+ * 190px, which cut off the top of the card. Tighten it, and let it scroll if a
+ * still smaller frame cannot hold it. Served with the game on both routes.
+ */
+@media (max-height: 300px) {
+  #phone.screen {
+    justify-content: flex-start;
+    padding: 4px;
+    overflow-y: auto;
+  }
+  #phone .card {
+    margin: auto 0;
+    padding: 6px 10px;
+  }
+  #phone .card h1 {
+    margin: 0;
+    font-size: 16px;
+  }
+  #phone .card p {
+    margin: 2px 0;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #phone .card button {
+    margin-top: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}

@@ -295,6 +295,28 @@ test('godot-prebuilt games commit a verified web export with matching visibility
   }
 });
 
+test('gnome-rangers ships its licence notices and load adapter from the hub', () => {
+  const game = manifest.games.find((g) => g.slug === 'gnome-rangers');
+  assert.equal(game.notices, 'games/gnome-rangers/notices');
+  assert.equal(game.pageAdapter, 'games/gnome-rangers/adapter.js');
+  const names = readdirSync(join(ROOT, game.notices)).sort();
+  assert.deepEqual(names, [
+    'COPYRIGHT-godot.txt', 'CREDITS.txt', 'LICENSE-ASSETS.txt', 'LICENSE-godot.txt',
+    'LICENSE.txt', 'OFL-AlegreyaSans.txt', 'OFL-Cinzel.txt',
+  ]);
+  const text = (name) => readFileSync(join(ROOT, game.notices, name), 'utf8');
+  const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
+  assert.equal(text('LICENSE.txt').trim(), prov.sourceLicense.trim(), 'the notice is the recorded game licence');
+  assert.match(text('OFL-Cinzel.txt'), /The Cinzel Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(text('OFL-AlegreyaSans.txt'), /The Alegreya Sans Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(text('LICENSE-godot.txt'), /Godot Engine contributors/);
+  const dist = join(ROOT, 'dist', game.slug);
+  if (existsSync(join(dist, 'index.html'))) {
+    for (const name of names) assert.equal(readFileSync(join(dist, name), 'utf8'), text(name), name);
+    assert.equal(readFileSync(join(dist, 'chg-adapter.js'), 'utf8'), readFileSync(join(ROOT, game.pageAdapter), 'utf8'));
+  }
+});
+
 for (const slug of ['shark-city-showdown', 'gnome-rangers']) {
   test(`${slug} runs under a route-scoped CSP without unsafe-eval or unsafe-inline scripts`, () => {
     const config = JSON.parse(readFileSync(join(ROOT, 'staticwebapp.config.json'), 'utf8'));
@@ -312,7 +334,7 @@ for (const slug of ['shark-city-showdown', 'gnome-rangers']) {
     // Godot writes a start script into its page. The builder moves it into a file, so the policy
     // needs no exception for it and does not change with a new export. It moves only the script
     // whose fingerprint the manifest holds: an export with other code fails here first.
-    const { startScript } = manifest.games.find((g) => g.slug === slug);
+    const { startScript, pageAdapter } = manifest.games.find((g) => g.slug === slug);
     assert.match(startScript, /^[0-9a-f]{64}$/);
     const { page, files } = moveInlineScripts(readFileSync(join(ROOT, `games/${slug}/web/index.html`), 'utf8'), startScript);
     assert.equal(files.size, 1, 'one start script');
@@ -324,7 +346,10 @@ for (const slug of ['shark-city-showdown', 'gnome-rangers']) {
     if (existsSync(join(dist, 'index.html'))) {
       const built = readFileSync(join(dist, 'index.html'), 'utf8');
       assert.deepEqual(inlineCode(built), [], 'no script in the built page');
-      assert.deepEqual(loaded(built), loaded(page), 'the built page comes from the committed export');
+      // A hub adapter loads after the engine and before the start script.
+      const served = loaded(page);
+      if (pageAdapter) served.splice(1, 0, 'chg-adapter.js');
+      assert.deepEqual(loaded(built), served, 'the built page comes from the committed export');
       for (const [name, code] of files) assert.equal(readFileSync(join(dist, name), 'utf8'), code, name);
     }
   });
