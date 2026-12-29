@@ -226,7 +226,7 @@
     {
       "slug": "guild-and-greed",
       "title": "Guild & Greed",
-      "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
+      "blurb": "NES game with a painted title. Call heroes one by one into the camp in front of the dragon and go home in time. Six teeth show the danger: fill them and the dragon attacks, shown in its own picture, and the day's haul is gone. In the guild hall a guild master hires out heroes; all twelve have faces. Four crests in one camp by day 20 win. Plays in your browser via jsnes.",
       "kind": "nes-rom",
       "label": "NES homebrew",
       "statusText": "In development, playable start to finish",
