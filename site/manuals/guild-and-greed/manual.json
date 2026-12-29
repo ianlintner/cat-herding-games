@@ -14,7 +14,7 @@
   },
   "cover": {
     "art": "cover",
-    "tagline": "Call heroes in, go home in time, and get four crests into one camp."
+    "tagline": "Call heroes in, and bring four crests home from one camp."
   },
   "roguelike": false,
   "pages": [
@@ -46,7 +46,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "The dragon sleeps on his gold. Your heroes gather in a camp in front of him. Each brings **Fame**, **Gold** or both, and every coin can wake him."
+          "text": "The dragon sleeps on his gold. Your heroes gather in a camp in front of him. Most bring **Fame**, **Gold** or both, and every coin can wake him."
         },
         {
           "kind": "img",
@@ -68,12 +68,12 @@
           "kind": "controller",
           "buttons": {
             "dpad": "Point at a hero in the camp / Up and Down in the guild hall / choose a hero to call, send home or rest",
-            "a": "Call the next hero / use a hero's ability / hire or buy / go on",
+            "a": "As the screen says: call, ability, hire or buy, go on; all go home when nobody is left",
             "b": "Go home with today's haul / refuse or go back / HOW TO PLAY on the title",
             "start": "Begin a run / next day from the guild hall / play again",
             "select": "Sound off and on, in the camp and the guild hall. A held note can stay; the Mute button on this site silences all"
           },
-          "note": "A **star** marks an ability not used today: point at the hero with the D-Pad and press **A**. With nobody left outside, a Scout or Herald cannot use his, and **A** takes everyone home. While something moves or counts, **A** or **B** goes on at once."
+          "note": "A **star** marks an ability not used today: point at the hero with the D-Pad and press **A**. A Scout or Herald needs someone left outside. While something moves or counts, **A** or **B** goes on at once."
         }
       ]
     },
@@ -83,7 +83,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "The camp and the guild hall say at the bottom what the buttons do now. The pictures of an attack also go on by themselves."
+          "text": "The camp and the guild hall say at the bottom what the buttons do now; go by that. The pictures of an attack also go on by themselves."
         },
         {
           "kind": "table",
@@ -108,7 +108,7 @@
             ],
             [
               "Camp",
-              "Call a hero, or his ability",
+              "Call, ability, or all go home",
               "Go home",
               "-"
             ],
@@ -177,7 +177,7 @@
           "ordered": true,
           "items": [
             "**Morning:** every hero of the guild waits outside the gate. Only one who was sent to rest stays away.",
-            "**Camp:** **A** calls the next hero. He adds his Fame and Gold to **TODAY**.",
+            "**Camp:** while the bottom line says **CALL HERO**, **A** brings in the next one. He adds his Fame and Gold to **TODAY**.",
             "**Home:** **B** takes the heroes home and today's haul is yours. At **six teeth** of danger the dragon attacks and it is lost.",
             "**Guild hall:** hire heroes with Fame, buy beds with Gold, then **START** for the next day."
           ]
@@ -196,7 +196,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "In the morning the camp is empty and the gate is closed. Each **A** opens it, and the next hero walks in and takes his place."
+          "text": "In the morning the camp is empty and the gate is closed. On **CALL HERO**, **A** opens it, and the next hero walks in and takes his place."
         },
         {
           "kind": "img",
@@ -237,7 +237,7 @@
             ],
             [
               "First line",
-              "His name, Fame and Gold"
+              "His name, Fame and Gold, or a warning"
             ],
             [
               "Second line",
@@ -253,7 +253,7 @@
             ],
             [
               "Crests",
-              "Legends in the camp. Four win"
+              "Legends in the camp. Get four home to win"
             ]
           ]
         },
@@ -271,7 +271,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Every hero in the camp adds to today's haul. **Danger** is the gold in the camp, less one for every **Quartermaster** and **Paladin**."
+          "text": "The heroes in the camp make today's haul. **Danger** is the gold in the camp, less one for every **Quartermaster** and **Paladin**."
         },
         {
           "kind": "table",
@@ -512,7 +512,7 @@
         {
           "kind": "img",
           "src": "img/victory.png",
-          "caption": "Four crests in one camp.",
+          "caption": "Four crests from one camp, brought home.",
           "frame": "screenshot"
         },
         {

@@ -222,8 +222,22 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   // The booklet and the legend of the old screens are gone.
   const { legendNote } = JSON.parse(readFileSync(join(ROOT, 'games/guild-and-greed/player.json'), 'utf8'));
   assert.doesNotMatch(`${guild.text}\n${legendNote}`, /\bpip\b|\bHoard\b|SWOOP|\[A\] (USE|DRAW)|DK:|RISK:\d|NEXT DAY\*\*, A begins/i);
-  // A star is an unused ability, not always a usable one, and SELECT leaves the last notes sounding.
-  assert.match(legendNote, /if he has a star, A uses his ability\. With nobody left outside, a Scout or Herald cannot/);
+  // What A does depends on the moment: it can also end the day. So the legend and the booklet send
+  // the player to the line the game writes itself, and say when everyone goes home.
+  const pages = JSON.parse(guild.text).pages;
+  const blocks = pages.flatMap((p) => p.blocks);
+  const aButton = blocks.find((b) => b.kind === 'controller').buttons.a;
+  const campRow = blocks.find((b) => b.kind === 'table' && b.head[0] === 'Screen').rows.find(([screen]) => screen === 'Camp');
+  assert.match(aButton, /^As the screen says: .*all go home when nobody is left/);
+  assert.match(campRow[1], /all go home/);
+  assert.match(legendNote, /the bottom line of the screen says what A does now/);
+  assert.match(legendNote, /once nobody is left outside, take everyone home\. A Scout or Herald cannot use his ability then/);
+  assert.ok(onScreen('CALL HERO') && guild.text.includes('**CALL HERO**'), 'the booklet quotes the prompt for calling a hero');
+  // Four crests win only once they are home.
+  assert.doesNotMatch(guild.text, /Four win|into one camp\."|Four crests in one camp/);
+  assert.match(guild.text, /Get four home to win/);
+  assert.match(guild.text, /into one camp and home safely/);
+  // SELECT leaves the last notes sounding.
   assert.match(legendNote, /a held note can stay, so use Mute/);
   assert.match(guild.text, /Scout or Herald cannot/);
   assert.match(guild.text, /Quartermaster, Paladin or Bard/);
