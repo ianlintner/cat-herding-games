@@ -5,8 +5,8 @@
   "godotVersion": "4.7.2-stable",
   "exportCommand": "tools/export_web.sh (preset \"Web\", single-threaded, release)",
   "publicationApproval": "Ian chose the public title Shark City Showdown and a committed prebuilt export with the source repo kept private (kanban t_7014ae01, 2026-12-18). Built from the original rebrand only; the street-sharks-prototype tag is never published. Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step. Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself.",
-  "sourceCommit": "1fdcd431d68a13cb29f973f30575cd0841749ae3",
-  "buildDate": "2026-12-28",
+  "sourceCommit": "8f05515b3613f6e937c61b534646d61a66a66519",
+  "buildDate": "2026-12-29",
   "files": [
     {
       "name": "index.apple-touch-icon.png",
@@ -26,7 +26,7 @@
     {
       "name": "index.html",
       "bytes": 18660,
-      "sha256": "c6821a3d31bba89a46ca4a8f2a9f1bff199260042e8e9df9ebe7b8bcee4b6c12"
+      "sha256": "abe59db8824573b4e47264869ee0d95ab8c41d972d53d2f4078f0567d1f66bbf"
     },
     {
       "name": "index.icon.png",
@@ -40,8 +40,8 @@
     },
     {
       "name": "index.pck",
-      "bytes": 28463248,
-      "sha256": "219f99cd2d6782e13c41a8eaf3d2296b6b359d310f993a71569e6ec27f936a8a"
+      "bytes": 28463328,
+      "sha256": "8f24ebb315182d03311a89038edadd75dcd167f0c0d6869ac20f649b0f88d7ae"
     },
     {
       "name": "index.png",

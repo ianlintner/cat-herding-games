@@ -2,6 +2,22 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+test('reduced motion opens the first desktop spread in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/manuals/#/guild-and-greed/0');
+  await expect(page.locator('#book .cover')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  const welcome = page.locator('#book .welcome');
+  await expect(welcome).toBeVisible();
+  // Check immediately: a retrying bounds assertion would miss the half-second slide.
+  const spread = await page.locator('#book').evaluate((book) => {
+    const { left, right } = book.getBoundingClientRect();
+    return { centered: Math.abs(left + right - innerWidth) < 2, duration: getComputedStyle(book).transitionDuration };
+  });
+  expect(spread).toEqual({ centered: true, duration: '0s' });
+});
+
 test('phone reader fits the stage and preloads standalone art from other pages', async ({ page }) => {
   const story = page.waitForResponse('**/pawfall/art/story_cats.webp');
   await page.goto('/manuals/#/pawfall/7');
@@ -37,7 +53,7 @@ test('a game picture shrinks smoothly on the page and keeps hard pixels when enl
   await expect(page.locator('#lightbox img')).toHaveCSS('image-rendering', /pixelated|crisp-edges/);
 });
 
-test('the Cat Herding stage maps shrink smoothly, and every page of the booklet fits', async ({ page }) => {
+test('the Cat Herding stage maps shrink smoothly', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // the reader ignores a jump while a page is still turning
   await page.goto('/manuals/#/cat-herding/19');
   await expect(page.locator('#book h2')).toContainText('Stages 3 & 4');
@@ -47,13 +63,21 @@ test('the Cat Herding stage maps shrink smoothly, and every page of the booklet 
     await expect(map).toHaveCSS('image-rendering', 'auto');
     await expect.poll(() => map.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
   }
-  const { pages } = await (await page.request.get('/manuals/cat-herding/manual.json')).json();
-  for (let i = 0; i < pages.length; i++) {
-    await page.goto(`/manuals/#/cat-herding/${i + 3}`); // after the cover, the welcome page and the contents
-    await expect(page.locator('#book h2').first()).toHaveText(pages[i].title);
-    await expect(page.locator('#book .overflowing'), pages[i].title).toHaveCount(0);
-  }
 });
+
+for (const slug of ['cat-herding', '8bitspace', 'guild-and-greed']) {
+  test(`${slug}: every booklet chapter fits on a phone`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // jumps during a page turn are ignored
+    const { pages } = await (await page.request.get(`/manuals/${slug}/manual.json`)).json();
+    expect(pages.length).toBeGreaterThan(0);
+    // The reader inserts a cover, a welcome page and contents before the first authored page.
+    for (const [i, chapter] of pages.entries()) {
+      await page.goto(`/manuals/#/${slug}/${i + 3}`);
+      await expect(page.locator('#book h2').first()).toHaveText(chapter.title);
+      await expect(page.locator('#book .overflowing'), chapter.title).toHaveCount(0);
+    }
+  });
+}
 
 test('the archive shelf card announces its status as well as showing it', async ({ page }) => {
   await page.goto('/manuals/#/');

@@ -113,10 +113,10 @@
         {
           "kind": "list",
           "items": [
-            "**Med Bay**: refills HP and AP for **15 CR**. All four choices do the same job.",
+            "**Med Bay**: PATCH UP refills HP and AP for **15 CR**.",
             "**Supply Depot**: buy and sell gear and field kits.",
             "**Shipyard**: permanent ship upgrades for this run.",
-            "**Bounty Board**: contracts for pay and Rank. It may be blank until your first launch.",
+            "**Bounty Board**: launch from the **BOTTOM AIRLOCK** and dock again to get contracts for pay and Rank.",
             "**Vault Hatch**: the 3-floor vault under the station.",
             "**Airlock**: out to space. Docking again repairs your **Hull**, refills AP and saves, all free."
           ]
@@ -634,7 +634,7 @@
         {
           "kind": "img",
           "src": "img/medbay.png",
-          "caption": "Before a big fight, PATCH UP refills HP and AP for 15 CR.",
+          "caption": "PATCH UP costs 15 CR at the station. Outpost prices depend on the ring.",
           "frame": "screenshot"
         },
         {
