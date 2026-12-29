@@ -225,14 +225,14 @@
       "label": "NES homebrew",
       "repo": "ianlintner/guild-and-greed",
       "private": true,
-      "ref": "50794773a0d70fa10df142d1f14ed23f38969c93",
+      "ref": "be3293dcf964f090b95642bfea89a13e4740cabe",
       "workdir": ".",
       "output": "dist/guild-and-greed",
       "rom": "games/guild-and-greed/guild-and-greed.nes",
       "provenance": "games/guild-and-greed/PROVENANCE.json",
       "playerConfig": "games/guild-and-greed/player.json",
       "thumbnail": "/thumbnails/guild-and-greed.webp",
-      "blurb": "Run an Adventurers' Guild on the original NES: send heroes into the dungeon one by one, bank Fame and Gold before the Wandering Dragon smells the hoard, and field four Legendary Heroes to beat the boss by Day 20. Plays right here in your browser via jsnes.",
+      "blurb": "NES game with a painted title. Call heroes one by one into the camp in front of the dragon and go home in time. Six teeth show the danger: fill them and the dragon attacks, shown in its own picture, and the day's haul is gone. In the guild hall a guild master hires out heroes; all twelve have faces. Bring four crests home from one camp by day 20 to win. Plays in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",
@@ -245,7 +245,7 @@
         "NES",
         "Strategy"
       ],
-      "summary": "Send heroes in one by one. Cash out before the dragon wakes."
+      "summary": "Call heroes in one by one. Go home before the dragon attacks."
     },
     {
       "slug": "void-relic",

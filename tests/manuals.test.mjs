@@ -204,21 +204,42 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   assert.equal(new Set(mapLabels).size, 12, '8bitspace: all 12 KEY entries are listed once');
   check('8bitspace', space, [...mapLabels, 'SFX', 'MUSIC', 'RETRIEVE', 'ANSWER', 'HUNT', 'COMPARE']);
 
-  check('guild-and-greed', load('guild-and-greed'), [
-    'HOW TO PLAY', '[MUTE]', 'DK:', 'RISK:', '[OK]', 'LOW', 'SOLD', 'INF', 'SLEEP!', 'ALERT!', 'SWOOP!',
-    'BANKED', 'FINAL DAY! GET 4 HEROES', '[A] USE', '[A] DRAW',
-  ]);
-
   // Things earlier builds had and these ROMs do not.
   assert.doesNotMatch(space.text, /Sector 62|8x8|SaveData/i);
-  assert.doesNotMatch(load('guild-and-greed').text, /Title Showcase|\bSTOCK\b|ability is spent/);
 
-  // The pip only says "unspent". With an empty pile A draws on a lit pip, and A buys nothing on NEXT DAY.
-  const guild = load('guild-and-greed').text;
-  assert.doesNotMatch(guild, /ready ability|pip means|no pip is lit/i);
-  assert.match(guild, /A lit pip marks an ability that is still unspent/);
-  assert.match(guild, /\*\*NEXT DAY\*\*, A begins the next day/);
+  // Guild & Greed writes its screens with tile numbers, not ASCII: 192 + the letter's place in its font.
+  const GUILD_FONT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-/[] .!?+%$>^_&=()',";
+  const guild = load('guild-and-greed');
+  const onScreen = (line) => guild.rom.includes(String.fromCharCode(...[...line].map((c) => 192 + GUILD_FONT.indexOf(c))));
+  for (const label of ['TODAY', 'DANGER', 'ATTACK RISK', 'PEEK']) {
+    assert.ok(guild.text.includes(label), `guild-and-greed: manual no longer explains "${label}"`);
+    assert.ok(onScreen(label), `guild-and-greed: manual names "${label}", which the ROM does not write`);
+  }
+  // The two numbers a player needs, as the game's own rules card has them.
+  assert.ok(onScreen('AT SIX TEETH YOU') && /six teeth/i.test(guild.text), 'six teeth of danger bring the attack');
+  assert.ok(onScreen('WIN: FOUR CRESTS IN') && /four crests/i.test(guild.text), 'four crests win');
+
+  // The booklet and the legend of the old screens are gone.
   const { legendNote } = JSON.parse(readFileSync(join(ROOT, 'games/guild-and-greed/player.json'), 'utf8'));
-  assert.match(legendNote, /ability when the bar says \[A\] USE/);
-  assert.match(legendNote, /A buys the selected line, or goes on when that is NEXT DAY/);
+  assert.doesNotMatch(`${guild.text}\n${legendNote}`, /\bpip\b|\bHoard\b|SWOOP|\[A\] (USE|DRAW)|DK:|RISK:\d|NEXT DAY\*\*, A begins/i);
+  // What A does depends on the moment: it can also end the day. So the legend and the booklet send
+  // the player to the line the game writes itself, and say when everyone goes home.
+  const pages = JSON.parse(guild.text).pages;
+  const blocks = pages.flatMap((p) => p.blocks);
+  const aButton = blocks.find((b) => b.kind === 'controller').buttons.a;
+  const campRow = blocks.find((b) => b.kind === 'table' && b.head[0] === 'Screen').rows.find(([screen]) => screen === 'Camp');
+  assert.match(aButton, /^As the screen says: .*all go home when nobody is left/);
+  assert.match(campRow[1], /all go home/);
+  assert.match(legendNote, /the bottom line of the screen says what A does now/);
+  assert.match(legendNote, /once nobody is left outside, take everyone home\. A Scout or Herald cannot use his ability then/);
+  assert.ok(onScreen('CALL HERO') && guild.text.includes('**CALL HERO**'), 'the booklet quotes the prompt for calling a hero');
+  // Four crests win only once they are home.
+  assert.doesNotMatch(guild.text, /Four win|into one camp\."|Four crests in one camp/);
+  assert.match(guild.text, /Get four home to win/);
+  assert.match(guild.text, /into one camp and home safely/);
+  // SELECT leaves the last notes sounding.
+  assert.match(legendNote, /a held note can stay, so use Mute/);
+  assert.match(guild.text, /Scout or Herald cannot/);
+  assert.match(guild.text, /Quartermaster, Paladin or Bard/);
+  assert.match(legendNote, /Start goes to the next day/);
 });
