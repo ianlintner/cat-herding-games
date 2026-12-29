@@ -135,6 +135,17 @@ test('football keeps its own touch deck; the hub pad stays hidden', async ({ pag
   await ctx.close();
 });
 
+test('the Shark City footer explains running and resets when switching games', async ({ page }) => {
+  await page.goto('/cabinet/?game=shark-city-showdown');
+  const hint = page.locator('#tap-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText(/run.*double-tap.*hold.*left or right/i);
+  await expect(page.locator('#pad')).toBeHidden();
+  await page.locator('#cab-switcher').selectOption('astrolog');
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText('Tap the screen to play');
+});
+
 test('tap-driven games get a full-height screen and no controller', async ({ page }) => {
   await page.goto('/cabinet/?game=astrolog');
   await expect(page.locator('#tap-hint')).toBeVisible();

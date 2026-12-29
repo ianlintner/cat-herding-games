@@ -2,6 +2,22 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+test('reduced motion opens the first desktop spread in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/manuals/#/guild-and-greed/0');
+  await expect(page.locator('#book .cover')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  const welcome = page.locator('#book .welcome');
+  await expect(welcome).toBeVisible();
+  // Check immediately: a retrying bounds assertion would miss the half-second slide.
+  const spread = await page.locator('#book').evaluate((book) => {
+    const { left, right } = book.getBoundingClientRect();
+    return { centered: Math.abs(left + right - innerWidth) < 2, duration: getComputedStyle(book).transitionDuration };
+  });
+  expect(spread).toEqual({ centered: true, duration: '0s' });
+});
+
 test('phone reader fits the stage and preloads standalone art from other pages', async ({ page }) => {
   const story = page.waitForResponse('**/pawfall/art/story_cats.webp');
   await page.goto('/manuals/#/pawfall/7');

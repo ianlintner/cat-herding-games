@@ -295,7 +295,7 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
   .btn { padding: 6px 7px; min-width: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leaf, .shelf-cover { transition: none; }
+  .book, .leaf, .shelf-cover { transition: none; }
 }
 
 /* grid thumbnails: absolute-fill so percent heights resolve inside the grid */

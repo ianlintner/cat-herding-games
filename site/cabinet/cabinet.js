@@ -137,6 +137,7 @@ const fullBtn = document.getElementById('btn-full');
 const padBtn = document.getElementById('btn-pad');
 const padEl = document.getElementById('pad');
 const tapHint = document.getElementById('tap-hint');
+const defaultTapHint = tapHint.textContent;
 
 // Touch UI: coarse pointer (phones/tablets), or forced with ?pad=1 / ?pad=0.
 const padParam = new URLSearchParams(window.location.search).get('pad');
@@ -482,6 +483,8 @@ function loadGame(game) {
 
   document.title = `${game.title} — Cat Herding Arcade`;
   titleEl.textContent = game.title;
+  // Shark City already prompts on the title screen and has its own touch deck.
+  tapHint.textContent = game.slug === 'shark-city-showdown' ? 'Run: double-tap & hold left or right' : defaultTapHint;
   unitEl.textContent = `CAB-${game.number}`;
   playTitle.textContent = game.title;
   playUnit.textContent = `CAB-${game.number}`;
