@@ -140,6 +140,8 @@ test('the Shark City footer explains running and resets when switching games', a
   const hint = page.locator('#tap-hint');
   await expect(hint).toBeVisible();
   await expect(hint).toHaveText(/run.*double-tap.*hold.*left or right/i);
+  // The screen's shadow otherwise darkens the letters even though they are visible.
+  await expect(hint, 'hint paints above the game screen').toHaveCSS('z-index', /^[1-9]\d*$/);
   await expect(page.locator('#pad')).toBeHidden();
   await page.locator('#cab-switcher').selectOption('astrolog');
   await expect(hint).toBeVisible();

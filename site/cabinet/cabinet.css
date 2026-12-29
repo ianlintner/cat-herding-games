@@ -813,6 +813,8 @@ body.touch-ui .crt-screen {
 
 body.touch-ui .tap-hint {
   grid-area: hint;
+  /* Paint this grid item above the shadow cast by the game screen. */
+  z-index: 1;
   margin: 0;
   text-align: center;
   font-family: var(--font-mono);
