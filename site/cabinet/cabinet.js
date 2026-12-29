@@ -484,7 +484,9 @@ function loadGame(game) {
   document.title = `${game.title} — Cat Herding Arcade`;
   titleEl.textContent = game.title;
   // Shark City already prompts on the title screen and has its own touch deck.
-  tapHint.textContent = game.slug === 'shark-city-showdown' ? 'Run: double-tap & hold left or right' : defaultTapHint;
+  const runHint = game.slug === 'shark-city-showdown';
+  tapHint.classList.toggle('run-hint', runHint);
+  tapHint.textContent = runHint ? 'Run: double-tap & hold left or right' : defaultTapHint;
   unitEl.textContent = `CAB-${game.number}`;
   playTitle.textContent = game.title;
   playUnit.textContent = `CAB-${game.number}`;

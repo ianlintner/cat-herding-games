@@ -55,6 +55,11 @@ test.afterEach(() => expect(problems, 'errors in the browser').toEqual([]));
 for (const { stage, card } of WAYS) {
   test(`shark-city-showdown: the way to ${stage} opens after the first boss and ends with the victory over Captain Krait`, async ({ page }) => {
     test.setTimeout(2 * FIGHT + 120_000);
+    // The full route is one uninterrupted game; the quick run reloads at the last wave.
+    let boots = 0;
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) boots++;
+    });
     await start(page, '--autoplay', '--god', ...(FULL ? [] : [LAST_WAVE]));
     await expect.poll(() => state(page), { timeout: 30_000 }).toMatchObject({ mode: 'play', stage: 'stage1' });
     await page.waitForFunction(() => (window as any).__fcb.mode === 'route', null, { timeout: FIGHT, polling: 'raf' });
@@ -70,6 +75,10 @@ for (const { stage, card } of WAYS) {
     await expect.poll(() => state(page), { timeout: 30_000 }).toMatchObject({ mode: 'play', stage });
     await page.waitForFunction(() => (window as any).__fcb.mode === 'clear', null, { timeout: FIGHT });
     expect(await state(page)).toMatchObject({ mode: 'clear', stage });
+    if (FULL) {
+      expect(boots, 'one boot from the title through victory').toBe(1);
+      console.log(`SHARK_CITY_FULL=1: ${boots} boot, stage1 → route → ${stage} → clear`);
+    }
   });
 }
 

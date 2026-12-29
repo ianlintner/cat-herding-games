@@ -865,7 +865,8 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 
 /* ---- landscape: stick | screen | buttons ---- */
 @media (orientation: landscape) {
-  body.touch-ui .tap-hint { display: none !important; }
+  /* Only Shark City needs the space for its run gesture in landscape. */
+  body.touch-ui .tap-hint:not(.run-hint) { display: none; }
   /* Landscape: the 44 px mute/volume controls sit inline in the header row
      (the header keeps its one line, ~63 px with the 44 px audio controls, or
      ~83 px with a 26 px notch inset: 44 px thumb-sized targets win over the

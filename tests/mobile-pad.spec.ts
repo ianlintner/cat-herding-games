@@ -148,6 +148,42 @@ test('the Shark City footer explains running and resets when switching games', a
   await expect(hint).toHaveText('Tap the screen to play');
 });
 
+test('Shark City keeps the run gesture clear of its touch controls when the phone turns', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/cabinet/?game=shark-city-showdown');
+  const frame = page.frameLocator('#game-frame');
+  const screen = frame.locator('body');
+  await expect(screen).toHaveAttribute('data-screen', 'title', { timeout: 90_000 });
+  await frame.locator('#canvas').tap();
+  await expect(screen).toHaveAttribute('data-screen', 'select', { timeout: 10_000 });
+  await frame.locator('[data-btn=start]').tap();
+  await expect(screen).toHaveAttribute('data-screen', 'play', { timeout: 15_000 });
+
+  const hint = page.locator('#tap-hint');
+  for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }, { width: 750, height: 342 }]) {
+    await page.setViewportSize(size);
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(/run.*double-tap.*hold.*left or right/i);
+    await expect(page.locator('#pad')).toBeHidden();
+    const footer = await box(page, '#tap-hint');
+    expect(inside(footer, size.width, size.height)).toBe(true);
+    // The hint belongs outside the playable area, not on top of it.
+    expect(overlaps(footer, await box(page, '#game-frame'))).toBe(false);
+    for (const control of ['#pad', '#btns', '[data-btn=pause]']) {
+      const target = frame.locator(control);
+      await expect(target).toBeVisible();
+      const bounds = (await target.boundingBox())!;
+      expect(inside(bounds, size.width, size.height), control).toBe(true);
+      expect(overlaps(footer, bounds), control).toBe(false);
+    }
+  }
+  await frame.locator('[data-btn=pause]').tap();
+  await expect(screen).toHaveAttribute('data-screen', 'pause');
+  await page.locator('#cab-switcher').selectOption('astrolog');
+  await expect(hint).toHaveText('Tap the screen to play');
+  await expect(hint).toBeHidden(); // Generic prompts still yield the landscape space.
+});
+
 test('tap-driven games get a full-height screen and no controller', async ({ page }) => {
   await page.goto('/cabinet/?game=astrolog');
   await expect(page.locator('#tap-hint')).toBeVisible();
