@@ -357,12 +357,115 @@ test.describe('void-relic in the arcade cabinet', () => {
     await ctx.close();
   });
 
-  // The upstream phone build hides move names below 700px, and the hub's
-  // compact stylesheet hides target rules. Neither may leave a short cabinet
-  // frame unreadable. Check the real built bundle, not just the source CSS.
-  for (const { width, height, label } of [
+  test('a turn of the phone keeps the selected attack and leaves the target tappable', async ({ browser }) => {
+    const landscape = { width: 620, height: 340 };
+    const ctx = await browser.newContext({ viewport: landscape, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    const frame = await openCabinet(page);
+    // This seed deals Siege Fist. Its recoil warning covers the plates on a short screen.
+    await frame.locator('.seed-input').fill('intent-29');
+    await activateTitle(page, frame, frame.locator('.new-button'), true);
+    await activateTitle(page, frame, frame.locator('button.map-node.reachable[data-type="fight"]').first(), true);
+    const figures = frame.locator('.enemy .puppet svg.puppet-svg');
+    await expect(figures).toHaveCount(3);
+    const centers = () => figures.evaluateAll((nodes) => nodes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return r.left + r.width / 2;
+    }));
+    await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
+    const glows = () => frame.locator('.enemy .puppet').evaluateAll((nodes) =>
+      nodes.map((el) => getComputedStyle(el).filter.includes('drop-shadow(')));
+    const resting = await centers();
+    expect(await glows()).toEqual([false, false, false]);
+    const siege = frame.locator('.card[data-card="siegeFist"]');
+    await tapCard(page, frame, siege, true);
+    await expect(frame.locator('.detail-card')).toContainText('Recoil');
+    await expect(frame.locator('.enemy.targetable')).toHaveCount(3);
+    await expect.poll(glows).toEqual([true, true, true]);
+    const aimed = await centers();
+    expect(aimed).toHaveLength(resting.length);
+    aimed.forEach((x, i) => expect(Math.abs(x - resting[i]), 'aiming does not move an enemy').toBeLessThan(1));
+    await activate(page, frame.locator('.detail-close'), true);
+    await expect(frame.locator('.hud-detail')).toBeHidden();
+    const compact = frame.locator('html[data-chg-compact]');
+    await expect(compact).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(compact).toHaveCount(0);
+    await expect(siege).toHaveClass(/selected/);
+    await expect.poll(glows).toEqual([true, true, true]);
+    await page.setViewportSize(landscape);
+    await expect(compact).toHaveCount(1);
+    await expect(frame.locator('.energy-now')).toHaveText('3');
+    const plate = frame.locator('.unit.enemy.targetable .plate').first();
+    await expect.poll(() => hitOk(plate)).toBe(true);
+    await activate(page, plate, true);
+    await expect(frame.locator('.energy-now')).toHaveText('1');
+    await expect(siege).toHaveCount(0);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
+  test('five enemies fit below the relics when the controls move under the hand', async ({ browser }) => {
+    // A 320×608 cabinet gives the game 521px of height, just past the single-row hand.
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 608 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    const frame = await openCabinet(page);
+    await frame.locator('.seed-input').fill(FIGHT_SEED);
+    await activateTitle(page, frame, frame.locator('.new-button'), true);
+    await expect(frame.locator('main.map-screen')).toBeVisible();
+    // Layout fixture only. Load the crowded fight before rolling a random encounter,
+    // so the starting hand and its wrapped text are deterministic across reruns.
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key)!);
+      const tile = save.map.floors[0][0];
+      tile.type = 'fight';
+      save.at = tile.id;
+      save.visited = [tile.id];
+      save.node = { nodeId: tile.id, kind: 'fight', encounter: 'broodFlood', picks: [] };
+      save.relics = ['emberLantern', 'dampenerCoil', 'surgeonsSigil', 'hoardersSatchel', 'crackedOptic', 'broodGlassShard'];
+      localStorage.setItem(key, JSON.stringify(save));
+    }, SAVE_KEY);
+    const fight = await cabinetReload(page);
+    await activateTitle(page, fight, fight.locator('.continue-button'), true);
+    await expect(fight.locator('.combat-relic')).toHaveCount(6);
+    await expect(fight.locator('.enemy .intent-btn')).toHaveCount(5);
+    await expect(fight.locator('.hero .plate')).toHaveCount(3);
+    await expect(fight.locator('.unit .puppet svg.puppet-svg')).toHaveCount(8);
+    const gaps = await fight.locator('main.combat').evaluate(async (combat) => {
+      await combat.ownerDocument.fonts.ready;
+      const boxes = (selector: string) => [...combat.querySelectorAll(selector)].map((n) => n.getBoundingClientRect());
+      const header = boxes('.hud')[0].bottom;
+      const message = boxes('.status-line')[0].top;
+      return {
+        top: Math.min(...boxes('.enemy .intent-btn').map((r) => r.top)) - header,
+        bottom: message - Math.max(...boxes('.hero .plate').map((r) => r.bottom)),
+        art: Math.min(...boxes('.unit .puppet svg.puppet-svg').map((r) => r.height)),
+      };
+    });
+    expect(gaps.top, 'every intent clears the header').toBeGreaterThanOrEqual(-0.5);
+    expect(gaps.bottom, 'heroes clear the message').toBeGreaterThanOrEqual(0);
+    expect(gaps.art, 'each figure has room').toBeGreaterThanOrEqual(16);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
+  // Test the built game inside its real frame. A short cabinet used to hide
+  // intent text and shrink card descriptions below the game's 12px floor.
+  for (const { width, height, label, compact = true } of [
+    { width: 568, height: 320, label: 'landscape 568x320' },
+    { width: 667, height: 375, label: 'landscape 667x375' },
     { width: 844, height: 390, label: 'landscape 844x390' },
     { width: 320, height: 568, label: 'portrait 320x568' },
+    { width: 360, height: 640, label: 'portrait 360x640' },
+    { width: 390, height: 664, label: 'portrait 390x664' },
+    { width: 360, height: 740, label: 'portrait 360x740', compact: false },
+    { width: 390, height: 844, label: 'portrait 390x844', compact: false },
   ]) {
     test(`${label}: every card and enemy intent can be read`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
@@ -376,9 +479,19 @@ test.describe('void-relic in the arcade cabinet', () => {
       await activateTitle(page, frame, frame.locator('button.map-node.reachable[data-type="fight"]').first(), true);
       await expect(frame.locator('main.combat')).toBeVisible();
 
+      await expect(frame.locator('.unit .puppet svg.puppet-svg')).toHaveCount(6);
+      await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
       const report = await frame.locator('main.combat').evaluate((combat) => {
         const doc = combat.ownerDocument;
         const height = doc.documentElement.clientHeight;
+        const hud = combat.querySelector('.hud')!.getBoundingClientRect();
+        const sound = combat.querySelector('.hud .sound-toggle')!.getBoundingClientRect();
+        const scroller = combat.querySelector('.hand')!;
+        const hand = scroller.getBoundingClientRect();
+        const inset = getComputedStyle(scroller);
+        // A snapped card needs room on both sides for the price and the swipe cue.
+        const available = hand.width - parseFloat(inset.paddingLeft) - parseFloat(inset.paddingRight);
+        const line = combat.querySelector('.status-line')!.getBoundingClientRect().top;
         const visible = (selector: string) => [...doc.querySelectorAll(selector)].map((node) => {
           const rect = node.getBoundingClientRect();
           const style = getComputedStyle(node);
@@ -386,27 +499,73 @@ test.describe('void-relic in the arcade cabinet', () => {
             text: (node.textContent ?? '').trim(),
             shown: style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0,
             onScreen: rect.top >= -1 && rect.bottom <= height + 1,
+            font: parseFloat(style.fontSize),
           };
         });
         return {
           compact: doc.documentElement.hasAttribute('data-chg-compact'),
+          muteFits: sound.top >= 0 && sound.bottom <= hud.bottom + 0.5,
           names: visible('.unit .unit-name'),
+          fitsHand: [...combat.querySelectorAll('.hand .card')].every((card) =>
+            card.getBoundingClientRect().width <= available + 0.5),
+          titleFits: [...combat.querySelectorAll('.hand .card')].every((card) => {
+            const price = card.querySelector('.card-cost')!.getBoundingClientRect();
+            const text = doc.createRange();
+            text.selectNodeContents(card.querySelector('.card-name')!);
+            return [...text.getClientRects()].every((r) => r.top >= price.bottom || r.left >= price.right);
+          }),
           moveNames: visible('.intent-name'),
           targetRules: visible('.intent-rule'),
+          health: visible('.plate .bar-text'),
           cardNames: visible('.hand .card-name'),
+          cardTypes: visible('.hand .card-type'),
           cardText: visible('.hand .card-text'),
+          art: [...combat.querySelectorAll('.unit .puppet svg.puppet-svg')].map((n) => n.getBoundingClientRect().height),
+          costs: [...combat.querySelectorAll('.hand .card-cost')].map((n) => n.getBoundingClientRect().top - hand.top),
+          end: combat.querySelector('.end-turn')!.getBoundingClientRect().height,
+          intents: [...combat.querySelectorAll('.intent-btn')].map((n) => n.getBoundingClientRect().height),
+          gaps: [...combat.querySelectorAll('.hero .plate')].map((n) => line - n.getBoundingClientRect().bottom),
         };
       });
-      expect(report.compact, `${label}: the cabinet compact style is active`).toBe(true);
-      for (const key of ['names', 'moveNames', 'targetRules', 'cardNames', 'cardText'] as const) {
+      expect(report.compact, `${label}: expected cabinet layout`).toBe(compact);
+      expect(report.muteFits, `${label}: sound control stays in the header`).toBe(true);
+      expect(report.titleFits, `${label}: card prices clear the titles`).toBe(true);
+      expect(report.fitsHand, `${label}: a swipe can reveal the whole card`).toBe(true);
+      for (const key of ['names', 'health', 'moveNames', 'targetRules', 'cardNames', 'cardTypes', 'cardText'] as const) {
         const entries = report[key];
         expect(entries.length, `${label}: ${key} are rendered`).toBeGreaterThan(0);
         for (const entry of entries) {
           expect(entry.text, `${label}: ${key} has text`).not.toBe('');
           expect(entry.shown, `${label}: ${key} '${entry.text}' is displayed`).toBe(true);
           expect(entry.onScreen, `${label}: ${key} '${entry.text}' is inside the iframe`).toBe(true);
+          expect(entry.font, `${label}: ${key} '${entry.text}'`).toBeGreaterThanOrEqual(12);
         }
       }
+      expect(report.art.length).toEqual(report.names.length);
+      expect(report.health.length).toEqual(report.names.length);
+      for (const size of report.art) expect(size, 'unit art has room').toBeGreaterThanOrEqual(16);
+      expect(report.end, 'End Turn tap height').toBeGreaterThanOrEqual(44);
+      expect(report.costs.length).toEqual(report.cardNames.length);
+      for (const gap of report.costs) expect(gap, 'cost below hand clip').toBeGreaterThanOrEqual(0);
+      expect(report.intents.length).toBeGreaterThan(0);
+      for (const size of report.intents) expect(size, 'intent tap height').toBeGreaterThanOrEqual(44);
+      expect(report.gaps.length).toBeGreaterThan(0);
+      for (const gap of report.gaps) expect(gap, 'plate above message').toBeGreaterThanOrEqual(0);
+
+      // A selected card lifts. Check the price after that motion, not just at rest.
+      const attack = frame.locator('.hand .card[data-playable="true"][data-target="enemy"]').first();
+      await tapCard(page, frame, attack, true);
+      const chosen = frame.locator('.hand .card.selected');
+      await expect(chosen).toBeVisible();
+      const clearance = await chosen.evaluate(async (card: HTMLElement) => {
+        await Promise.all(card.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})));
+        return card.querySelector('.card-cost')!.getBoundingClientRect().top
+          - card.closest('.hand')!.getBoundingClientRect().top;
+      });
+      expect(clearance, 'selected price below hand clip').toBeGreaterThanOrEqual(0);
+      const pan = await frame.locator('main.combat').evaluate((el: HTMLElement) => [el.scrollLeft, el.scrollTop]);
+      expect(pan, 'focusing the card must not pan the fight').toEqual([0, 0]);
       await ctx.close();
     });
   }
