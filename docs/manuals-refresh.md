@@ -50,11 +50,23 @@ Five captures of an older ROM that no page showed any more are gone:
 `park_turkey.png`. PAWFALL's `line_clear.png` and `higher_level.png` are still
 in the tree and still not shown on any page.
 
-## Already fixed elsewhere
+## Station and sound update (29 December 2026)
+
+- **8bitspace** `519b059`: start with a blank save and press Start. The opening message says to leave by the bottom airlock and return to the Bounty Board. The board repeats that hint before the first launch. The medic offers one service, PATCH UP (15 CR at the station). The station, shop and Med Bay pictures are fresh controller captures from this cartridge in jsnes 3.0.0, enlarged 2× without smoothing. The medic refuses a pilot already at full HP and AP.
+- **Guild & Greed** `e8afe04`: Select in camp or the guild hall cuts the playing notes. Press it again to restart the current song. The cabinet's Mute button is independent. Both the booklet and controller legend describe the cartridge control.
+- `tests/manuals.test.mjs` checks the station labels against the shipped bytes and rejects the old four-choice and stuck-note instructions. The SHA-256 of each cartridge is in its `games/<slug>/PROVENANCE.json`.
+
+The six changed Guild & Greed screens (expedition, info bar, dragon warning, peek,
+rest and guild hall) come from controller play on `e8afe04` in jsnes 3.0.0,
+enlarged 2× without smoothing. The twelve portraits and the title, rules, dragon
+attack and victory pictures still match. The cabinet thumbnail, share image and
+preview clip use the new cartridge too, cropped to keep the dragon and padlocks
+in view.
+
+## Earlier update
 
 PR #25 (`9b10692`) refreshed the 8bitspace and Guild & Greed manuals on `main`.
-This card leaves those two manual.json files untouched. The shared CSS tweak
-above is the extra finding from that work and is still needed on `main`.
+The subsequent Cat Herding and PAWFALL pass changed shared CSS but left those two booklets untouched.
 
 ## Cabinet links
 

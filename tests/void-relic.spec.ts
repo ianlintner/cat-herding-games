@@ -507,7 +507,7 @@ for (const { width, height, label } of [
     });
     expect(seen.arrived, 'more enemies arrived').toBe(true);
     expect(seen.words, 'words floated').toBeGreaterThan(15);
-    expect(seen.onUi / seen.read, 'share of the time a readable word lies on a label or card').toBeLessThan(0.01);
+    expect(seen.onUi / seen.read, 'fraction of readable word samples overlapping a label or card').toBeLessThan(0.01);
     await ctx.close();
   });
 }

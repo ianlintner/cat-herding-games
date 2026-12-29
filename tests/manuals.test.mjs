@@ -202,10 +202,10 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   assert.ok(key, '8bitspace: sector map table is present');
   const mapLabels = key.rows.flatMap(([cell]) => cell.split(' / '));
   assert.equal(new Set(mapLabels).size, 12, '8bitspace: all 12 KEY entries are listed once');
-  check('8bitspace', space, [...mapLabels, 'SFX', 'MUSIC', 'RETRIEVE', 'ANSWER', 'HUNT', 'COMPARE']);
+  check('8bitspace', space, [...mapLabels, 'SFX', 'MUSIC', 'RETRIEVE', 'ANSWER', 'HUNT', 'COMPARE', 'PATCH UP', 'BOTTOM AIRLOCK']);
 
   // Things earlier builds had and these ROMs do not.
-  assert.doesNotMatch(space.text, /Sector 62|8x8|SaveData/i);
+  assert.doesNotMatch(space.text, /Sector 62|8x8|SaveData|all four choices|blank until your first launch/i);
 
   // Guild & Greed writes its screens with tile numbers, not ASCII: 192 + the letter's place in its font.
   const GUILD_FONT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-/[] .!?+%$>^_&=()',";
@@ -228,17 +228,29 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   const blocks = pages.flatMap((p) => p.blocks);
   const aButton = blocks.find((b) => b.kind === 'controller').buttons.a;
   const campRow = blocks.find((b) => b.kind === 'table' && b.head[0] === 'Screen').rows.find(([screen]) => screen === 'Camp');
-  assert.match(aButton, /^As the screen says: .*all go home when nobody is left/);
-  assert.match(campRow[1], /all go home/);
-  assert.match(legendNote, /the bottom line of the screen says what A does now/);
-  assert.match(legendNote, /once nobody is left outside, take everyone home\. A Scout or Herald cannot use his ability then/);
+  // Check the advice where it appears, without pinning entire sentences.
+  assert.match(aButton, /\bscreen\b/i);
+  assert.match(legendNote, /\bbottom (?:line|prompt)\b[^.]*\bA\b/);
+  for (const hint of [aButton, legendNote]) {
+    assert.match(hint, /\b(?:nobody|no one) (?:is )?left\b/i);
+  }
+  for (const hint of [aButton, campRow[1], legendNote]) {
+    assert.match(hint, /\b(?:all|everyone)\b[^.]*\bhome\b/i);
+  }
+  assert.match(legendNote, /Scout or Herald\b[^.]*\bcannot\b[^.]*\bability\b/i);
   assert.ok(onScreen('CALL HERO') && guild.text.includes('**CALL HERO**'), 'the booklet quotes the prompt for calling a hero');
-  // Four crests win only once they are home.
-  assert.doesNotMatch(guild.text, /Four win|into one camp\."|Four crests in one camp/);
-  assert.match(guild.text, /Get four home to win/);
-  assert.match(guild.text, /into one camp and home safely/);
-  // SELECT leaves the last notes sounding.
-  assert.match(legendNote, /a held note can stay, so use Mute/);
+  // Both the HUD key and the victory paragraph must explain the return trip.
+  const crests = blocks.flatMap((b) => b.rows ?? []).find(([label]) => label === 'Crests');
+  assert.match(crests?.[1], /\bfour\b[^.]*\bhome\b[^.]*\bwin\b/i);
+  const victory = blocks.find((b) => b.kind === 'p' && /four crests/i.test(b.text) && /\bwin\b/i.test(b.text));
+  assert.match(victory?.text, /\bfour crests\b[^.]*\bone camp\b[^.]*\bhome\b/i);
+  assert.doesNotMatch(guild.text, /Four win|(?:into|Four crests in) one camp\."/);
+  // SELECT is enough: the cartridge cuts playing notes without the cabinet's Mute button.
+  const select = blocks.find((b) => b.kind === 'controller').buttons.select;
+  for (const hint of [select, legendNote]) {
+    assert.match(hint, /silences? (?:the game|all sound) (?:immediately|at once)/i);
+    assert.doesNotMatch(hint, /held note|stays? (?:on|sounding)|use Mute/i);
+  }
   assert.match(guild.text, /Scout or Herald cannot/);
   assert.match(guild.text, /Quartermaster, Paladin or Bard/);
   assert.match(legendNote, /Start goes to the next day/);

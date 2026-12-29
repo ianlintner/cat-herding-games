@@ -71,7 +71,7 @@
             "a": "As the screen says: call, ability, hire or buy, go on; all go home when nobody is left",
             "b": "Go home with today's haul / refuse or go back / HOW TO PLAY on the title",
             "start": "Begin a run / next day from the guild hall / play again",
-            "select": "Sound off and on, in the camp and the guild hall. A held note can stay; the Mute button on this site silences all"
+            "select": "Silences the game at once in camp or the guild hall. Press again to restart the music."
           },
           "note": "A **star** marks an ability not used today: point at the hero with the D-Pad and press **A**. A Scout or Herald needs someone left outside. While something moves or counts, **A** or **B** goes on at once."
         }
@@ -426,7 +426,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "A **star** marks a hero who has not used his ability today. Point at him and press **A**, once a day. With nobody left outside, a Scout or Herald cannot, and **A** takes everyone home."
+          "text": "A **star** marks a hero who has not used his ability today. Point at him and press **A**, once a day. With nobody left outside, a Scout or Herald cannot use his ability. Press **A** on either one to take everyone home."
         },
         {
           "kind": "img",
