@@ -14,7 +14,7 @@
   },
   "cover": {
     "art": "cover",
-    "tagline": "Push your luck, manage the greed, and assemble four Legends before Day 20!"
+    "tagline": "Call heroes in, go home in time, and get four crests into one camp."
   },
   "roguelike": false,
   "pages": [
@@ -24,19 +24,19 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Welcome, Guildmaster! **Guild & Greed** is a push-your-luck deckbuilder for your 8-bit console. Over **20 Days**, you will lead daily expeditions into the dungeon, recruit specialists, expand your camp, and try to bring **4 Legendary Heroes** home from a single safe expedition."
+          "text": "In **Guild & Greed** you send heroes into the dragon's dungeon, one by one, and decide when to go home. You have **20 days** to get **four crests** into one camp."
         },
         {
           "kind": "img",
           "src": "img/title.png",
-          "caption": "The title screen. The Dragon naps while four hopefuls wait for your signal.",
+          "caption": "The title screen. START begins day 1.",
           "frame": "screenshot"
         },
         {
           "kind": "callout",
           "tone": "note",
-          "title": "Starting Your Run",
-          "text": "Press **B** on the title screen to read the one-page **HOW TO PLAY** card, and **B** again to go back. Press **START** from either screen to begin Day 1!"
+          "title": "The rules card",
+          "text": "Press **B** on the title screen for **HOW TO PLAY**, and **B** again to go back. **START** begins day 1 from either screen."
         }
       ]
     },
@@ -45,18 +45,18 @@
       "banner": "secondary",
       "blocks": [
         {
-          "kind": "art",
-          "id": "guild_hall_scene",
-          "caption": "Business is booming at the Guild Hall—if your recruits don't wake the beast.",
-          "float": "right"
+          "kind": "p",
+          "text": "The dragon sleeps on his gold. Your heroes gather in a camp in front of him. Each brings **Fame**, **Gold** or both, and every coin can wake him."
+        },
+        {
+          "kind": "img",
+          "src": "img/rules.png",
+          "caption": "The HOW TO PLAY card.",
+          "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Deep beneath the Guild Hall lies a forgotten vault guarded by the **Wandering Dragon**. Squires explore it for **Fame**, Peddlers for a little **Gold**, and greedy Treasure Hunters stuff their pockets with both."
-        },
-        {
-          "kind": "p",
-          "text": "A little Gold helps you expand your camp, but too much glint wakes the Dragon! With only **20 Days** before the Guild Charter expires, you must balance ambition and restraint to earn enough Fame to hire **4 Legendary Heroes**—and bring them all home safely together."
+          "text": "**Fame** hires new heroes. **Gold** buys beds for a bigger camp."
         }
       ]
     },
@@ -67,13 +67,13 @@
         {
           "kind": "controller",
           "buttons": {
-            "dpad": "Pick an adventurer in the dungeon / Up and Down in the Guild Hall",
-            "a": "Draw the next adventurer / use an ability / buy, or go on at NEXT DAY",
-            "b": "Retreat and bank / refuse or cancel / HOW TO PLAY on the title",
-            "start": "Begin a run / next day from the Guild Hall / play again",
-            "select": "Sound off or on during a run. [MUTE] shows when it is off"
+            "dpad": "Point at a hero in the camp / Up and Down in the guild hall / choose a hero to call, send home or rest",
+            "a": "Call the next hero / use a hero's ability / hire or buy / go on",
+            "b": "Go home with today's haul / refuse or go back / HOW TO PLAY on the title",
+            "start": "Begin a run / next day from the guild hall / play again",
+            "select": "Sound off and on, in the camp and in the guild hall"
           },
-          "note": "A lit pip marks an ability that is still unspent. Move the brackets there with the D-Pad and read the bar at the bottom: [A] USE uses the ability, [A] DRAW draws a card. The bar is always right. With an empty pile a Scout or Herald has nothing left to do, so it says [A] DRAW, and A takes the party home."
+          "note": "A hero with a **star** has an ability he has not used today. Point at him with the D-Pad and press **A**. While something moves or counts, **A** or **B** goes on at once."
         }
       ]
     },
@@ -83,20 +83,83 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Look for the reminder near the bottom of the screen. Here is what every button does:"
+          "text": "The camp and the guild hall say at the bottom what the buttons do now."
         },
         {
           "kind": "table",
-          "head": ["Screen", "A Button", "B Button", "START"],
+          "head": [
+            "Screen",
+            "A Button",
+            "B Button",
+            "START"
+          ],
           "rows": [
-            ["Title", "-", "HOW TO PLAY / Back", "Begin Day 1"],
-            ["Dungeon Gate", "Draw / Use Ability", "Retreat & Bank", "-"],
-            ["Peek", "Admit", "Refuse", "-"],
-            ["Recall / Summon", "Choose", "Cancel (keeps the ability)", "-"],
-            ["Dragon Bust", "Rest Chosen Unit", "-", "-"],
-            ["Cash-Out", "Skip to Guild Hall", "Skip to Guild Hall", "-"],
-            ["Guild Hall", "Buy / Next Day", "-", "Next Day"],
-            ["Win / Game Over", "-", "-", "New Run"]
+            [
+              "Title",
+              "-",
+              "Rules card",
+              "Begin"
+            ],
+            [
+              "Rules card",
+              "-",
+              "Back",
+              "Begin"
+            ],
+            [
+              "Camp",
+              "Call a hero, or his ability",
+              "Go home",
+              "-"
+            ],
+            [
+              "Peek",
+              "Let in",
+              "Refuse",
+              "-"
+            ],
+            [
+              "Recall",
+              "Send home",
+              "Back",
+              "-"
+            ],
+            [
+              "Summon",
+              "Call",
+              "Back",
+              "-"
+            ],
+            [
+              "Dragon attack",
+              "Go on",
+              "-",
+              "-"
+            ],
+            [
+              "Who rests",
+              "This one rests",
+              "-",
+              "-"
+            ],
+            [
+              "Day is over",
+              "Skip",
+              "Skip",
+              "-"
+            ],
+            [
+              "Guild hall",
+              "Hire, buy or go on",
+              "-",
+              "Next day"
+            ],
+            [
+              "Win or game over",
+              "-",
+              "-",
+              "Play again"
+            ]
           ]
         }
       ]
@@ -107,23 +170,23 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "Every run lasts up to **20 Days**. Each day follows the same crisp loop from the Dungeon Gate to the Guild Hall:"
+          "text": "A run lasts up to **20 days**. Each day goes like this:"
         },
         {
           "kind": "list",
           "ordered": true,
           "items": [
-            "**Morning Shuffle:** Your entire Guild Roster (minus any adventurer resting from yesterday's bust) is shuffled into today's draw pile.",
-            "**Dungeon Gate:** Press **A** to draw adventurers into open party slots (starts at 5, max 12), or to use the selected adventurer's ability.",
-            "**Cash Out or Bust:** Press **B** to Retreat safely. **BANKED** shows the Fame & Gold you brought home. If the **Hoard reaches 6**, it's a bust!",
-            "**Guild Hall:** Spend banked Fame on new recruits or Legendary Heroes, spend Gold on **+1 Slot** camp upgrades, then press **START** for the next day."
+            "**Morning:** every hero of the guild waits outside the gate. Only one who was sent to rest stays away.",
+            "**Camp:** **A** calls the next hero. He adds his Fame and Gold to **TODAY**.",
+            "**Home:** **B** takes the heroes home and today's haul is yours. At **six teeth** of danger the dragon attacks and it is lost.",
+            "**Guild hall:** hire heroes with Fame, buy beds with Gold, then **START** for the next day."
           ]
         },
         {
           "kind": "callout",
           "tone": "tip",
-          "title": "Auto Cash-Out",
-          "text": "Fill every open camp slot without busting and your party heads home and banks everything on its own. If your pile is empty, pressing **A** also takes them home."
+          "title": "Going home",
+          "text": "When the camp is full, the heroes go home by themselves. When nobody is left outside, **A** or **B** takes them home."
         }
       ]
     },
@@ -133,17 +196,17 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "At the start of an expedition, your party stands empty at the Dungeon Gate. Pressing **A** calls the next adventurer from your shuffled pile, who marches from the gate on the left into the next open slot."
+          "text": "In the morning the camp is empty and the gate is closed. Each **A** opens it, and the next hero walks in and takes his place."
         },
         {
           "kind": "img",
           "src": "img/expedition.png",
-          "caption": "Day 1: two Squires are in camp, the Hoard is 0/6 and the Dragon sleeps.",
+          "caption": "A Squire walks in. The danger is at 3 of 6.",
           "frame": "screenshot"
         },
         {
           "kind": "p",
-          "text": "Your starting Guild Roster holds **10 cards**: 4 Squires, 2 Peddlers, and 4 Treasure Hunters. You begin with **5 party slots**, shown as SLOTS:00/05 at the top of the screen. Whenever you feel the Dragon stirring, press **B** to **Retreat** and lock in your gains!"
+          "text": "Your guild starts with **10 heroes**: 4 Squires, 2 Peddlers and 4 Treasure Hunters. The camp starts with **5 beds**. A padlock marks a place you have no bed for yet."
         }
       ]
     },
@@ -154,83 +217,127 @@
         {
           "kind": "img",
           "src": "img/info_bar.png",
-          "caption": "A Herald is selected. Her pip is lit and the pile has cards left, so the bar says [A] USE.",
+          "caption": "The Scout is pointed at: the panel says what he does, and A reads PEEK.",
           "frame": "screenshot"
         },
         {
-          "kind": "p",
-          "text": "Everything you need for the next gamble is on screen:"
-        },
-        {
           "kind": "table",
-          "head": ["Look For", "What It Tells You"],
+          "head": [
+            "Look For",
+            "What It Tells You"
+          ],
           "rows": [
-            ["FAME / GOLD", "Your bank plus today's haul so far"],
-            ["SLOTS", "Adventurers in camp / open slots"],
-            ["SLEEP! ALERT! SWOOP!", "The Dragon's mood"],
-            ["H: and the eye", "Hoard bar. The eye opens at Hoard 5"],
-            ["DK:", "Cards left in today's pile"],
-            ["RISK:", "How many of those cards would bust you right now"],
-            ["Name bar", "Fame, Gold and ability of the newest or selected adventurer"]
+            [
+              "Top line",
+              "The day, and the Fame and Gold you own"
+            ],
+            [
+              "Portrait",
+              "The hero who came last, or the one you point at"
+            ],
+            [
+              "First line",
+              "His name, Fame and Gold"
+            ],
+            [
+              "Second line",
+              "What he does, or the ATTACK RISK"
+            ],
+            [
+              "TODAY",
+              "The camp's haul. Not safe yet"
+            ],
+            [
+              "DANGER",
+              "Six teeth: five wake the dragon, six bring the attack"
+            ],
+            [
+              "Crests",
+              "Legends in the camp. Four win"
+            ]
           ]
         },
         {
           "kind": "callout",
           "tone": "tip",
-          "title": "Do the Math",
-          "text": "RISK:03 with DK:09 means 3 of your 9 cards wake the Dragon. That is one chance in three!"
+          "title": "Attack risk",
+          "text": "**ATTACK RISK 3 OF 18** means that 3 of the 18 heroes still outside would bring the attack."
         }
       ]
     },
     {
-      "title": "Fame, Gold & the Hoard",
+      "title": "Fame, Gold & Danger",
       "banner": "accent",
       "blocks": [
         {
           "kind": "p",
-          "text": "Every adventurer in the dungeon adds to today's totals. A bust costs you only today's haul. Your bank is safe. **Fame** buys new recruits and Legendary Heroes; **Gold** expands your Camp Capacity."
+          "text": "Every hero in the camp adds to today's haul. **Danger** is the gold in the camp, less one for every **Quartermaster** and **Paladin**."
         },
         {
           "kind": "table",
-          "head": ["Stat", "What It Does", "On Safe Retreat", "On Dragon Bust"],
+          "head": [
+            "",
+            "What it does",
+            "Home safe",
+            "Dragon attack"
+          ],
           "rows": [
-            ["Fame", "Hires recruits", "Added to Bank", "Today's is lost"],
-            ["Gold", "Buys camp slots", "Added to Bank", "Today's is lost"],
-            ["Hoard", "Wakes the Dragon at 6", "Back to 0 tomorrow", "Back to 0 tomorrow"]
+            [
+              "Fame",
+              "Hires heroes",
+              "Yours to keep",
+              "Today's is lost"
+            ],
+            [
+              "Gold",
+              "Buys camp beds",
+              "Yours to keep",
+              "Today's is lost"
+            ],
+            [
+              "Danger",
+              "Attack at 6",
+              "0 tomorrow",
+              "0 tomorrow"
+            ]
           ]
         },
         {
           "kind": "callout",
           "tone": "warning",
-          "title": "Watch Your Bard Upkeep!",
-          "text": "Each Bard takes **1 Gold** from the day's total (which also lowers the Hoard by 1). If your expedition's total Gold is negative at cash-out, you lose **5 Fame** per unpaid Gold!"
+          "title": "A Bard costs Gold",
+          "text": "He takes **1 Gold** from today's haul, which also takes one tooth off. If the camp has no gold for him, going home costs **5 Fame** for each unpaid Gold."
         }
       ]
     },
     {
-      "title": "The Wandering Dragon",
+      "title": "The Dragon",
       "banner": "primary",
       "blocks": [
         {
           "kind": "p",
-          "text": "**Effective Hoard** equals total Gold in the room minus any **-1 Hoard** passives (Quartermasters and Paladins), floored at 0. At **Hoard 5**, the Dragon lifts its head, spreads its wings and the screen shows **ALERT!**"
+          "text": "At **five teeth** the dragon wakes: a red alarm flashes and he lifts his head. At **six** he attacks."
         },
         {
           "kind": "img",
           "src": "img/dragon_warn.png",
-          "caption": "Hoard 5/6 and ALERT! RISK:03 of DK:09 cards would bust this party.",
+          "caption": "Five teeth: the dragon is awake.",
           "frame": "screenshot"
         },
         {
           "kind": "img",
           "src": "img/dragon_bust.png",
-          "caption": "Dragon Bust! Today's haul is gone. Pick one adventurer to rest tomorrow.",
+          "caption": "The attack. Today's haul is gone; what you own is safe.",
           "frame": "screenshot"
+        },
+        {
+          "kind": "p",
+          "text": "Then you choose one hero of the camp to rest. He stays away tomorrow."
         }
       ]
     },
     {
-      "title": "Meet the Adventurers (1/2)",
+      "title": "Meet the Heroes (1/2)",
       "banner": "secondary",
       "blocks": [
         {
@@ -239,34 +346,40 @@
           "items": [
             {
               "name": "Squire (2 Fame)",
-              "text": "+1 Fame, 0 Gold. Reliable starter (4 in starting deck, up to 4 more in shop)."
+              "text": "+1 Fame. Earns Fame and makes no noise.",
+              "img": "img/face_squire.png"
             },
             {
               "name": "Peddler (3 Fame)",
-              "text": "0 Fame, +1 Gold. Modest coin earner (2 in starting deck, up to 4 more in shop)."
+              "text": "+1 Gold. The dragon hears every coin.",
+              "img": "img/face_peddler.png"
             },
             {
-              "name": "Treasure Hunter (Starter)",
-              "text": "+2 Fame, +2 Gold. Greedy! High early Fame, fast Hoard spike. Starter-only (4 copies)."
+              "name": "Treasure Hunter",
+              "text": "+2 Fame, +2 Gold. In the guild from the start; cannot be hired.",
+              "img": "img/face_treasure_hunter.png"
             },
             {
               "name": "Scout (4 Fame)",
-              "text": "+1 Fame, 0 Gold. Ability: Peek—preview the next draw and Admit or Refuse it."
+              "text": "+1 Fame. Shows who comes next: let him in or send him away.",
+              "img": "img/face_scout.png"
             },
             {
               "name": "Captain (5 Fame)",
-              "text": "0 Fame, 0 Gold. Ability: Recall—send any party member (even self) home."
+              "text": "Sends one hero home early. Good when danger is high.",
+              "img": "img/face_captain.png"
             },
             {
               "name": "Quartermaster (5 Fame)",
-              "text": "+1 Fame, 0 Gold. Passive: -1 Hoard, calming the Dragon's greed."
+              "text": "+1 Fame. Counts the gold very quietly: danger 1 less.",
+              "img": "img/face_quartermaster.png"
             }
           ]
         }
       ]
     },
     {
-      "title": "Meet the Adventurers (2/2)",
+      "title": "Meet the Heroes (2/2)",
       "banner": "secondary",
       "blocks": [
         {
@@ -275,54 +388,60 @@
           "items": [
             {
               "name": "Bard (6 Fame)",
-              "text": "+2 Fame, -1 Gold upkeep. Lowers Hoard by 1, but unpaid Gold costs 5 Fame each."
+              "text": "+2 Fame, -1 Gold. Sings for Fame and wants one Gold a day.",
+              "img": "img/face_bard.png"
             },
             {
               "name": "Herald (7 Fame)",
-              "text": "0 Fame, 0 Gold. Ability: Summon—pick any remaining unit from your draw pile."
+              "text": "Calls the hero you want out of the deck into the camp.",
+              "img": "img/face_herald.png"
             },
             {
               "name": "Hornblower (6 Fame)",
-              "text": "+1 Fame, +1 Gold. Ability: Regroup—return the room to the pile and reshuffle."
+              "text": "+1 Fame, +1 Gold. Sends the whole camp back into the deck.",
+              "img": "img/face_hornblower.png"
             },
             {
               "name": "Merchant Prince (8 Fame)",
-              "text": "0 Fame, +3 Gold. Massive Gold engine for camp upgrades—watch the Hoard!"
+              "text": "+3 Gold. The dragon hears all three.",
+              "img": "img/face_merchant_prince.png"
             },
             {
               "name": "Paladin (30 Fame)",
-              "text": "+2 Fame, 0 Gold. Legendary Hero! Passive: -1 Hoard. No purchase limit."
+              "text": "+2 Fame, one crest. A legend who calms the dragon: danger 1 less.",
+              "img": "img/face_paladin.png"
             },
             {
               "name": "Dragonbane (22 Fame)",
-              "text": "+1 Fame, +2 Gold. Legendary Hero! Cheaper to hire, but adds +2 Gold greed."
+              "text": "+1 Fame, +2 Gold, one crest. A legend who brings two gold.",
+              "img": "img/face_dragonbane.png"
             }
           ]
         }
       ]
     },
     {
-      "title": "Adventurer Abilities",
+      "title": "Hero Abilities",
       "banner": "accent",
       "blocks": [
         {
           "kind": "p",
-          "text": "Specialists with an unspent ability show a bright yellow **pip** at the top-left of their slot. Move the brackets there with the **D-Pad** and press **A** when the bar says **[A] USE**. Peek and Summon need a card in the pile: without one the bar says **[A] DRAW**. Each card's ability is **once per expedition** (even after Regroup). Changed your mind about Recall or Summon? Press **B** and the ability stays unspent."
+          "text": "A **star** marks a hero who has not used his ability today. Point at him and press **A**. Each hero can use it once a day."
         },
         {
           "kind": "img",
           "src": "img/peek.png",
-          "caption": "The Scout spots a Quartermaster next in line. Press A to admit or B to refuse.",
+          "caption": "The Scout sees a Treasure Hunter at the gate.",
           "frame": "screenshot"
         },
         {
           "kind": "list",
           "ordered": false,
           "items": [
-            "**Peek (Scout):** Reveal the top card of the pile. Press **A** to admit or **B** to turn them away for the day.",
-            "**Recall (Captain):** Pick any unit in the room to send home, and today's Fame, Gold, and Hoard are counted again without them. Careful: losing a Quartermaster, Paladin, or Bard can raise the Hoard, which can wake the Dragon or even bust the day.",
-            "**Summon (Herald):** Browse your remaining draw pile and call any unit directly into an open slot. Use Left/Right to browse.",
-            "**Regroup (Hornblower):** Shuffle all current room units back into the draw pile to reset Hoard."
+            "**Peek (Scout):** see who comes next. **A** lets him in, **B** sends him away for the day.",
+            "**Recall (Captain):** send one hero of the camp home. Haul and danger are counted again without him, so losing a Quartermaster or Paladin raises the danger. **B** goes back.",
+            "**Summon (Herald):** call any hero still outside. Left and Right browse; **B** goes back.",
+            "**Blow horn (Hornblower):** the whole camp goes back outside, and today's haul and danger start at 0 again."
           ]
         }
       ]
@@ -333,27 +452,52 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "After every expedition, you return to the **Guild Hall**. Press **Up/Down** to scroll through 13 lines and **A** to buy. On the last line, **NEXT DAY**, A begins the next day instead. **START** does that from every line. The box below the list explains the item you are on."
+          "text": "After every day you are in the **guild hall**, where the guild master hires out heroes. **Up** and **Down** choose a hero, a bed or the next day; **A** hires or buys, and what is not possible says why. **START** goes to the next day from every line."
         },
         {
           "kind": "img",
           "src": "img/guild_hall.png",
-          "caption": "F: is a price in Fame, X4 is how many are left, and [OK] means you can afford it.",
+          "caption": "The price in Fame, how many you have, and the face of the hero on the line.",
           "frame": "screenshot"
         },
         {
           "kind": "table",
-          "head": ["Camp Upgrade", "Cost (Gold)", "Camp Upgrade", "Cost (Gold)"],
+          "head": [
+            "Camp Beds",
+            "Cost (Gold)",
+            "Camp Beds",
+            "Cost (Gold)"
+          ],
           "rows": [
-            ["5 -> 6 Slots", "2 Gold", "9 -> 10 Slots", "6 Gold"],
-            ["6 -> 7 Slots", "3 Gold", "10 -> 11 Slots", "7 Gold"],
-            ["7 -> 8 Slots", "4 Gold", "11 -> 12 Slots", "8 Gold"],
-            ["8 -> 9 Slots", "5 Gold", "Max Capacity", "12 Slots"]
+            [
+              "5 -> 6",
+              "2",
+              "9 -> 10",
+              "6"
+            ],
+            [
+              "6 -> 7",
+              "3",
+              "10 -> 11",
+              "7"
+            ],
+            [
+              "7 -> 8",
+              "4",
+              "11 -> 12",
+              "8"
+            ],
+            [
+              "8 -> 9",
+              "5",
+              "Most",
+              "12 beds"
+            ]
           ]
         },
         {
           "kind": "p",
-          "text": "**STATUS** says **[OK]**, **LOW** (you are short) or **SOLD**. You can hire **4 of each** recruit in a run, but **Legendary Heroes** are **INF**: no limit! Camp slots cost **G:** (Gold)."
+          "text": "Each recruit can be hired **4 times** in a run. **Paladin** and **Dragonbane** have no limit. A guild holds **40** heroes."
         }
       ]
     },
@@ -362,48 +506,49 @@
       "banner": "accent",
       "blocks": [
         {
-          "kind": "art",
-          "id": "legendary_heroes",
-          "caption": "A Paladin and Dragonbane stand ready to claim the vault.",
-          "float": "right"
-        },
-        {
           "kind": "p",
-          "text": "To win **Guild & Greed**, you must hire **Legendary Heroes** (**Paladin** at 30 Fame or **Dragonbane** at 22 Fame) and finish a **single non-busted expedition** with **4 or more Legendary Heroes** in camp together by Day 20! Get the fourth one in, then Retreat."
+          "text": "**Paladin** and **Dragonbane** wear a crest. Have **four crests** in the camp on one day and go home: you win."
         },
         {
           "kind": "img",
           "src": "img/victory.png",
-          "caption": "YOU WIN! Four Legendary Heroes came home together on Day 19.",
+          "caption": "Four crests in one camp.",
           "frame": "screenshot"
         },
         {
           "kind": "callout",
           "tone": "warning",
-          "title": "Day 20 Deadline",
-          "text": "The last morning warns you: **FINAL DAY! GET 4 HEROES**. Leave the Guild Hall after Day 20 without a win and the Guild Charter expires. That is **GAME OVER**. Press **START** to try again."
+          "title": "Day 20",
+          "text": "Day 20 is the last. Leave the guild hall after it without a win and the time is up."
+        },
+        {
+          "kind": "img",
+          "src": "img/gameover.png",
+          "caption": "Time is up. START plays again.",
+          "frame": "screenshot"
         }
       ]
     },
     {
-      "title": "Guildmaster's Tips",
+      "title": "Tips",
       "banner": "secondary",
       "blocks": [
-        {
-          "kind": "art",
-          "id": "greedy_party",
-          "caption": "Too many Treasure Hunters in one room is a recipe for a Dragon Swoop!",
-          "float": "left"
-        },
         {
           "kind": "list",
           "ordered": false,
           "items": [
-            "**Upgrade Camp Early:** Spend early Gold on 6-8 party slots so you have room to draw into your Heroes later.",
-            "**Tame the Hoard:** Pair **Quartermasters** and **Paladins** (-1 Hoard) or **Bards** (-1 Gold) with greedy **Dragonbanes** (+2 Gold).",
-            "**Use Bench Strategically:** If you bust, bench a Treasure Hunter so they sit out tomorrow's draw pile!",
-            "**Herald + Summon:** A Herald can pull a missing Legendary Hero straight from the pile to clinch Victory."
+            "**Go home early.** A small haul you keep is better than a big one you lose.",
+            "**Buy beds** in time, so there is room for four crests.",
+            "**Quartermasters and Paladins** take a tooth off: they go well with Treasure Hunters and Dragonbanes.",
+            "**After an attack,** resting a Treasure Hunter keeps him out of tomorrow's deck.",
+            "**A Herald** can call the last legend you need."
           ]
+        },
+        {
+          "kind": "img",
+          "src": "img/rest.png",
+          "caption": "After an attack you choose who rests.",
+          "frame": "screenshot"
         }
       ]
     },
@@ -430,36 +575,9 @@
         },
         {
           "kind": "p",
-          "text": "Lintner Lab Games warrants to the original Guildmaster that this MMC3 cartridge shall be free from defects in Dragon-proofing for 90 days from purchase. This warranty does not cover Fame lost to unpaid Bard upkeep, benched Treasure Hunters, or pushing your luck at Hoard 5/6."
+          "text": "Lintner Lab Games warrants to the original Guildmaster that this MMC3 cartridge shall be free from defects in Dragon-proofing for 90 days from purchase. This warranty does not cover Fame lost to unpaid Bard upkeep, benched Treasure Hunters, or pushing your luck at five teeth."
         }
       ]
-    }
-  ],
-  "art_requests": [
-    {
-      "id": "cover",
-      "subject": "A charismatic Guildmaster in a crimson cloak holding a ledger and lantern at a stone dungeon archway, flanked by a green-hooded Scout with a bow and a bandana-wearing Treasure Hunter clutching a pickaxe and overflowing coinbag; high in the dark stone vault behind them, a crimson-and-amber horned Dragon opens one glowing yellow eye.",
-      "aspect": "portrait"
-    },
-    {
-      "id": "guild_hall_scene",
-      "subject": "A bustling cartoon fantasy Guild Hall tavern counter where a blue-hooded Quartermaster unrolls a scroll and a crowned Merchant Prince jingles a heavy coinbag while adventurers line up for contracts.",
-      "aspect": "landscape"
-    },
-    {
-      "id": "greedy_party",
-      "subject": "Comical cartoon of four bandana-wearing Treasure Hunters in crimson tunics trying to tiptoe past a sleeping red Dragon while their pickaxes and gold coins clatter loudly.",
-      "aspect": "square"
-    },
-    {
-      "id": "wandering_dragon",
-      "subject": "A fierce yet goofy cartoon crimson-and-amber Wandering Dragon with curved yellow horns and spread wings swooping down from a stone archway as tiny adventurers scramble for the door.",
-      "aspect": "square"
-    },
-    {
-      "id": "legendary_heroes",
-      "subject": "Heroic cartoon duo: a haloed Paladin in blue robes raising a golden mace beside a fierce Dragonbane in a horned dragonhelm wielding a long spear.",
-      "aspect": "portrait"
     }
   ]
 }
