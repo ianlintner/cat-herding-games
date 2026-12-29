@@ -26,6 +26,7 @@ const MIME: Record<string, string> = {
   '.nes': 'application/octet-stream',
   '.wasm': 'application/wasm',
   '.pck': 'application/octet-stream',
+  '.gz': 'application/octet-stream',
 };
 
 /**

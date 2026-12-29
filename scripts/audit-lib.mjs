@@ -18,6 +18,7 @@ export const VIEWPORTS = {
 
 /** Download budgets in bytes, seeded from the 2026-12-27 live audit. */
 export const BYTE_BUDGETS = {
+  'gnome-rangers': 35_000_000, // pre-gzipped Godot export; decimal MB
   'space-tycoon': 55 * 1024 * 1024, // ~50 MB of game + CDN audio on a cold load
   'shark-city-showdown': 66 * 1024 * 1024, // ~62 MB Godot export
 };
@@ -25,6 +26,7 @@ export const DEFAULT_BYTE_BUDGET = 1024 * 1024; // everything else stays under 1
 
 /** The control a player presses first on each game's own page and in its cabinet. */
 export const START_SELECTORS = {
+  'gnome-rangers': 'canvas#canvas',
   'nyan-noodle': 'canvas',
   'monster-league-arcade': '.gsn-setup__kick',
   'space-tycoon': '.game-frame__play:visible, .hero-play:visible, canvas:visible',
@@ -40,6 +42,8 @@ export const START_SELECTORS = {
 
 /** A game's own modal must be dismissed before its start control is reachable. */
 export const PRE_START_DISMISS = {
+  'gnome-rangers:phone-portrait': '#play-anyway',
+  'gnome-rangers:phone-landscape': '#play-anyway',
   'primordial-swamp:phone-portrait': '#ps-continue-portrait',
   // Space Tycoon shows a "rotate or Full Screen" overlay in portrait that
   // intercepts canvas clicks until it is dismissed.
@@ -143,6 +147,8 @@ export function canvasClicksRequired(slug) {
 }
 
 export const AFTER_START_KEYS = {
+  // Confirm the focused New Game button after the canvas has focus.
+  'gnome-rangers': ['Enter'],
   'space-tycoon': ['Enter'],
   // The Godot title click only reaches fighter selection; Enter reaches play
   // in both the standalone page and the cabinet iframe (see smoke.spec.ts).
@@ -167,6 +173,7 @@ export function startSteps(slug, mode) {
  * primary start control must be gone while the game screen is still visible.
  */
 export const START_PROOF = {
+  'gnome-rangers': { hook: '__gr.state', values: ['playing'] },
   'shark-city-showdown': { hook: '__fcb.mode', values: ['play'] },
   'monster-league-arcade': { hook: '__mlf.mode', values: ['PICK', 'PRE_SNAP', 'LIVE'] },
   // Phaser games: the active scene name is the game's own state. A scene

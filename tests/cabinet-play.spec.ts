@@ -8,7 +8,7 @@ const games: { slug: string; title: string }[] = meta.games;
 
 const NES = new Set(['cat-herding', '8bitspace', 'pawfall', 'guild-and-greed']);
 // Void Relic is a DOM/SVG roguelike with a 16:9 layout, not a tall page game.
-const WIDE = new Set(['nyan-noodle', 'primordial-swamp', 'shark-city-showdown', 'void-relic']);
+const WIDE = new Set(['nyan-noodle', 'primordial-swamp', 'shark-city-showdown', 'void-relic', 'gnome-rangers']);
 const PAGE = new Set(['monster-league-arcade', 'space-tycoon', 'astrolog']);
 const SIZES = [
   { width: 1366, height: 768 },
@@ -91,12 +91,12 @@ async function frameBox(page: import('@playwright/test').Page) {
 // The iframe must fill the CRT exactly (no default 300x150 box, no border) in
 // every layout, including the <=960px and touch fallbacks.
 async function expectGameFillsScreen(page: import('@playwright/test').Page, label: string) {
-  const screen = await frameBox(page);
   const inner = await page.evaluate(() => {
     const frame = document.getElementById('game-frame') as HTMLIFrameElement;
     const rect = frame.getBoundingClientRect();
     const cs = getComputedStyle(frame);
     return {
+      screen: document.querySelector('#crt-screen')!.getBoundingClientRect().toJSON(),
       w: rect.width,
       h: rect.height,
       border: Math.max(
@@ -107,6 +107,7 @@ async function expectGameFillsScreen(page: import('@playwright/test').Page, labe
       ),
     };
   });
+  const { screen } = inner;
   expect(inner.border, `${label}: iframe has no border`).toBe(0);
   expect(inner.w, `${label}: iframe width matches #crt-screen`).toBeCloseTo(screen.width, 0);
   expect(inner.h, `${label}: iframe height matches #crt-screen`).toBeCloseTo(screen.height, 0);
@@ -114,44 +115,52 @@ async function expectGameFillsScreen(page: import('@playwright/test').Page, labe
   expect(screen.height, `${label}: screen has real size`).toBeGreaterThan(150);
 }
 
+// Run the same layout checks on the warmed 3D game below. Keep one live
+// renderer through the three resizes, rather than making the geometry and
+// screenshot batches wait on four separate software WebGL cold starts.
+const rangers = games.find((game) => game.slug === 'gnome-rangers')!;
+const otherGames = games.filter((game) => game !== rangers);
+async function expectPlayLayout(page: import('@playwright/test').Page, game: (typeof games)[number]) {
+  const { box, stage, scroll } = await page.evaluate(() => ({
+    box: document.querySelector('#crt-screen')!.getBoundingClientRect().toJSON(),
+    stage: document.querySelector('#cabinet-viewport')!.getBoundingClientRect().toJSON(),
+    scroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
+  }));
+  const vp = page.viewportSize()!;
+  expect(scroll.w, `${game.slug}: no horizontal page scroll`).toBeLessThanOrEqual(vp.width);
+  expect(scroll.h, `${game.slug}: no vertical page scroll`).toBeLessThanOrEqual(vp.height);
+  expect(box.x, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage.x - 2);
+  expect(box.y, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage.y - 2);
+  expect(box.x + box.width, `${game.slug}: right edge inside stage`).toBeLessThanOrEqual(stage.x + stage.width + 2);
+  expect(box.y + box.height, `${game.slug}: bottom edge inside stage`).toBeLessThanOrEqual(stage.y + stage.height + 2);
+  // The whole stage (bezels, marquee, deck) must stay inside the window,
+  // not just the document scroll box.
+  expect(stage.x, `${game.slug}: stage starts on screen`).toBeGreaterThanOrEqual(-2);
+  expect(stage.y, `${game.slug}: stage top on screen`).toBeGreaterThanOrEqual(-2);
+  expect(stage.x + stage.width, `${game.slug}: stage right edge on screen`).toBeLessThanOrEqual(vp.width + 2);
+  expect(stage.y + stage.height, `${game.slug}: stage bottom edge on screen`).toBeLessThanOrEqual(vp.height + 2);
+  if (NES.has(game.slug)) {
+    expect(box.height, `${game.slug}: NES screen height >= 78% of window`).toBeGreaterThanOrEqual(vp.height * 0.78);
+    expect(box.width / box.height, `${game.slug}: NES 256:240 shape`).toBeCloseTo(256 / 240, 2);
+  } else if (WIDE.has(game.slug)) {
+    // Card criterion: 85% of stage width OR 78% of window height.
+    const wide = box.width >= stage.width * 0.85 || box.height >= vp.height * 0.78;
+    expect(wide, `${game.slug}: wide screen fills width or height`).toBe(true);
+    expect(box.width / box.height, `${game.slug}: 16:9 shape`).toBeCloseTo(16 / 9, 2);
+  } else {
+    expect(PAGE.has(game.slug), `${game.slug}: known page-style game`).toBe(true);
+    expect(box.height, `${game.slug}: page-style screen is tall`).toBeGreaterThan(vp.height * 0.6);
+  }
+  await expectGameFillsScreen(page, `${game.slug} at ${vp.width}x${vp.height}`);
+}
+
 test.describe('cabinet Play view (desktop)', () => {
   for (const { width, height } of SIZES) {
     test(`screen fills the window without page scroll at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      for (const game of games) {
+      for (const game of otherGames) {
         await openGame(page, game.slug);
-        const box = await frameBox(page);
-        const vp = page.viewportSize()!;
-        const scroll = await page.evaluate(() => ({
-          w: document.documentElement.scrollWidth,
-          h: document.documentElement.scrollHeight,
-        }));
-        expect(scroll.w, `${game.slug}: no horizontal page scroll`).toBeLessThanOrEqual(vp.width);
-        expect(scroll.h, `${game.slug}: no vertical page scroll`).toBeLessThanOrEqual(vp.height);
-        const stage = await page.locator('#cabinet-viewport').boundingBox();
-        expect(box.x, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage!.x - 2);
-        expect(box.y, `${game.slug}: screen inside the stage`).toBeGreaterThanOrEqual(stage!.y - 2);
-        expect(box.x + box.width, `${game.slug}: right edge inside stage`).toBeLessThanOrEqual(stage!.x + stage!.width + 2);
-        expect(box.y + box.height, `${game.slug}: bottom edge inside stage`).toBeLessThanOrEqual(stage!.y + stage!.height + 2);
-        // The whole stage (bezels, marquee, deck) must stay inside the window,
-        // not just the document scroll box.
-        expect(stage!.x, `${game.slug}: stage starts on screen`).toBeGreaterThanOrEqual(-2);
-        expect(stage!.y, `${game.slug}: stage top on screen`).toBeGreaterThanOrEqual(-2);
-        expect(stage!.x + stage!.width, `${game.slug}: stage right edge on screen`).toBeLessThanOrEqual(vp.width + 2);
-        expect(stage!.y + stage!.height, `${game.slug}: stage bottom edge on screen`).toBeLessThanOrEqual(vp.height + 2);
-        if (NES.has(game.slug)) {
-          expect(box.height, `${game.slug}: NES screen height >= 78% of window`).toBeGreaterThanOrEqual(vp.height * 0.78);
-          expect(box.width / box.height, `${game.slug}: NES 256:240 shape`).toBeCloseTo(256 / 240, 2);
-        } else if (WIDE.has(game.slug)) {
-          // Card criterion: 85% of stage width OR 78% of window height.
-          const wide = box.width >= stage!.width * 0.85 || box.height >= vp.height * 0.78;
-          expect(wide, `${game.slug}: wide screen fills width or height`).toBe(true);
-          expect(box.width / box.height, `${game.slug}: 16:9 shape`).toBeCloseTo(16 / 9, 2);
-        } else {
-          expect(PAGE.has(game.slug), `${game.slug}: known page-style game`).toBe(true);
-          expect(box.height, `${game.slug}: page-style screen is tall`).toBeGreaterThan(vp.height * 0.6);
-        }
-        await expectGameFillsScreen(page, `${game.slug} at ${width}x${height}`);
+        await expectPlayLayout(page, game);
       }
     });
   }
@@ -492,24 +501,94 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('#rail-toggle')).toBeHidden();
   });
 
+  function bindings(page: import('@playwright/test').Page) {
+    // Read the rendered <dt>key</dt><dd>action</dd> pairs so a row can only
+    // pass by pairing the right key with the right action.
+    return page.evaluate(() => {
+      const dl = document.getElementById('cab-legend')!;
+      const dts = Array.from(dl.querySelectorAll('dt')).map((e) => e.textContent ?? '');
+      const dds = Array.from(dl.querySelectorAll('dd')).map((e) => e.textContent ?? '');
+      return dts.map((k, i) => [k, dds[i] ?? ''] as [string, string]);
+    });
+  }
+
+  test('Gnome Rangers fits the whole HUD into Full Cab and releases sizing on switch', async ({ page }) => {
+    // Same budget as the cold-play test. On SwiftShader each frame of the
+    // 3D game can take seconds; wait for the real title rather than a timer.
+    test.setTimeout(600_000);
+    await page.setViewportSize(SIZES[0]);
+    await openGame(page, rangers.slug);
+    await page.waitForFunction(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('#game-frame')!;
+      return (frame.contentWindow as any)?.__godotReady === true;
+    }, null, { timeout: 240_000 });
+    // Visit the rail-open size too, then return to the small laptop for
+    // the before/after pair. Let the ResizeObservers deliver the new size.
+    for (const size of [...SIZES, SIZES[0]]) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expectPlayLayout(page, rangers);
+      if (size.width === 1920) {
+        await expect(page.locator('#cab-legend')).toBeVisible({ timeout: 30_000 });
+        expect(await bindings(page)).toEqual([
+          ['W A S D', 'Move'],
+          ['Mouse / arrows', 'Look'],
+          ['Shift', 'Sprint'],
+          ['Space', 'Dodge'],
+          ['Left click', 'Light attack'],
+          ['Right click', 'Heavy attack'],
+          ['Hold Q + left click', 'Fire bow'],
+          ['Middle click', 'Lock on'],
+          ['Wheel', 'Cycle target'],
+          ['E', 'Rest / interact / mount / dismount'],
+          ['C', 'Whistle for cat'],
+          ['R', 'Drink Acorn Flask'],
+          ['Esc', 'Pause'],
+        ]);
+      }
+    }
+    const shot = (name: string) => page.screenshot({ path: `test-results/cabinet-${name}.png`, animations: 'disabled' });
+    await shot(`play-${rangers.slug}-1366x768-after`);
+    await page.locator('#btn-view').click();
+    await page.waitForFunction(() => document.body.classList.contains('full-cab'));
+    // The controls card ends at y=556; the camp prompt begins 156px from
+    // the bottom. Merely fitting the iframe to the glass crops the menu.
+    await page.waitForFunction(() => {
+      const game = document.querySelector<HTMLIFrameElement>('#game-frame')!.contentWindow!;
+      return game.innerWidth >= 768 && game.innerHeight >= 720 && (game as any).__godotReady;
+    }, null, { timeout: 60_000 });
+    await expectGameFillsScreen(page, 'Gnome Rangers in Full Cab');
+    await shot(`fullcab-${rangers.slug}-1366x768-before`);
+    await page.locator('#btn-view').click();
+    await page.waitForFunction(() => document.body.classList.contains('play-view'));
+    await expectPlayLayout(page, rangers);
+    await page.locator('#btn-view').click();
+    await page.waitForFunction(() => document.body.classList.contains('full-cab'));
+    const viewport = () => page.locator('#game-frame').evaluate((frame: HTMLIFrameElement) => {
+      const game = frame.contentWindow!;
+      return { width: game.innerWidth, height: game.innerHeight };
+    });
+    await page.locator('#cab-switcher').selectOption('pawfall');
+    await page.waitForFunction(() => (window as any).__cabinetReady === 'pawfall');
+    const glass = await frameBox(page);
+    expect((await viewport()).width).toBeCloseTo(glass.width, 0);
+    expect((await viewport()).height).toBeCloseTo(glass.height, 0);
+    // This NES cartridge's decorative Full Cab window is only 137px
+    // high at 1366×768. Switching back must restore a full-size Play view.
+    await page.locator('#btn-view').click();
+    await expect(page.locator('body')).toHaveClass(/play-view/);
+    await expectGameFillsScreen(page, 'next NES cartridge in Play view');
+  });
+
   test('non-NES legends show configured keyboard bindings', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
     await openGame(page, 'cat-herding');
     await page.evaluate(() => localStorage.setItem('chg-rail', 'open'));
     const legend = page.locator('#cab-legend');
-    // Read the rendered <dt>key</dt><dd>action</dd> pairs so a row can only
-    // pass by pairing the right key with the right action.
-    const pairs = () =>
-      page.evaluate(() => {
-        const dl = document.getElementById('cab-legend')!;
-        const dts = Array.from(dl.querySelectorAll('dt')).map((e) => e.textContent ?? '');
-        const dds = Array.from(dl.querySelectorAll('dd')).map((e) => e.textContent ?? '');
-        return dts.map((k, i) => [k, dds[i] ?? ''] as [string, string]);
-      });
-
     // Monster League: configured controls (games-meta.json) → real keys.
     await openGame(page, 'monster-league-arcade');
-    expect(await pairs()).toEqual([
+    expect(await bindings(page)).toEqual([
       ['W S A D', 'Move'],
       ['J', 'A'],
       ['K', 'B'],
@@ -522,7 +601,7 @@ test.describe('cabinet Play view (desktop)', () => {
     // M mutes globally; menus/map are pointer-driven (the NAVIGATION key map
     // is never wired up, so no arrow/WASD "Navigate" row may appear).
     await openGame(page, 'primordial-swamp');
-    expect(await pairs()).toEqual([
+    expect(await bindings(page)).toEqual([
       ['1 / A', 'Attack'],
       ['2 / D', 'Defend'],
       ['3 / S', 'Ability'],
@@ -531,11 +610,11 @@ test.describe('cabinet Play view (desktop)', () => {
       ['M', 'Mute'],
       ['Mouse / touch', 'Menus & map'],
     ]);
-    const swampKeys = (await pairs()).map(([k]) => k).join(' | ');
+    const swampKeys = (await bindings(page)).map(([k]) => k).join(' | ');
     expect(swampKeys, 'no unwired navigation row').not.toMatch(/arrow|nav/i);
 
     await openGame(page, 'shark-city-showdown');
-    expect(await pairs()).toEqual([
+    expect(await bindings(page)).toEqual([
       ['W A S D', 'Move'],
       ['Arrows', 'Move (one player)'],
       ['J / Z', 'Punch'],
@@ -549,7 +628,7 @@ test.describe('cabinet Play view (desktop)', () => {
     // Nyan Noodle: ServiceScene adds SPACE, W, 1-6; ESC opens the Paused
     // overlay (audio/pause.ts) offering resume + audio settings.
     await openGame(page, 'nyan-noodle');
-    expect(await pairs()).toEqual([
+    expect(await bindings(page)).toEqual([
       ['Space / W', 'Heat broth'],
       ['Space', 'Stop noodles / Serve'],
       ['1 – 6', 'Add topping'],
@@ -557,7 +636,7 @@ test.describe('cabinet Play view (desktop)', () => {
     ]);
 
     await openGame(page, 'space-tycoon');
-    expect(await pairs()).toEqual([['Mouse / touch', 'Tap, drag or click to play']]);
+    expect(await bindings(page)).toEqual([['Mouse / touch', 'Tap, drag or click to play']]);
     await expect(legend, 'pointer-driven games get guidance').toContainText('Mouse / touch');
   });
 
@@ -686,9 +765,9 @@ test.describe('cabinet Play view (desktop)', () => {
     await expect(page.locator('body')).not.toHaveClass(/rail-open/);
   });
 
-  test('before/after screenshots of all 11 games at 1366x768', async ({ page }) => {
+  test('before/after screenshots of the other games at 1366x768', async ({ page }) => {
     await page.setViewportSize(SIZES[0]);
-    for (const game of games) {
+    for (const game of otherGames) {
       await openGame(page, game.slug);
       await page.waitForTimeout(900);
       await page.screenshot({ path: `test-results/cabinet-play-${game.slug}-1366x768-after.png` });

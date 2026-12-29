@@ -225,6 +225,112 @@ test('shark-city-showdown: Cabinet Mode embeds the game and keyboard reaches it 
   expect(failures.map((f) => f.message)).toEqual([]);
 });
 
+// Gnome Rangers boots the same externalized Godot shell on both routes. Use
+// fresh contexts: a cached or missing pack must not pass the transfer budget.
+for (const cabinet of [false, true]) {
+  const route = cabinet ? '/cabinet/gnome-rangers/' : '/gnome-rangers/';
+  test(`gnome-rangers: cold boot, move, pause and resume at ${route}`, async ({ page }) => {
+    // In software WebGL even a paused frame can take several seconds.
+    // Poll in the renderer, not over repeated selector and iframe lookups.
+    test.setTimeout(600_000);
+    await page.setViewportSize(cabinet ? { width: 1032, height: 610 } : { width: 768, height: 432 });
+    const failures = track(page);
+    const payloads: string[] = [];
+    page.on('response', (response) => {
+      const path = new URL(response.url()).pathname;
+      if (/^\/gnome-rangers\/index\.(wasm|pck)\.gz$/.test(path)) {
+        payloads.push(`${path} ${response.status()} ${response.headers()['content-type']}`);
+      }
+    });
+    await page.addInitScript(() => { (window as any).__grTelemetry = true; });
+    const shell = page.waitForResponse((r) => r.request().isNavigationRequest()
+      && new URL(r.url()).pathname === '/gnome-rangers/');
+    expect((await page.goto(route))?.status()).toBe(200);
+    const html = await shell;
+    expect(html.status()).toBe(200);
+    expect(html.headers()['content-security-policy']).toMatch(/(?:^|;\s*)script-src 'self' 'wasm-unsafe-eval';/);
+    expect(inlineCode(await html.text())).toEqual([]);
+    const canvas = (cabinet ? page.frameLocator('#game-frame') : page).locator('#canvas');
+    await expect(canvas).toBeVisible({ timeout: 60_000 });
+    const game = page.frame({ url: (url) => url.pathname === '/gnome-rangers/' });
+    if (!game) throw new Error('Gnome Rangers document missing');
+    await game.waitForFunction(() => {
+      const w = window as any;
+      return w.__godotReady && w.__gr?.state === 'title' && w.__gr.warmupDone;
+    }, null, { timeout: 240_000 });
+    expect(payloads.sort()).toEqual([
+      '/gnome-rangers/index.pck.gz 200 application/octet-stream',
+      '/gnome-rangers/index.wasm.gz 200 application/octet-stream',
+    ]);
+    const wire = await game.evaluate(() => {
+      const entries = ['navigation', 'resource'].flatMap((kind) =>
+        performance.getEntriesByType(kind) as PerformanceResourceTiming[]);
+      return {
+        height: innerHeight,
+        total: entries.reduce((sum, e) => sum + e.transferSize, 0),
+        cold: entries.filter((e) => e.transferSize > 0 && /\.(pck|wasm)\.gz$/.test(e.name)).length,
+      };
+    });
+    console.log(`${route} cold game transfer: ${wire.total} bytes`);
+    expect(wire.cold).toBe(2);
+    expect(wire.total).toBeLessThanOrEqual(35_000_000);
+
+    // Button offsets are in logical pixels, not fractions of the
+    // viewport. The cabinet fits a taller game to small screens.
+    const box = await (cabinet ? page.locator('#game-frame') : canvas).boundingBox();
+    if (!box) throw new Error(`${route} has no visible game canvas`);
+    const scale = box.height / wire.height;
+    const clickMenu = (dy: number) =>
+      page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + dy * scale);
+    const playing = () => game.waitForFunction(() => {
+      const s = (window as any).__gr;
+      return s?.state === 'playing' && s.pointerLocked && s.audioRunning
+        && { x: s.px as number, z: s.pz as number };
+    }, null, { timeout: 120_000 });
+    await clickMenu(40); // New Game
+    const start = await (await playing()).jsonValue() as { x: number; z: number };
+    await page.keyboard.down('w');
+    try {
+      await game.waitForFunction(({ x, z }) => {
+        const s = (window as any).__gr;
+        return s?.state === 'playing' && Math.hypot(s.px - x, s.pz - z) > 1;
+      }, start, { timeout: 90_000 });
+    } finally {
+      await page.keyboard.up('w');
+    }
+    await page.keyboard.press('Escape');
+    await game.waitForFunction(() => {
+      const s = (window as any).__gr;
+      return s?.state === 'paused' && s.pointerLocked === false;
+    }, null, { timeout: 90_000 });
+    await page.waitForTimeout(1_300); // Chrome cooldown after releasing Pointer Lock.
+    await clickMenu(-68); // Resume
+    await playing();
+    expect(failures).toEqual([]);
+  });
+
+  test.describe(`gnome-rangers: phone at ${route}`, () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test('shows the controller prompt without fetching the engine or pack', async ({ page }) => {
+      const failures = track(page);
+      const engine: string[] = [];
+      page.on('request', (r) => {
+        // index.js is the bootstrap, not the engine. Neither compressed
+        // nor uncompressed game data may start loading before consent.
+        if (/\.(?:wasm|pck)(?:\.gz)?$/i.test(new URL(r.url()).pathname)) engine.push(r.url());
+      });
+      await page.goto(route);
+      const phone = (cabinet ? page.frameLocator('#game-frame') : page).locator('#phone');
+      await expect(phone).toBeVisible();
+      await expect(phone).toContainText('no touch controls');
+      await expect(phone.locator('#play-anyway')).toBeInViewport({ ratio: 1 });
+      await page.waitForLoadState('networkidle');
+      expect(engine).toEqual([]);
+      expect(failures).toEqual([]);
+    });
+  });
+}
+
 test('8bitspace: MMC3 scanline-IRQ HUD split renders in jsnes', async ({ page }) => {
   const failures = track(page);
   await page.goto('/8bitspace/', { waitUntil: 'load' });

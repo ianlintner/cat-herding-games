@@ -65,7 +65,7 @@ test('the Cat Herding stage maps shrink smoothly', async ({ page }) => {
   }
 });
 
-for (const slug of ['cat-herding', '8bitspace', 'guild-and-greed']) {
+for (const slug of ['cat-herding', '8bitspace', 'guild-and-greed', 'gnome-rangers']) {
   test(`${slug}: every booklet chapter fits on a phone`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // jumps during a page turn are ignored
     const { pages } = await (await page.request.get(`/manuals/${slug}/manual.json`)).json();
@@ -102,4 +102,32 @@ test('leaving during a turn keeps the shelf URL and allows reopening', async ({ 
   await page.locator('.shelf-item[href="#/pawfall/0"]').click();
   await expect(page.locator('#book .cover')).toBeVisible();
   await expect(page.locator('#book .leaf')).toHaveCount(0);
+});
+
+test('Gnome Rangers: the phone link opens a real cover and turns to the guide', async ({ page }) => {
+  await page.goto('/manuals/#/gnome-rangers/0');
+  await expect(page.locator('#book .cover-top .sys')).toHaveText('WEB EDITION');
+  const cover = page.locator('#book .cover-art img');
+  await expect(cover).toHaveAttribute('src', 'gnome-rangers/art/cover.webp');
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#\/gnome-rangers\/1$/);
+  await expect(page.locator('#book .welcome')).toBeVisible();
+  await expect(page.locator('#book .welcome')).toContainText('controller');
+  await expect(page.locator('#book .welcome')).not.toContainText('Game Pak');
+  await page.keyboard.press('End');
+  await expect(page.locator('#book .back')).toContainText('browser');
+  await expect(page.locator('#book .back')).not.toContainText('8-bit hardware');
+});
+
+test('Gnome Rangers: the browser screenshot retains its proportions even when enlarged', async ({ page }) => {
+  await page.goto('/manuals/#/gnome-rangers/3');
+  const shot = page.locator('#book .frame-screenshot img');
+  await expect(shot).toBeVisible();
+  await expect.poll(() => shot.evaluate((img: HTMLImageElement) =>
+    Math.abs(img.clientWidth / img.clientHeight - img.naturalWidth / img.naturalHeight),
+  )).toBeLessThan(0.02);
+  await shot.click();
+  await expect(page.locator('#lightbox img')).toBeVisible();
+  await expect(page.locator('#lightbox img')).toHaveCSS('image-rendering', 'auto');
 });

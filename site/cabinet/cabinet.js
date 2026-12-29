@@ -14,6 +14,7 @@ const GAME_ASPECTS = {
   pawfall: 256 / 240,
   'guild-and-greed': 256 / 240,
   'shark-city-showdown': 16 / 9,
+  'gnome-rangers': 16 / 9,
   'void-relic': 16 / 9,
 };
 const NES_LEGEND = [
@@ -44,6 +45,23 @@ function keyLabel(code) {
 // in the info rail when a game has no pad layout. Only keys the game really
 // binds belong here: a legend row that does nothing is worse than no row.
 const KEYBOARD_HINTS = {
+  // Gnome Rangers: project.godot and ui/hud/controls_card.gd use the
+  // same interaction key at a resting place and beside the cat.
+  'gnome-rangers': [
+    ['W A S D', 'Move'],
+    ['Mouse / arrows', 'Look'],
+    ['Shift', 'Sprint'],
+    ['Space', 'Dodge'],
+    ['Left click', 'Light attack'],
+    ['Right click', 'Heavy attack'],
+    ['Hold Q + left click', 'Fire bow'],
+    ['Middle click', 'Lock on'],
+    ['Wheel', 'Cycle target'],
+    ['E', 'Rest / interact / mount / dismount'],
+    ['C', 'Whistle for cat'],
+    ['R', 'Drink Acorn Flask'],
+    ['Esc', 'Pause'],
+  ],
   // Monster League ships its own in-game touch deck; the hub pad is gone, but
   // the same bindings remain the authoritative keyboard hints.
   'monster-league-arcade': [
@@ -471,7 +489,41 @@ window.addEventListener('message', (e) => {
 });
 renderAudio();
 
+// The web export positions HUD elements in logical pixels: the top bars
+// and objective need 768 across, and the controls card ends at y=556,
+// above the camp prompt at height - 156. Scale the game, not the room
+// around it. The phone opt-in must stay at native size for reading/taps.
+let releaseRangerFrame;
+function fitRangerFrame() {
+  const phone = frameEl.contentDocument?.getElementById('phone');
+  if (!phone) return;
+  const style = frameEl.style;
+  const reset = () => {
+    style.width = style.height = style.transform = style.transformOrigin = '';
+  };
+  function fit() {
+    const { width, height } = screenEl.getBoundingClientRect();
+    const scale = Math.min(1, width / 768, height / 720);
+    if (!phone.hidden || !scale || scale === 1) return reset();
+    style.width = style.height = `${100 / scale}%`;
+    style.transformOrigin = '0 0';
+    style.transform = `scale(${scale})`;
+  }
+  const resize = new ResizeObserver(fit);
+  resize.observe(screenEl);
+  const consent = new MutationObserver(fit);
+  consent.observe(phone, { attributes: true, attributeFilter: ['hidden'] });
+  fit();
+  releaseRangerFrame = () => {
+    resize.disconnect();
+    consent.disconnect();
+    reset();
+    releaseRangerFrame = null;
+  };
+}
+
 function loadGame(game) {
+  releaseRangerFrame?.();
   currentGame = game;
   const root = document.documentElement;
   root.style.setProperty('--cab-accent', game.accent || '#00E5FF');
@@ -486,7 +538,8 @@ function loadGame(game) {
   // Shark City already prompts on the title screen and has its own touch deck.
   const runHint = game.slug === 'shark-city-showdown';
   tapHint.classList.toggle('run-hint', runHint);
-  tapHint.textContent = runHint ? 'Run: double-tap & hold left or right' : defaultTapHint;
+  const touchHint = game.slug === 'gnome-rangers' ? 'Pair a controller to play. No touch controls.' : defaultTapHint;
+  tapHint.textContent = runHint ? 'Run: double-tap & hold left or right' : touchHint;
   unitEl.textContent = `CAB-${game.number}`;
   playTitle.textContent = game.title;
   playUnit.textContent = `CAB-${game.number}`;
@@ -621,6 +674,8 @@ frameEl.addEventListener('load', () => {
   // measure or capture its screen. Apply the compact hint before anything
   // measures the frame.
   applyCompact(currentGame);
+  releaseRangerFrame?.();
+  if (currentGame?.slug === 'gnome-rangers') fitRangerFrame();
   window.__cabinetReady = pendingReadySlug;
   pendingReadySlug = null;
   if (nesAudioReady) setTimeout(sendAudio, 0); // seed the new player's audio state

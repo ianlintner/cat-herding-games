@@ -468,6 +468,13 @@ for (const game of selected) {
       // Shark City exposes gameplay state only when telemetry is opted in,
       // as in the smoke spec's title -> select -> play assertions.
       await context!.addInitScript(() => { (window as any).__fcbTelemetry = true; });
+      const ranger = game.slug === 'gnome-rangers';
+      // The first frame after a click can block the main thread in software WebGL.
+      // Keep Playwright's visibility, stability and hit-target checks in force.
+      const clickTimeout = ranger ? 120_000 : 30_000;
+      if (ranger) {
+        await context!.addInitScript(() => { (window as any).__grTelemetry = true; });
+      }
       const tracker = track(page);
       const path = `/${game.slug}/${game.smokePath ?? ''}`;
       const directPath = `${path}${QA_SUFFIX[game.slug] ?? ''}`;
@@ -586,10 +593,18 @@ for (const game of selected) {
         if (dismiss) {
           const dismissHandle = handleAt(dismiss);
           if (await isVisible(dismissHandle)) {
-            await dismissHandle.click({ timeout: 30_000 });
+            await dismissHandle.click({ timeout: clickTimeout });
             result.dismissed = dismiss;
             await page.waitForTimeout(1000);
           }
+        }
+        // The title canvas exists under the loader. Wait until the real menu accepts
+        // input, including after explicitly opting in at the phone controller prompt.
+        if (ranger) {
+          const doc = await gameDoc(page, mode === 'cabinet');
+          if (!doc) throw new Error('Gnome Rangers cabinet frame missing');
+          await doc.waitForFunction(() => (window as any).__godotReady && (window as any).__gr?.state === 'title',
+            null, { timeout: 240_000 });
         }
         const widgetSpec = CANVAS_WIDGET_STEPS[game.slug] as
           | { api: string; steps: Array<{ testId: string; waitScene: string }> }
@@ -618,7 +633,8 @@ for (const game of selected) {
         await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
         await page.waitForTimeout(1200);
         await handle.scrollIntoViewIfNeeded({ timeout: 10_000 }).catch(() => {});
-        let box = await handle.boundingBox({ timeout: 10_000 }).catch(() => null);
+        let box = ranger ? await handle.boundingBox({ timeout: 90_000 })
+          : await handle.boundingBox({ timeout: 10_000 }).catch(() => null);
         let widgetPoint: { x: number; y: number } | null = null;
         let pendingWidgets: Array<{ testId: string; waitScene: string }> = widgetSteps;
         if (widgetSpec) {
@@ -699,12 +715,13 @@ for (const game of selected) {
 
         // The CRT screen is a top-frame element in cabinets; direct pages use
         // the first visible canvas, falling back to DOM game roots.
-        const candidates = mode === 'cabinet' ? SCREEN_SELECTORS.cabinet : SCREEN_SELECTORS.direct;
+        const candidates = mode === 'cabinet' ? SCREEN_SELECTORS.cabinet
+          : ranger ? ['canvas#canvas'] : SCREEN_SELECTORS.direct;
         let screenBox: Box | null = null;
         let screenLocator = null;
         for (const candidate of candidates) {
           const loc = page.locator(candidate).first();
-          const b = await loc.boundingBox({ timeout: 5000 }).catch(() => null);
+          const b = await loc.boundingBox({ timeout: ranger ? 90_000 : 5000 }).catch(() => null);
           if (b && b.width > 0 && b.height > 0) { screenBox = b; screenLocator = loc; break; }
         }
         result.screenCoverage = screenCoverage(screenBox, viewport, frameBox);
@@ -747,7 +764,7 @@ for (const game of selected) {
           for (let i = 0; i < steps.length; i++) {
             // No DOM fallback: a click Playwright cannot deliver (covered,
             // off-screen, timing out) is a blocked start control, not a pass.
-            await handleAt(steps[i]).click({ timeout: 30_000 });
+            await handleAt(steps[i]).click({ timeout: clickTimeout });
             result.clickedSteps++;
             if (i + 1 < steps.length) {
               await handleAt(steps[i + 1]).waitFor({ state: 'visible', timeout: 120_000 });

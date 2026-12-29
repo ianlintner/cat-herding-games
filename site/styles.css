@@ -345,6 +345,17 @@ footer p { margin: 0; }
   .screen img, .screen video { object-fit: contain; }
   .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.3rem 0.6rem 0.35rem; }
   .deck-line { display: none; }
+  /* Keep a game's guide within reach here, before a player downloads it.
+     The sign remains the link to cabinet view; Play stays the only button. */
+  .deck:has(.manual) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.5rem; }
+  .deck-line:has(.manual) { display: flex; order: 1; }
+  .deck-line :is(.genre, .source) { display: none; }
+  .deck-links .manual {
+    display: grid; place-items: center; min-width: 44px; min-height: 44px;
+    color: var(--secondary); font-weight: 700;
+  }
+  .deck:has(.manual) .actions { order: 2; }
+  .deck:has(.manual) .play { padding-inline: 0.8rem; }
   .badge { position: absolute; left: 0; z-index: 1; align-self: start; margin-top: -2rem; padding: 0.05rem 0.55rem; color: var(--void); background: var(--tertiary); border-radius: 0 5px 5px 0; }
   .card-summary { font-size: 0.88rem; line-height: 1.3; }
   .actions { margin: 0; padding: 0; }
