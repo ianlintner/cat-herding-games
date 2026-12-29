@@ -513,15 +513,19 @@ test.describe('cabinet Play view (desktop)', () => {
   }
 
   test('Gnome Rangers fits the whole HUD into Full Cab and releases sizing on switch', async ({ page }) => {
-    // Same budget as the cold-play test. On SwiftShader each frame of the
-    // 3D game can take seconds; wait for the real title rather than a timer.
-    test.setTimeout(600_000);
-    await page.setViewportSize(SIZES[0]);
+    // Boot at the cold-play test's cabinet size, then resize the live game.
+    // Allow a minute to download/start and the loader's own five-minute
+    // warmup budget on SwiftShader. Fail immediately on a real load error.
+    // The separate cold-play tests keep their tighter startup deadline.
+    test.setTimeout(720_000);
+    await page.setViewportSize({ width: 1032, height: 610 });
     await openGame(page, rangers.slug);
     await page.waitForFunction(() => {
-      const frame = document.querySelector<HTMLIFrameElement>('#game-frame')!;
-      return (frame.contentWindow as any)?.__godotReady === true;
-    }, null, { timeout: 240_000 });
+      const game = document.querySelector<HTMLIFrameElement>('#game-frame')!.contentWindow;
+      const note = game?.document.querySelector('#loading #note')?.textContent;
+      if (note?.includes('could not be loaded')) throw new Error(note);
+      return (game as any)?.__godotReady === true;
+    }, null, { timeout: 360_000 });
     // Visit the rail-open size too, then return to the small laptop for
     // the before/after pair. Let the ResizeObservers deliver the new size.
     for (const size of [...SIZES, SIZES[0]]) {
