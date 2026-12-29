@@ -412,6 +412,106 @@ test.describe('void-relic in the arcade cabinet', () => {
   }
 });
 
+/** A fight in which more enemies arrive. */
+const REINFORCEMENT_SEED = 'brood-5';
+
+/** Notes, in every picture the game draws, whether a readable floating word lies on a label or card. */
+async function watchWords(frame: Frame): Promise<void> {
+  await frame.locator('body').evaluate((body) => {
+    const doc = body.ownerDocument;
+    const win = doc.defaultView as any;
+    const seen = (win.__words = { read: 0, onUi: 0, arrived: false, words: new Set<Element>() });
+    const box = (el: Element): DOMRect | null => {
+      const style = win.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return style.display !== 'none' && style.visibility !== 'hidden' && r.width > 1 && r.height > 1 ? r : null;
+    };
+    const tick = () => {
+      seen.arrived ||= doc.querySelector('.unit.arrives') !== null;
+      const ui = [...doc.querySelectorAll('.intent, .bar, .hp-bar, .meter, .unit-name, .hand .card, .end-turn, .energy-orb')]
+        .map(box)
+        .filter((r): r is DOMRect => r !== null);
+      for (const word of doc.querySelectorAll('.float')) {
+        const r = box(word);
+        if (!r || Number(win.getComputedStyle(word).opacity) < 0.35) continue;
+        seen.words.add(word);
+        seen.read++;
+        const over = (u: DOMRect) =>
+          Math.min(r.right, u.right) - Math.max(r.left, u.left) > 2 && Math.min(r.bottom, u.bottom) - Math.max(r.top, u.top) > 2;
+        if (ui.some(over)) seen.onUi++;
+      }
+      win.requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
+
+/** Plays every card it can, enemies first, and ends the turn, until the fight is over. */
+async function fightOn(page: Page, frame: Frame): Promise<void> {
+  const combat = frame.locator('main.combat');
+  const phase = async () => ((await combat.count()) ? await combat.getAttribute('data-phase') : 'over');
+  for (let turn = 1; turn <= 8 && (await phase()) === 'player'; turn++) {
+    for (let i = 0; i < 8 && (await phase()) === 'player'; i++) {
+      const playable = frame.locator('.hand .card[data-playable="true"]');
+      if (!(await playable.count())) break;
+      const attack = frame.locator('.hand .card[data-playable="true"][data-target="enemy"]');
+      const iid = await ((await attack.count()) ? attack : playable).first().getAttribute('data-iid');
+      const card = frame.locator(`.hand .card[data-iid="${iid}"]`);
+      await card.dispatchEvent('click');
+      if ((await combat.getAttribute('data-targeting')) === 'true') {
+        await frame.locator('.unit.targetable').first().dispatchEvent('click');
+      } else {
+        await card.dispatchEvent('click'); // a card without a target is played by a second tap
+      }
+      await expect(card).toHaveCount(0);
+      await page.waitForTimeout(500);
+    }
+    if ((await phase()) !== 'player') break;
+    const before = await combat.getAttribute('data-turn');
+    await frame.locator('.end-turn').dispatchEvent('click');
+    await expect
+      .poll(
+        async () => {
+          const now = await phase();
+          return now === 'won' || now === 'lost' || now === 'over' || (now === 'player' && (await combat.getAttribute('data-turn')) !== before);
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+  }
+  await page.waitForTimeout(1500); // the last words
+}
+
+// Floating words (damage, statuses) keep off names, health bars, intents and cards, also while
+// the stage shakes and after more enemies have arrived.
+for (const { width, height, label } of [
+  { width: 390, height: 844, label: 'phone portrait' },
+  { width: 844, height: 390, label: 'phone landscape' },
+]) {
+  test(`void-relic cabinet, ${label}: floating words keep off the labels and cards of a fight`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.goto('/cabinet/?game=void-relic', { waitUntil: 'domcontentloaded' });
+    const frame = await openCabinet(page);
+    await frame.locator('.seed-input').fill(REINFORCEMENT_SEED);
+    await frame.locator('.new-button').dispatchEvent('click');
+    await frame.locator('button.map-node.reachable[data-type="fight"]').first().dispatchEvent('click');
+    await expect(frame.locator('.hand .card').first()).toBeVisible();
+
+    await watchWords(frame);
+    await fightOn(page, frame);
+    const seen = await frame.locator('body').evaluate((body) => {
+      const { read, onUi, arrived, words } = (body.ownerDocument.defaultView as any).__words;
+      return { read, onUi, arrived, words: words.size as number };
+    });
+    expect(seen.arrived, 'more enemies arrived').toBe(true);
+    expect(seen.words, 'words floated').toBeGreaterThan(15);
+    expect(seen.onUi / seen.read, 'share of the time a readable word lies on a label or card').toBeLessThan(0.01);
+    await ctx.close();
+  });
+}
+
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {
   await page.goto('/void-relic/', { waitUntil: 'load' });
   const foreign = ['cat-herding.save', '8bitspace.save', 'pawfall.save', 'chg-view', 'chg-rail'];
