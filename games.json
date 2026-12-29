@@ -232,7 +232,7 @@
       "provenance": "games/guild-and-greed/PROVENANCE.json",
       "playerConfig": "games/guild-and-greed/player.json",
       "thumbnail": "/thumbnails/guild-and-greed.webp",
-      "blurb": "NES game with a painted title. Call heroes one by one into the camp in front of the dragon and go home in time. Six teeth show the danger: fill them and the dragon attacks, shown in its own picture, and the day's haul is gone. In the guild hall a guild master hires out heroes; all twelve have faces. Four crests in one camp by day 20 win. Plays in your browser via jsnes.",
+      "blurb": "NES game with a painted title. Call heroes one by one into the camp in front of the dragon and go home in time. Six teeth show the danger: fill them and the dragon attacks, shown in its own picture, and the day's haul is gone. In the guild hall a guild master hires out heroes; all twelve have faces. Bring four crests home from one camp by day 20 to win. Plays in your browser via jsnes.",
       "status": "wip",
       "tags": [
         "nes",

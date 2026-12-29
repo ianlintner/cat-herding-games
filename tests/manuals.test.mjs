@@ -222,6 +222,10 @@ test('on-screen labels printed in the 8bitspace and Guild & Greed manuals exist 
   // The booklet and the legend of the old screens are gone.
   const { legendNote } = JSON.parse(readFileSync(join(ROOT, 'games/guild-and-greed/player.json'), 'utf8'));
   assert.doesNotMatch(`${guild.text}\n${legendNote}`, /\bpip\b|\bHoard\b|SWOOP|\[A\] (USE|DRAW)|DK:|RISK:\d|NEXT DAY\*\*, A begins/i);
-  assert.match(legendNote, /if he has a star, A uses his ability/);
+  // A star is an unused ability, not always a usable one, and SELECT leaves the last notes sounding.
+  assert.match(legendNote, /if he has a star, A uses his ability\. With nobody left outside, a Scout or Herald cannot/);
+  assert.match(legendNote, /a held note can stay, so use Mute/);
+  assert.match(guild.text, /Scout or Herald cannot/);
+  assert.match(guild.text, /Quartermaster, Paladin or Bard/);
   assert.match(legendNote, /Start goes to the next day/);
 });

@@ -24,7 +24,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "In **Guild & Greed** you send heroes into the dragon's dungeon, one by one, and decide when to go home. You have **20 days** to get **four crests** into one camp."
+          "text": "In **Guild & Greed** you send heroes into the dragon's dungeon, one by one, and decide when to go home. You have **20 days** to bring **four crests** home from one camp."
         },
         {
           "kind": "img",
@@ -71,9 +71,9 @@
             "a": "Call the next hero / use a hero's ability / hire or buy / go on",
             "b": "Go home with today's haul / refuse or go back / HOW TO PLAY on the title",
             "start": "Begin a run / next day from the guild hall / play again",
-            "select": "Sound off and on, in the camp and in the guild hall"
+            "select": "Sound off and on, in the camp and the guild hall. A held note can stay; the Mute button on this site silences all"
           },
-          "note": "A hero with a **star** has an ability he has not used today. Point at him with the D-Pad and press **A**. While something moves or counts, **A** or **B** goes on at once."
+          "note": "A **star** marks an ability not used today: point at the hero with the D-Pad and press **A**. With nobody left outside, a Scout or Herald cannot use his, and **A** takes everyone home. While something moves or counts, **A** or **B** goes on at once."
         }
       ]
     },
@@ -83,7 +83,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "The camp and the guild hall say at the bottom what the buttons do now."
+          "text": "The camp and the guild hall say at the bottom what the buttons do now. The pictures of an attack also go on by themselves."
         },
         {
           "kind": "table",
@@ -133,7 +133,7 @@
             [
               "Dragon attack",
               "Go on",
-              "-",
+              "Go on",
               "-"
             ],
             [
@@ -186,7 +186,7 @@
           "kind": "callout",
           "tone": "tip",
           "title": "Going home",
-          "text": "When the camp is full, the heroes go home by themselves. When nobody is left outside, **A** or **B** takes them home."
+          "text": "When the camp fills without bringing an attack, the heroes go home by themselves. When nobody is left outside, **B** takes them home, and so does **A** unless it uses an ability."
         }
       ]
     },
@@ -426,7 +426,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "A **star** marks a hero who has not used his ability today. Point at him and press **A**. Each hero can use it once a day."
+          "text": "A **star** marks a hero who has not used his ability today. Point at him and press **A**, once a day. With nobody left outside, a Scout or Herald cannot, and **A** takes everyone home."
         },
         {
           "kind": "img",
@@ -439,7 +439,7 @@
           "ordered": false,
           "items": [
             "**Peek (Scout):** see who comes next. **A** lets him in, **B** sends him away for the day.",
-            "**Recall (Captain):** send one hero of the camp home. Haul and danger are counted again without him, so losing a Quartermaster or Paladin raises the danger. **B** goes back.",
+            "**Recall (Captain):** send one hero of the camp home. Haul and danger are counted again without him, so sending home a Quartermaster, Paladin or Bard can raise the danger. **B** goes back.",
             "**Summon (Herald):** call any hero still outside. Left and Right browse; **B** goes back.",
             "**Blow horn (Hornblower):** the whole camp goes back outside, and today's haul and danger start at 0 again."
           ]
@@ -507,7 +507,7 @@
       "blocks": [
         {
           "kind": "p",
-          "text": "**Paladin** and **Dragonbane** wear a crest. Have **four crests** in the camp on one day and go home: you win."
+          "text": "**Paladin** and **Dragonbane** wear a crest. Get **four crests** into one camp and home safely: you win."
         },
         {
           "kind": "img",
@@ -520,12 +520,6 @@
           "tone": "warning",
           "title": "Day 20",
           "text": "Day 20 is the last. Leave the guild hall after it without a win and the time is up."
-        },
-        {
-          "kind": "img",
-          "src": "img/gameover.png",
-          "caption": "Time is up. START plays again.",
-          "frame": "screenshot"
         }
       ]
     },
