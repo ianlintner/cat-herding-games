@@ -1,0 +1,361 @@
+{
+  "slug": "gnome-rangers",
+  "title": "Gnome Rangers",
+  "subtitle": "Field Manual",
+  "publisher": "Lintner Lab Games",
+  "model": "LLG-GR-USA",
+  "players": "1 Player",
+  "genre": "Action RPG",
+  "theme": {
+    "primary": "#8c2f1e",
+    "secondary": "#4a6423",
+    "accent": "#c08a2e",
+    "paper": "#f4ecd6"
+  },
+  "cover": {
+    "art": "cover",
+    "tagline": "Four paws. Three sips. Two hollows.",
+    "fallback": "img/title.webp"
+  },
+  "roguelike": false,
+  "browser": {
+    "intro": "Before you draw your bow, call your cat. Your whistle carries a long way in Rootfall Hollow.",
+    "tips": [
+      "Use a keyboard and mouse or a gamepad. On a phone, pair a controller first. There are no touch controls.",
+      "Choose New Game. Press E or A to put away the controls card.",
+      "Press Esc or Start to pause. If the mouse is loose after you resume, click inside the game.",
+      "Keep the tab open. Reloading ends the run."
+    ]
+  },
+  "pages": [
+    {
+      "title": "Small Ranger, Big Trouble",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/title.webp",
+          "caption": "From the title screen, choose New Game."
+        },
+        {
+          "kind": "p",
+          "text": "You are a gnome ranger about a metre tall, and the orcs are not. Clear **Rootfall Hollow** of **Grukk the Ironjaw**, then hunt **Skarn the Briar-Hunter** in **Briar Hollow**."
+        },
+        {
+          "kind": "p",
+          "text": "**Continue** lights up when you have a checkpoint. It only works during this visit. Reload or close the tab and you start over."
+        }
+      ]
+    },
+    {
+      "title": "Controls: Ranger",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "table",
+          "head": [
+            "Do this",
+            "Mouse & keys",
+            "Gamepad"
+          ],
+          "rows": [
+            ["Move", "W A S D", "Left stick"],
+            ["Look", "Mouse or arrow keys", "Right stick"],
+            ["Sprint", "Hold Shift", "Hold L3"],
+            ["Dodge / backstep", "Space", "B"],
+            ["Light attack", "Left click", "X"],
+            ["Heavy attack", "Hold, release right click", "Hold, release Y"],
+            ["Aim, then fire", "Hold Q + left click", "Hold LT + RT"],
+            ["Lock on / off", "Middle click", "RB"],
+            ["Target left / right", "Wheel up / down", "D-pad left / right"]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "Button names follow the Xbox layout. To shoot, keep **Q** or **LT** held while you fire."
+        }
+      ]
+    },
+    {
+      "title": "Controls: Cat, Camp & Menus",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "table",
+          "head": [
+            "Do this",
+            "Mouse & keys",
+            "Gamepad"
+          ],
+          "rows": [
+            ["Whistle for cat", "C", "D-pad down"],
+            ["Mount / dismount", "E", "A"],
+            ["Rest at a ring", "E", "A"],
+            ["Pounce", "Right click", "Y"],
+            ["Drink Acorn Flask", "R", "D-pad up"],
+            ["Pause / resume", "Esc", "Start"],
+            ["Menu: move", "Arrows or Tab", "D-pad or left stick"],
+            ["Menu: choose", "Click, Enter or Space", "A"]
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "To pounce, lock on and gallop first."
+        },
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/mount.webp",
+          "caption": "Wait for Mount, then press E or A."
+        }
+      ]
+    },
+    {
+      "title": "Pause & Browser Play",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/pause.webp",
+          "caption": "Choose Resume to return to the clearing."
+        },
+        {
+          "kind": "p",
+          "text": "The game captures your mouse. **Esc** releases it and pauses. Click **Resume** to go back. If the pointer is still loose, click the game."
+        },
+        {
+          "kind": "p",
+          "text": "Leave Settings or Controls with **Back**."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "ON A PHONE?",
+          "text": "Pair a controller, then tap **Play anyway**. You cannot fight by touch. Use **Cabinet view** for the whole controls panel on a small screen."
+        }
+      ]
+    },
+    {
+      "title": "Strikes, Stamina & Bow",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "list",
+          "items": [
+            "**Light:** press again to chain three cuts.",
+            "**Heavy:** hold up to one second for a much harder, poise-cracking blow.",
+            "**Roll:** move + dodge to slip through a hit. No direction gives a backstep.",
+            "**Bow:** a quick shot is weak. Draw for a second for full power. Aim for the head.",
+            "**Stamina:** run it dry and you are briefly **winded**."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "BREAK THEIR POISE",
+          "text": "Keep hitting. A staggered foe takes **40% extra damage** for a moment, so make it count."
+        }
+      ]
+    },
+    {
+      "title": "Acorn Flask & Mushroom Rings",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/ring.webp",
+          "caption": "Stand in the mushrooms and choose Rest."
+        },
+        {
+          "kind": "p",
+          "text": "The flask holds **3 sips**. Each restores **45 health** (you have 100) after about half a second."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Drink while standing, walking, or riding at a walk.",
+            "A sip slows you and locks out rolling and attacks.",
+            "Get hurt mid-sip and it is cancelled. The charge is saved."
+          ]
+        },
+        {
+          "kind": "p",
+          "text": "**Rest** at a mushroom ring to restore health, stamina and flask, and to set your return point. Each act has one at the start and one near the boss."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "AT THE RING",
+          "text": "Rest brings goblins back but won’t heal your cat. If you mount instead, move away from the cat."
+        }
+      ]
+    },
+    {
+      "title": "Your Armoured Cat",
+      "banner": "secondary",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/ride.webp",
+          "caption": "Lock on before you gallop in for a pounce."
+        },
+        {
+          "kind": "p",
+          "text": "Whistle, wait for the cat to stop, then mount when close. In the saddle you can ride, gallop, shoot and drink, but **not** swing or roll."
+        },
+        {
+          "kind": "p",
+          "text": "**Pounce:** lock on, gallop, then press heavy from 2–9 m away. The leap damages poise. Give your cat four seconds before the next one."
+        },
+        {
+          "kind": "callout",
+          "tone": "warning",
+          "title": "THROWN!",
+          "text": "A very heavy hit throws you. A cat at zero health bolts, then returns healed after 12 seconds."
+        }
+      ]
+    },
+    {
+      "title": "Act I: Rootfall Hollow",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/approach.webp",
+          "caption": "Keep to the trail between the giant trunks."
+        },
+        {
+          "kind": "p",
+          "text": "Your cat waits just up the path. Goblin raiders hold the first two clearings: a lone skirmisher, then a skirmisher with a spear goblin."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Let an attack miss, then answer. Long lunges and heavy swings leave wide openings.",
+            "Once the goblins are down, the trail stays safe until you rest or start again.",
+            "Rest at the ring near the end before passing the fog gate. It seals behind you."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Boss: Grukk the Ironjaw",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/grukk.webp",
+          "caption": "Roll clear of the hammer and the shockwave."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Hammer slam:** the circle marks the blow only. A wider shockwave follows, so roll or get well back.",
+            "**Sweeps and grabs** have no ground mark. Watch his arms.",
+            "**Weak spots:** head (best with arrows) and back.",
+            "**Half health:** a roar, then faster attacks, combos and leaping slams. Get more than 7 m away as the roar begins."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "BREAK HIS POISE",
+          "text": "Charge a heavy swing almost all the way to stagger Grukk in one hit."
+        }
+      ]
+    },
+    {
+      "title": "Act II: Briar Hollow",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/briar.webp",
+          "caption": "Look for the arch of tangled roots."
+        },
+        {
+          "kind": "p",
+          "text": "Beat Grukk, then choose **Enter Briar Hollow** on the victory screen. The new hollow has its own cat, rings and path."
+        },
+        {
+          "kind": "p",
+          "text": "One goblin skirmisher and one spear goblin guard the open glade. Skarn himself waits beyond the fog gate."
+        },
+        {
+          "kind": "callout",
+          "tone": "note",
+          "title": "KEEP THE TAB OPEN",
+          "text": "Act II is not saved to disk. Reloading the page sends you back to the beginning."
+        }
+      ]
+    },
+    {
+      "title": "Boss: Skarn the Briar-Hunter",
+      "banner": "accent",
+      "blocks": [
+        {
+          "kind": "img",
+          "frame": "screenshot",
+          "src": "img/skarn.webp",
+          "caption": "Dodge sideways out of the red lanes."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Ground lanes** show javelins and lunges. Step or roll sideways out of them.",
+            "He likes distance. Close in, or pounce.",
+            "Up close, watch for his sweep and backward vault.",
+            "**Just over half health:** he roars, speeds up and adds a **three-lane volley**. Find a gap."
+          ]
+        },
+        {
+          "kind": "callout",
+          "tone": "tip",
+          "title": "HUNT THE HUNTER",
+          "text": "His poise is lighter than Grukk's: a pounce, or a briefly charged heavy, can break it. Aim for the head."
+        }
+      ]
+    },
+    {
+      "title": "Credits & Warranty",
+      "banner": "primary",
+      "blocks": [
+        {
+          "kind": "h",
+          "text": "Credits"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**Gnome Rangers** by Ian Lintner. Built in Godot; code MIT licensed.",
+            "Art and audio: CC-BY-4.0 unless listed otherwise. 3D models made with Meshy.",
+            "Forest ground textures (CC0): Rob Tuytel, Dario Barresi and Dimitrios Savva, via Poly Haven.",
+            "Cinzel and Alegreya Sans: SIL Open Font License. Screenshots from the browser edition."
+          ]
+        },
+        {
+          "kind": "h",
+          "text": "90-Day Limited Warranty"
+        },
+        {
+          "kind": "p",
+          "text": "If this digital booklet arrives with a dog-eared page, consult your cat within 90 days. Damage from hammers and javelins is not covered."
+        }
+      ]
+    }
+  ],
+  "art_requests": [
+    {
+      "id": "cover",
+      "subject": "A hooded gnome beside a black cat under sunlit trees, framed in green and gold.",
+      "aspect": "portrait"
+    }
+  ]
+}

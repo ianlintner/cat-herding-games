@@ -336,3 +336,33 @@ test('a link to any page previews with a picture that exists', async ({ request 
     expect(res.headers()['content-type']).toContain('image/jpeg');
   }
 });
+
+test('the Gnome Rangers cabinet links to the game, its source and the field guide cover', async ({ page }) => {
+  await openFloor(page);
+  const card = page.locator('article[data-slug="gnome-rangers"]');
+  await expect(card.locator('.card-summary')).toContainText(/controller/i);
+  await expect(card.locator('.play')).toHaveAttribute('href', '/gnome-rangers/');
+  await expect(card.locator('.sign a')).toHaveAttribute('href', '/cabinet/gnome-rangers/');
+  await expect(card.locator('.source')).toHaveAttribute('href', 'https://github.com/ianlintner/gnome-rangers');
+  await card.getByRole('link', { name: 'Manual' }).click();
+  await expect(page).toHaveURL(/\/manuals\/#\/gnome-rangers\/0$/);
+  await expect(page.locator('#book .cover')).toBeVisible();
+});
+
+test('phone: the Gnome Rangers manual is a tap target beside Play, not hidden with Source', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await openFloor(page);
+    const card = page.locator('article[data-slug="gnome-rangers"]');
+    const manual = card.getByRole('link', { name: 'Manual' });
+    await expect(manual).toBeVisible();
+    const bounds = await manual.boundingBox();
+    expect(Math.min(bounds!.height, bounds!.width)).toBeGreaterThanOrEqual(44);
+    await manual.tap();
+    await expect(page).toHaveURL(/\/manuals\/#\/gnome-rangers\/0$/);
+    await expect(page.locator('#book .cover-top .sys')).toHaveText('WEB EDITION');
+  } finally {
+    await context.close();
+  }
+});

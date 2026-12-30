@@ -305,6 +305,33 @@
       "compact": false,
       "controls": null,
       "number": "11"
+    },
+    {
+      "slug": "gnome-rangers",
+      "title": "Gnome Rangers",
+      "blurb": "Whistle for your armoured black cat. Ride through Rootfall Hollow, dodge Grukk’s blows and face Skarn in the briars. Use a keyboard and mouse or a controller. No touch controls.",
+      "kind": "godot-prebuilt",
+      "label": "Godot web build",
+      "statusText": null,
+      "tags": [
+        "action-rpg",
+        "3d",
+        "godot"
+      ],
+      "private": false,
+      "repo": "ianlintner/gnome-rangers",
+      "thumbnail": "/thumbnails/gnome-rangers.webp",
+      "cabinetArt": "/cabinets/gnome-rangers.webp",
+      "accent": "#C08A2E",
+      "screenRect": {
+        "left": 11.9,
+        "top": 22.34,
+        "width": 76.19,
+        "height": 23.94
+      },
+      "compact": false,
+      "controls": null,
+      "number": "12"
     }
   ]
 }

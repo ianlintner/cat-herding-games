@@ -301,6 +301,36 @@
         "Action"
       ],
       "summary": "Pick a shark, brawl from the street to Pier 13, spend the loot."
+    },
+    {
+      "slug": "gnome-rangers",
+      "title": "Gnome Rangers",
+      "kind": "godot-prebuilt",
+      "label": "Godot web build",
+      "repo": "ianlintner/gnome-rangers",
+      "private": false,
+      "ref": "480dcc95c1dca3b4ea426f340fc47a8b906527de",
+      "workdir": ".",
+      "output": "dist/gnome-rangers",
+      "webDir": "games/gnome-rangers/web",
+      "provenance": "games/gnome-rangers/PROVENANCE.json",
+      "startScript": "8ef855155a9e2bdec35eebb83436c05e82be47fa170767c7521727cf4cafe667",
+      "notices": "games/gnome-rangers/notices",
+      "pageAdapter": "games/gnome-rangers/adapter.js",
+      "cabinetCss": "patches/gnome-rangers-cabinet.css",
+      "thumbnail": "/thumbnails/gnome-rangers.webp",
+      "blurb": "Whistle for your armoured black cat. Ride through Rootfall Hollow, dodge Grukk’s blows and face Skarn in the briars. Use a keyboard and mouse or a controller. No touch controls.",
+      "status": "playable",
+      "tags": [
+        "action-rpg",
+        "3d",
+        "godot"
+      ],
+      "genre": "Action RPG",
+      "filters": [
+        "Action"
+      ],
+      "summary": "Ride a black cat past the briars. Phones need a controller."
     }
   ]
 }
