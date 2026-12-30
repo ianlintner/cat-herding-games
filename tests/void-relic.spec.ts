@@ -130,6 +130,19 @@ function keys(page: Page) {
   return page.evaluate(() => Object.keys(localStorage));
 }
 
+// The hand and save appear before the unit SVG requests finish. Reloading then
+// cancels legitimate requests. Require actual art (never the error fallback)
+// on every unit in this seeded fight before playing or leaving it.
+async function expectFightArt(frame: Frame, label: string): Promise<void> {
+  const units = frame.locator('main.combat .unit');
+  await expect.poll(
+    () => units.evaluateAll((nodes: Element[]) => nodes.length === 0 ? ['no units'] : nodes
+      .filter((node) => !node.querySelector('.puppet svg.puppet-svg:not(.placeholder)'))
+      .map((node) => node.getAttribute('data-def') ?? 'unknown unit')),
+    { message: `${label}: waiting for real unit art`, timeout: 15_000 },
+  ).toEqual([]);
+}
+
 /** New Run (fixed seed) -> map -> first Fight -> play a card -> End Turn -> turn 2. */
 async function playToTurnTwoAndSave(page: Page, frame: Frame, touch: boolean, label: string): Promise<void> {
   const seed = frame.locator('.seed-input');
@@ -142,6 +155,7 @@ async function playToTurnTwoAndSave(page: Page, frame: Frame, touch: boolean, la
   await expect(frame.locator('main.combat'), `${label}: entering a fight node mounts combat`).toBeVisible();
   await expect(frame.locator('.hand .card').first()).toBeVisible();
   await expect(frame.locator('main.combat')).toHaveAttribute('data-turn', '1');
+  await expectFightArt(frame, label);
 
   // The journey is saved as soon as the fight node is entered.
   expect(await keys(page), `${label}: save written on entering the fight`).toContain(SAVE_KEY);
@@ -207,6 +221,7 @@ async function resumeFromSave(page: Page, frame: Frame, touch: boolean, label: s
   await expect(combat).toHaveAttribute('data-turn', '1');
   await expect(combat).toHaveAttribute('data-phase', 'player');
   await expect(combat).toHaveAttribute('data-act', '1');
+  await expectFightArt(frame, `${label} after Continue`);
   await expect(frame.locator('.hand .card').first(), `${label}: the resumed fight deals a hand`).toBeVisible();
   expect(await keys(page), `${label}: save survives reload`).toContain(SAVE_KEY);
   // The resumed run is the same journey: playing on from it still advances.
@@ -221,6 +236,16 @@ async function openCabinet(page: Page): Promise<Frame> {
     'void-relic',
   );
   await expect(page.locator('#game-frame')).toHaveAttribute('src', '/void-relic/');
+  // The shell assigns the cabinet image after fetching its metadata, often
+  // after window.load. Reloading or closing then can abort a healthy request.
+  const cabinetArt = page.locator('#cabinet-img');
+  await expect(cabinetArt).toHaveAttribute('src', '/cabinets/void-relic.webp');
+  await expect(cabinetArt).toHaveJSProperty('complete', true);
+  await expect
+    .poll(() => cabinetArt.evaluate((image: HTMLImageElement) => image.naturalWidth), {
+      message: '#cabinet-img decoded',
+    })
+    .toBeGreaterThan(0);
   return page.frameLocator('#game-frame');
 }
 
