@@ -236,6 +236,16 @@ async function openCabinet(page: Page): Promise<Frame> {
     'void-relic',
   );
   await expect(page.locator('#game-frame')).toHaveAttribute('src', '/void-relic/');
+  // The shell assigns the cabinet image after fetching its metadata, often
+  // after window.load. Reloading or closing then can abort a healthy request.
+  const cabinetArt = page.locator('#cabinet-img');
+  await expect(cabinetArt).toHaveAttribute('src', '/cabinets/void-relic.webp');
+  await expect(cabinetArt).toHaveJSProperty('complete', true);
+  await expect
+    .poll(() => cabinetArt.evaluate((image: HTMLImageElement) => image.naturalWidth), {
+      message: '#cabinet-img decoded',
+    })
+    .toBeGreaterThan(0);
   return page.frameLocator('#game-frame');
 }
 
