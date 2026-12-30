@@ -230,17 +230,17 @@ async function cabinetReload(page: Page): Promise<Frame> {
 
 // Load a known formation before the map rolls a random encounter. The cabinet
 // and direct page share an origin, but each test starts with a fresh save.
-async function stageFight(page: Page, frame: Frame, encounter: 'wraithConduit' | 'broodFlood') {
+async function stageFight(page: Page, frame: Frame, encounter: 'wraithConduit' | 'broodFlood' | 'vaultWarden') {
   await frame.locator('.seed-input').fill(FIGHT_SEED);
   await activateTitle(page, frame, frame.locator('.new-button'), true);
   await expect(frame.locator('main.map-screen')).toBeVisible();
   await page.evaluate(({ key, encounter }) => {
     const save = JSON.parse(localStorage.getItem(key)!);
     const tile = save.map.floors[0][0];
-    tile.type = 'fight';
+    tile.type = encounter === 'vaultWarden' ? 'boss' : 'fight';
     save.at = tile.id;
     save.visited = [tile.id];
-    save.node = { nodeId: tile.id, kind: 'fight', encounter, picks: [] };
+    save.node = { nodeId: tile.id, kind: tile.type, encounter, picks: [] };
     save.relics = ['emberLantern', 'dampenerCoil', 'surgeonsSigil', 'hoardersSatchel', 'crackedOptic', 'broodGlassShard'];
     if (encounter === 'wraithConduit') {
       save.act = 2;
@@ -482,6 +482,35 @@ test.describe('void-relic in the arcade cabinet', () => {
     await ctx.close();
   });
 
+  test('narrow portrait: the Warden’s move wraps between words, not before the last letter', async ({ browser }) => {
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    await stageFight(page, await openCabinet(page), 'vaultWarden');
+    const fight = await cabinetReload(page);
+    await activateTitle(page, fight, fight.locator('.continue-button'), true);
+    const move = fight.locator('.enemy .intent-name');
+    await expect(move).toHaveText('Brace: Armour Protocols');
+    // A 305px game frame used to strand the final s on a line of its own.
+    // Allow the move to wrap, but measure the actual ink of the last word.
+    const lastWord = await move.evaluate(async (name) => {
+      await name.ownerDocument.fonts.ready;
+      const range = name.ownerDocument.createRange();
+      const text = name.firstChild!;
+      range.setStart(text, text.textContent!.lastIndexOf('Protocols'));
+      range.setEndAfter(text);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+      return { rows: lines.length, size: parseFloat(getComputedStyle(name).fontSize) };
+    });
+    expect(lastWord.rows).toBe(1);
+    expect(lastWord.size).toBeGreaterThanOrEqual(12);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
   test('five enemies fit below the relics when the controls move under the hand', async ({ browser }) => {
     // A 320×608 cabinet gives the game 521px of height, just past the single-row hand.
     const ctx = await browser.newContext({
@@ -559,6 +588,14 @@ test.describe('void-relic in the arcade cabinet', () => {
         const height = doc.documentElement.clientHeight;
         const hud = combat.querySelector('.hud')!.getBoundingClientRect();
         const sound = combat.querySelector('.hud .sound-toggle')!.getBoundingClientRect();
+        // Keep both numbers and the slash clear of the orb's dark border.
+        const gauge = combat.querySelector('.energy-orb')!;
+        const dial = gauge.getBoundingClientRect();
+        const digits = doc.createRange();
+        digits.selectNodeContents(gauge);
+        const ink = digits.getBoundingClientRect();
+        const rim = parseFloat(getComputedStyle(gauge).borderLeftWidth);
+        const energyInset = Math.min(ink.left - dial.left, dial.right - ink.right) - rim;
         const scroller = combat.querySelector('.hand')!;
         const hand = scroller.getBoundingClientRect();
         const inset = getComputedStyle(scroller);
@@ -587,6 +624,7 @@ test.describe('void-relic in the arcade cabinet', () => {
         });
         return {
           compact: doc.documentElement.hasAttribute('data-chg-compact'),
+          energyInset,
           muteFits: sound.top >= 0 && sound.bottom <= hud.bottom + 0.5,
           names: visible('.unit .unit-name'),
           fitsHand: [...combat.querySelectorAll('.hand .card')].every((card) =>
@@ -615,6 +653,7 @@ test.describe('void-relic in the arcade cabinet', () => {
         };
       });
       expect(report.compact, `${label}: expected cabinet layout`).toBe(compact);
+      expect(report.energyInset, `${label}: energy stays inside the rim`).toBeGreaterThanOrEqual(2);
       expect(report.muteFits, `${label}: sound control stays in the header`).toBe(true);
       expect(report.titleFits, `${label}: titles fit between prices and shortcuts`).toBe(true);
       expect(report.pileClearances).toHaveLength(3);
@@ -676,7 +715,10 @@ async function watchWords(frame: Frame): Promise<void> {
     };
     const tick = () => {
       seen.arrived ||= doc.querySelector('.unit.arrives') !== null;
-      const ui = [...doc.querySelectorAll('.intent, .bar, .hp-bar, .meter, .unit-name, .hand .card, .end-turn, .energy-orb')]
+      const ui = [...doc.querySelectorAll(
+        '.intent, .bar, .hp-bar, .meter, .unit-name, .plate, .badge, .hand .card, .end-turn, .energy-orb, ' +
+        '.enc-name, .turn, .sound-toggle, .dread, .combat-relic, .status-line, .pile, [data-testid="relic-callout"]',
+      )]
         .map(box)
         .filter((r): r is DOMRect => r !== null);
       for (const word of doc.querySelectorAll('.float')) {
@@ -730,8 +772,8 @@ async function fightOn(page: Page, frame: Frame): Promise<void> {
   await page.waitForTimeout(1500); // the last words
 }
 
-// Floating words (damage, statuses) keep off names, health bars, intents and cards, also while
-// the stage shakes and after more enemies have arrived.
+// Check HUD and status text too: avoiding the hand must not send feedback
+// over Sound or Dread as the stage shakes or more enemies arrive.
 for (const { width, height, label } of [
   { width: 390, height: 844, label: 'phone portrait' },
   { width: 844, height: 390, label: 'phone landscape' },
