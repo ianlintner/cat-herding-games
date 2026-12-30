@@ -34,8 +34,8 @@
 					return response;
 				}
 				reason = 'HTTP ' + response.status;
-				// A refused or absent file stays that way.
-				if (response.status < 500) {
+				// A timeout or rate limit can clear; don't retry missing or forbidden files.
+				if (response.status < 500 && response.status !== 408 && response.status !== 429) {
 					attempt = ATTEMPTS;
 				}
 			} catch (error) {

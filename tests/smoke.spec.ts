@@ -380,36 +380,63 @@ function installTestPad() {
 for (const cabinet of [false, true]) {
   const route = cabinet ? '/cabinet/gnome-rangers/' : '/gnome-rangers/';
 
-  test(`gnome-rangers: a missing WASM payload shows the load error at ${route}`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.addInitScript(() => {
-      const w = window as any;
-      w.__unhandled = [];
-      addEventListener('unhandledrejection', (e) => w.__unhandled.push(String(e.reason)));
+  for (const status of [408, 429]) {
+    test(`gnome-rangers: WASM recovers after HTTP ${status} at ${route}`, async ({ page }) => {
+      test.setTimeout(300_000);
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.addInitScript(() => { (window as any).__grTelemetry = true; });
+      let requests = 0;
+      await page.route('**/gnome-rangers/index.wasm.gz', (r) => {
+        requests += 1;
+        if (requests === 1) return r.fulfill({ status, body: 'temporary failure' });
+        return r.continue(); // Only the first response is synthetic. Boot the real engine.
+      });
+      await page.goto(route);
+      await expect.poll(() => requests, { timeout: 12_000 }).toBe(2);
+      const game = page.frame({ url: (url) => url.pathname === '/gnome-rangers/' })!;
+      await game.waitForFunction(() => {
+        const w = window as any;
+        return w.__godotReady && w.__gr?.state === 'title' && w.__gr.warmupDone;
+      }, null, { timeout: 240_000 });
+      await expect(game.locator('#loading')).toBeHidden();
+      expect(requests).toBe(2);
+      expect(errors).toEqual([]);
     });
-    let requests = 0;
-    await page.route('**/gnome-rangers/index.wasm.gz', (r) => {
-      requests += 1;
-      return r.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+  }
+
+  for (const [status, attempts] of [[404, 1], [429, 4]]) {
+    test(`gnome-rangers: persistent WASM HTTP ${status} shows the load error at ${route}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.addInitScript(() => {
+        const w = window as any;
+        w.__unhandled = [];
+        addEventListener('unhandledrejection', (e) => w.__unhandled.push(String(e.reason)));
+      });
+      let requests = 0;
+      await page.route('**/gnome-rangers/index.wasm.gz', (r) => {
+        requests += 1;
+        return r.fulfill({ status, contentType: 'text/plain', body: 'unavailable' });
+      });
+      const pack = page.waitForResponse((r) => r.url().endsWith('/gnome-rangers/index.pck.gz'));
+      await page.goto(route);
+      const doc = cabinet ? page.frameLocator('#game-frame') : page;
+      const loading = doc.locator('#loading');
+      await expect(loading).toContainText('could not be loaded', { timeout: 20_000 });
+      await expect(loading).toContainText(String(status));
+      await expect(loading.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+      // The pack still arrives; its progress must not paint over the error.
+      expect(await (await pack).finished()).toBeNull();
+      const game = page.frame({ url: (url) => url.pathname === '/gnome-rangers/' })!;
+      await game.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await expect(loading).toContainText('could not be loaded');
+      await expect(loading.getByRole('button', { name: 'Try again' })).toBeVisible();
+      expect(requests).toBe(attempts);
+      expect(await game.evaluate(() => (window as any).__unhandled)).toEqual([]);
+      expect(errors).toEqual([]);
     });
-    const pack = page.waitForResponse((r) => r.url().endsWith('/gnome-rangers/index.pck.gz'));
-    await page.goto(route);
-    const doc = cabinet ? page.frameLocator('#game-frame') : page;
-    const loading = doc.locator('#loading');
-    await expect(loading).toContainText('could not be loaded', { timeout: 20_000 });
-    await expect(loading).toContainText('404');
-    await expect(loading.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
-    // The pack still arrives; its progress must not paint over the error.
-    expect(await (await pack).finished()).toBeNull();
-    const game = page.frame({ url: (url) => url.pathname === '/gnome-rangers/' })!;
-    await game.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await expect(loading).toContainText('could not be loaded');
-    await expect(loading.getByRole('button', { name: 'Try again' })).toBeVisible();
-    expect(requests, 'a missing file is not asked for again').toBe(1);
-    expect(await game.evaluate(() => (window as any).__unhandled)).toEqual([]);
-    expect(errors).toEqual([]);
-  });
+  }
 
   test.describe(`gnome-rangers: short landscape phone at ${route}`, () => {
     test.use({ viewport: { width: 667, height: 260 }, hasTouch: true, isMobile: true });
