@@ -8,6 +8,7 @@ export function recordLabels(combat: Element) {
     def: string;
     frames: number;
     hpFrames: number;
+    presentAtEnd: boolean;
     lastHp: string;
     lastBadges: BadgeEntry[];
     badgesSinceLabel: Map<string, Set<string>>;
@@ -16,7 +17,11 @@ export function recordLabels(combat: Element) {
     uid: string;
     name: string;
     frames: number;
+    playerPhaseFrames: number;
     intentFrames: number;
+    presentAtEnd: boolean;
+    reappeared: boolean;
+    wasAbsent: boolean;
     intentAll: Set<string> | null;
     lastIntents: string[];
     intentsSinceLabel: Map<string, Set<string>>;
@@ -123,6 +128,7 @@ export function recordLabels(combat: Element) {
   let raf = 0;
   let quietSince: number | undefined;
   let frames = 0;
+  let playerPhaseFrames = 0;
   const clipped = new Set<string>();
   const heroTracks = new Map<string, HeroTrack>();
   const enemyTracks = new Map<string, EnemyTrack>();
@@ -133,8 +139,10 @@ export function recordLabels(combat: Element) {
   // After a killing blow, the enemy row changes size while buffs can add
   // a line on the heroes. Check that hero HP text, badges, and live enemy
   // intents are visibly painted and inside the unobscured combat area.
-  const checkUnits = (overlays: DOMRect[]) => {
+  const checkUnits = (overlays: DOMRect[], priorLabelKeys: Set<string>) => {
     frames++;
+    const playerPhase = combat.getAttribute('data-phase') === 'player';
+    if (playerPhase) playerPhaseFrames++;
     const hud = combat.querySelector('.hud');
     const status = combat.querySelector('.status-line');
     if (!hud || !status || opacity(hud) < 0.5 || opacity(status) < 0.5) {
@@ -153,9 +161,11 @@ export function recordLabels(combat: Element) {
 
     const heroes = [...combat.querySelectorAll<HTMLElement>('.hero:not(.dead)')];
     if (heroes.length === 0) clipped.add('no live heroes');
+    const seenHeroes = new Set<string>();
     for (const unit of heroes) {
       const uid = unit.dataset.uid ?? '';
       const def = unit.dataset.def ?? '';
+      seenHeroes.add(uid);
       let track = heroTracks.get(uid);
       if (!track) {
         track = {
@@ -163,14 +173,26 @@ export function recordLabels(combat: Element) {
           def,
           frames: 0,
           hpFrames: 0,
+          presentAtEnd: false,
           lastHp: '',
           lastBadges: [],
           badgesSinceLabel: new Map(),
         };
+        if (frames > 1) {
+          for (const key of priorLabelKeys) track.badgesSinceLabel.set(key, new Set());
+        }
         heroTracks.set(uid, track);
       }
       track.frames++;
+      track.presentAtEnd = true;
 
+      // An opaque shield can cover an HP digit or Heat while every label is
+      // inside the viewport. Check the badge background, not just its number:
+      // the shield icon can obscure text even when the '5' itself is clear.
+      const badges = [...unit.querySelectorAll('.badge')];
+      const painted = badges.filter((el) => opacity(el) >= 0.5)
+        .map((el) => ({ el, box: el.getBoundingClientRect() }));
+      const textOverlays = [...overlays, ...painted.map(({ box }) => box)];
       for (const [sel, requireText] of [
         ['.plate', false],
         ['.bar', false],
@@ -181,7 +203,7 @@ export function recordLabels(combat: Element) {
           clipped.add(`${uid}: missing ${sel}`);
           continue;
         }
-        const reason = clipReason(el, area, overlays, requireText);
+        const reason = clipReason(el, area, requireText ? textOverlays : overlays, requireText);
         if (reason) clipped.add(`${uid}: ${el.className} (${reason})`);
       }
 
@@ -189,7 +211,7 @@ export function recordLabels(combat: Element) {
       if (!barText) {
         clipped.add(`${uid}: missing .bar-text`);
       } else {
-        const reason = clipReason(barText, area, overlays, true);
+        const reason = clipReason(barText, area, textOverlays, true);
         if (reason) clipped.add(`${uid}: ${barText.className} (${reason})`);
         else {
           track.hpFrames++;
@@ -199,10 +221,11 @@ export function recordLabels(combat: Element) {
 
       const frameBadges = new Set<string>();
       const visibleBadges: BadgeEntry[] = [];
-      for (const badge of unit.querySelectorAll('.badge')) {
+      for (const badge of badges) {
         const cls = [...badge.classList].find((c) => c !== 'badge') ?? 'badge';
         const text = (badge.textContent ?? '').trim();
-        const reason = clipReason(badge, area, overlays, true);
+        const others = painted.filter(({ el }) => el !== badge).map(({ box }) => box);
+        const reason = clipReason(badge, area, [...overlays, ...others], true);
         if (reason) clipped.add(`${uid}: ${badge.className} (${reason})`);
         else {
           frameBadges.add(`${cls}:${text}`);
@@ -214,18 +237,52 @@ export function recordLabels(combat: Element) {
         track.badgesSinceLabel.set(key, intersect(track.badgesSinceLabel.get(key), frameBadges));
       }
     }
+    for (const track of heroTracks.values()) {
+      if (seenHeroes.has(track.uid)) continue;
+      track.presentAtEnd = false;
+      track.lastHp = '';
+      track.lastBadges = [];
+      clipped.add(`${track.uid}: hero absent`);
+      for (const key of seenLabelKeys) {
+        track.badgesSinceLabel.set(key, new Set());
+      }
+    }
 
-    const playerPhase = combat.getAttribute('data-phase') === 'player';
+    const seenEnemies = new Set<string>();
     for (const unit of combat.querySelectorAll<HTMLElement>('.enemy:not(.dead)')) {
       const uid = unit.dataset.uid ?? '';
       const name = (unit.querySelector('.unit-name')?.textContent ?? '').trim();
+      seenEnemies.add(uid);
       let track = enemyTracks.get(uid);
       if (!track) {
-        track = { uid, name, frames: 0, intentFrames: 0, intentAll: null, lastIntents: [], intentsSinceLabel: new Map() };
+        track = {
+          uid,
+          name,
+          frames: 0,
+          playerPhaseFrames: 0,
+          intentFrames: 0,
+          presentAtEnd: false,
+          reappeared: false,
+          wasAbsent: false,
+          intentAll: frames > 1 ? new Set() : null,
+          lastIntents: [],
+          intentsSinceLabel: new Map(),
+        };
+        if (frames > 1) {
+          for (const key of priorLabelKeys) track.intentsSinceLabel.set(key, new Set());
+        }
         enemyTracks.set(uid, track);
       }
+      if (track.wasAbsent) {
+        track.reappeared = true;
+        track.intentAll = new Set();
+        for (const key of seenLabelKeys) track.intentsSinceLabel.set(key, new Set());
+        clipped.add(`${uid}: enemy reappeared after absence`);
+      }
       track.frames++;
+      track.presentAtEnd = true;
       if (!playerPhase) continue;
+      track.playerPhaseFrames++;
 
       const intent = unit.querySelector<HTMLElement>('.intent');
       const intentBtn = intent?.querySelector('.intent-btn') ?? null;
@@ -268,9 +325,19 @@ export function recordLabels(combat: Element) {
         track.intentsSinceLabel.set(key, intersect(track.intentsSinceLabel.get(key), frameIntents));
       }
     }
+    for (const track of enemyTracks.values()) {
+      if (seenEnemies.has(track.uid)) continue;
+      track.presentAtEnd = false;
+      track.wasAbsent = true;
+      track.lastIntents = [];
+      for (const key of seenLabelKeys) {
+        track.intentsSinceLabel.set(key, new Set());
+      }
+    }
   };
 
   const tick = (now: number) => {
+    const priorLabelKeys = new Set(seenLabelKeys);
     const labels = [...combat.querySelectorAll<HTMLElement>('.float, [data-testid="relic-callout"]:not([hidden])')];
     const previous = live;
     live = new Set();
@@ -306,7 +373,7 @@ export function recordLabels(combat: Element) {
     }
     const detail = combat.querySelector<HTMLElement>('.hud-detail:not([hidden])');
     if (detail && opacity(detail) >= 0.5) overlays.push(detail.getBoundingClientRect());
-    checkUnits(overlays);
+    checkUnits(overlays, priorLabelKeys);
     for (const rec of previous) delete rec.since;
     raf = requestAnimationFrame(tick);
   };
@@ -317,6 +384,7 @@ export function recordLabels(combat: Element) {
       cancelAnimationFrame(raf);
       return {
         frames,
+        playerPhaseFrames,
         labels: history,
         clipped: [...clipped],
         heroes: [...heroTracks.values()].map((h) => ({
@@ -324,6 +392,7 @@ export function recordLabels(combat: Element) {
           def: h.def,
           frames: h.frames,
           hpFrames: h.hpFrames,
+          presentAtEnd: h.presentAtEnd,
           lastHp: h.lastHp,
           badgesSinceLabel: Object.fromEntries([...h.badgesSinceLabel.entries()].map(([k, v]) => [k, [...v]])),
           lastBadges: h.lastBadges,
@@ -332,7 +401,10 @@ export function recordLabels(combat: Element) {
           uid: e.uid,
           name: e.name,
           frames: e.frames,
+          playerPhaseFrames: e.playerPhaseFrames,
           intentFrames: e.intentFrames,
+          presentAtEnd: e.presentAtEnd,
+          reappeared: e.reappeared,
           intentTextsAllFrames: e.intentAll ? [...e.intentAll] : [],
           intentsSinceLabel: Object.fromEntries([...e.intentsSinceLabel.entries()].map(([k, v]) => [k, [...v]])),
           lastIntentTexts: e.lastIntents,

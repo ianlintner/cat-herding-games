@@ -530,7 +530,6 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
     & .side .chip.debuff svg { display: none; }
     & .side .chip.debuff .num { letter-spacing: -0.05em; }
 
-    /* Keep the shield by the portrait instead of adding a line per ally. */
     & .console, & .hand { padding-block: 0; }
     & .console { padding-bottom: env(safe-area-inset-bottom, 0); }
     & .left-console { gap: 0; padding: 0; font: 0.75rem/1 Arial, sans-serif; }
@@ -539,11 +538,14 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
     & .left-console .energy-orb b { font: bold 0.9rem/1 Arial, sans-serif; }
     & .status-line { padding: 0.0625rem; min-height: 0; font: italic 0.75rem/1 Arial, sans-serif; }
     & .console .end-turn { min-width: 3.5rem; padding-inline: 0.15rem; letter-spacing: normal; }
-    & .side.heroes .hero:has(.b-block) {
+    /* Only side-by-side portraits have a free lower-left corner. Against
+     * one boss the bars sit below each portrait: let Block flow next to Heat. */
+    & .side.heroes .hero .b-block { padding: 0; gap: 0; border: 0; }
+    & .side.heroes .hero .b-block svg { width: 0.6rem; height: 0.65rem; }
+    & .stage:has(.enemies > .unit ~ .unit) .side.heroes .hero:has(.b-block) {
       & .plate, & .badges { position: static; }
       & .puppet { padding-bottom: 0.875rem; }
-      & .b-block { position: absolute; left: 0; bottom: 0; padding: 0; gap: 0; border: 0; }
-      & .b-block svg { width: 0.6rem; height: 0.65rem; }
+      & .b-block { position: absolute; left: 0; bottom: 0; }
     }
     & .hero .plate .bar { min-height: 0.75rem; height: 0.75rem; border-block: 0; }
     & .side .hero .plate { border-block: 0; }

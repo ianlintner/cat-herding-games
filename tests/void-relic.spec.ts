@@ -900,6 +900,8 @@ for (const [cabinet, width, height, encounter] of [
         required: string[],
         expectedHeroBadges: string[],
         expectedBastionHeat: string,
+        expectedInitialEnemies: number,
+        expectedSurvivingEnemies: number,
       ) {
         await choose(page, frame, card);
         const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
@@ -907,12 +909,15 @@ for (const [cabinet, width, height, encounter] of [
           await activate(page, first, true);
           if (card === 'markTarget') await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
           await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
-          const { frames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
+          const { frames, playerPhaseFrames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
           expect(frames, `${card}: sampled animation frames`).toBeGreaterThan(0);
+          expect(playerPhaseFrames, `${card}: sampled player-phase frames`).toBe(frames);
           expect(clipped, `${card}: hero HP, buffs, and enemy intents stay visible inside the combat area`).toEqual([]);
           expect(heroes, `${card}: all three heroes sampled`).toHaveLength(3);
           for (const hero of heroes) {
-            expect(hero.hpFrames, `${card}: ${hero.uid} HP text visible on every frame`).toBe(hero.frames);
+            expect(hero.frames, `${card}: ${hero.uid} present on every frame`).toBe(frames);
+            expect(hero.presentAtEnd, `${card}: ${hero.uid} remains present at settle`).toBe(true);
+            expect(hero.hpFrames, `${card}: ${hero.uid} HP text visible on every frame`).toBe(frames);
             expect(hero.lastHp, `${card}: ${hero.uid} HP text populated`).toMatch(/^(HP|INT) \d+\/\d+$/);
             const settled = hero.lastBadges.map((b) => `${b.cls}:${b.text}`);
             for (const badge of expectedHeroBadges) {
@@ -934,10 +939,27 @@ for (const [cabinet, width, height, encounter] of [
               }
             }
           }
-          expect(enemies.length, `${card}: live enemies sampled`).toBeGreaterThan(0);
+          expect(enemies, `${card}: all initial enemies sampled`).toHaveLength(expectedInitialEnemies);
+          const surviving = enemies.filter((e) => e.presentAtEnd);
+          expect(surviving, `${card}: surviving enemies present at settle`).toHaveLength(expectedSurvivingEnemies);
           for (const enemy of enemies) {
-            expect(enemy.intentFrames, `${card}: ${enemy.uid} intent visible on every live frame`).toBe(enemy.frames);
+            expect(enemy.reappeared, `${card}: ${enemy.uid} never vanished and reappeared`).toBe(false);
+            expect(enemy.intentFrames, `${card}: ${enemy.uid} intent visible on every live frame`).toBe(
+              enemy.playerPhaseFrames,
+            );
             expect(enemy.intentTextsAllFrames.length, `${card}: ${enemy.uid} keeps intent text visible`).toBeGreaterThan(0);
+            if (enemy.presentAtEnd) {
+              expect(enemy.frames, `${card}: surviving ${enemy.uid} present on every frame`).toBe(frames);
+              expect(enemy.intentFrames, `${card}: surviving ${enemy.uid} intent visible on every frame`).toBe(
+                playerPhaseFrames,
+              );
+              for (const key of required) {
+                expect(
+                  (enemy.intentsSinceLabel[key] ?? []).length,
+                  `${card}: surviving ${enemy.uid} keeps intent visible from ${key} through settle`,
+                ).toBeGreaterThan(0);
+              }
+            }
           }
           expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
           for (const label of labels) {
@@ -948,14 +970,16 @@ for (const [cabinet, width, height, encounter] of [
           await probe.dispose();
         }
       }
-      await playAndRead('markTarget', ['+vulnerable'], ['b-block:3'], 'b-heat:Heat 0/5');
+      const initialEnemies = encounter === 'broodFlood' ? 5 : 3;
+      await playAndRead('markTarget', ['+vulnerable'], ['b-block:3'], 'b-heat:Heat 0/5', initialEnemies, initialEnemies);
       if (encounter === 'broodFlood') {
         await expect(frame.locator('.hero .badge.s-strength')).toHaveCount(0);
       }
       const required = ['-30', 'bulwarkDynamo'];
       const postBadges = encounter === 'broodFlood' ? ['b-block:12', 's-strength:STR 1'] : ['b-block:8'];
       if (encounter === 'broodFlood') required.push('vultureClaw');
-      await playAndRead('siegeFist', required, postBadges, 'b-heat:Heat 1/5');
+      const survivingAfterBlow = encounter === 'broodFlood' ? 4 : 3;
+      await playAndRead('siegeFist', required, postBadges, 'b-heat:Heat 1/5', initialEnemies, survivingAfterBlow);
       await expect(frame.locator('.energy-now')).toBeVisible();
       await expect(frame.locator('.energy-now')).toHaveText('1');
       expect(failures).toEqual([]);
@@ -1002,12 +1026,15 @@ for (const width of [305, 320]) {
     try {
       await activate(page, warden.locator('.plate'), true);
       await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
-      const { frames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
+      const { frames, playerPhaseFrames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
       expect(frames, 'sampled animation frames').toBeGreaterThan(0);
+      expect(playerPhaseFrames, 'sampled player-phase frames').toBe(frames);
       expect(clipped, 'hero HP, buffs, and Warden intent stay visible inside the combat area').toEqual([]);
       expect(heroes, 'all three heroes sampled').toHaveLength(3);
       for (const hero of heroes) {
-        expect(hero.hpFrames, `${hero.uid} HP text visible on every frame`).toBe(hero.frames);
+        expect(hero.frames, `${hero.uid} present on every frame`).toBe(frames);
+        expect(hero.presentAtEnd, `${hero.uid} remains present at settle`).toBe(true);
+        expect(hero.hpFrames, `${hero.uid} HP text visible on every frame`).toBe(frames);
         expect(hero.lastHp, `${hero.uid} HP text populated`).toMatch(/^(HP|INT) \d+\/\d+$/);
         const settled = hero.lastBadges.map((b) => `${b.cls}:${b.text}`);
         expect(settled, `${hero.uid} retains Bulwark Dynamo Block 5`).toContain('b-block:5');
@@ -1028,8 +1055,10 @@ for (const width of [305, 320]) {
         }
       }
       expect(enemies, 'Warden sampled as lone enemy').toHaveLength(1);
+      expect(enemies[0].presentAtEnd, 'Warden remains present at settle').toBe(true);
+      expect(enemies[0].reappeared, 'Warden never vanished and reappeared').toBe(false);
       expect(enemies[0].frames, 'Warden sampled on every frame').toBe(frames);
-      expect(enemies[0].intentFrames, 'Warden intent visible on every frame').toBe(frames);
+      expect(enemies[0].intentFrames, 'Warden intent visible on every frame').toBe(playerPhaseFrames);
       expect(enemies[0].intentTextsAllFrames, 'Block 10 visible and unobscured on every sampled frame').toContain(
         'Block 10',
       );
@@ -1054,8 +1083,8 @@ for (const width of [305, 320]) {
   });
 }
 
-test('void-relic label probe catches hidden HP, hidden or removed buffs, hidden boss intent, and non-unit siblings', async ({ browser }) => {
-  // Negative controls at 320×320 cabinet broodFlood: hiding .bar-text, hiding a badge, or removing an expected badge.
+test('void-relic label probe catches hidden HP, hidden or removed buffs, shield overlap, transient unit removal, hidden boss intent, and non-unit siblings', async ({ browser }) => {
+  // Negative controls at 320×320 cabinet broodFlood: hiding .bar-text, hiding a badge, shield overlap, transient unit removal, or removing an expected badge.
   {
     const ctx = await browser.newContext({
       viewport: { width: 320, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
@@ -1075,7 +1104,10 @@ test('void-relic label probe catches hidden HP, hidden or removed buffs, hidden 
     };
     const baseline = await sampleOnce();
     expect(baseline.clipped, 'unmodified broodFlood has no visibility errors').toEqual([]);
-    expect(baseline.heroes.every((h) => h.hpFrames === h.frames && h.frames > 0)).toBe(true);
+    expect(baseline.frames).toBeGreaterThan(0);
+    expect(
+      baseline.heroes.every((h) => h.frames === baseline.frames && h.hpFrames === baseline.frames && h.presentAtEnd),
+    ).toBe(true);
 
     // 1. Hide .bar-text via display:none and opacity:0 (painted visibility).
     for (const mutate of [
@@ -1112,7 +1144,108 @@ test('void-relic label probe catches hidden HP, hidden or removed buffs, hidden 
       });
     }
 
-    // 3. Remove an expected hero badge from DOM.
+    // Both nodes still paint, but the shield obscures another label. The
+    // size and ancestor checks alone cannot distinguish this from a good frame.
+    const shield = frame.locator('.hero .badge.b-block').first();
+    const original = await shield.evaluate((badge) => {
+      const style = badge.getAttribute('style');
+      const hp = badge.closest('.hero')!.querySelector('.bar-text')!.getBoundingClientRect();
+      const box = badge.getBoundingClientRect();
+      const x = hp.left + (hp.width - box.width) / 2 - box.left;
+      const y = hp.top + (hp.height - box.height) / 2 - box.top;
+      (badge as HTMLElement).style.transform = `translate(${x}px, ${y}px)`;
+      return style;
+    });
+    const covered = await sampleOnce();
+    expect(covered.clipped.some((c) => c.includes('bar-text (obscured)')), 'shield over HP is flagged').toBe(true);
+    await shield.evaluate((badge, style) => {
+      if (style === null) badge.removeAttribute('style');
+      else badge.setAttribute('style', style);
+    }, original);
+    expect((await sampleOnce()).clipped, 'restoring the shield clears the failure').toEqual([]);
+
+    // 3. Transient removal and restoration of an expected ally or surviving enemy during a visible notice.
+    const runTransientRemoval = async (selector: string | null) => {
+      const notice = await frame.locator('main.combat').evaluateHandle((combat) => {
+        const el = combat.ownerDocument.createElement('div');
+        el.className = 'float';
+        el.dataset.placed = '1';
+        el.textContent = 'probe-notice';
+        el.style.cssText = 'position:fixed;top:0;left:0;width:4px;height:4px;opacity:1;animation:none;pointer-events:none;';
+        combat.appendChild(el);
+        return el;
+      });
+      const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
+      try {
+        const waitFrames = () => frame.locator('main.combat').evaluate(
+          () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+        );
+        await waitFrames();
+        if (selector) {
+          const detached = await frame.locator('main.combat').evaluateHandle((combat, sel) => {
+            const node = combat.querySelector<HTMLElement>(sel)!;
+            const parent = node.parentElement!;
+            const next = node.nextSibling;
+            const uid = node.dataset.uid ?? '';
+            node.remove();
+            return { node, parent, next, uid };
+          }, selector);
+          try {
+            await waitFrames();
+            await detached.evaluate(({ node, parent, next }) => { parent.insertBefore(node, next); });
+            await waitFrames();
+          } finally {
+            await detached.dispose();
+          }
+        } else {
+          await waitFrames();
+        }
+        return await probe.evaluate((p) => p.stop());
+      } finally {
+        await probe.dispose();
+        await notice.evaluate((el) => el.remove());
+        await notice.dispose();
+      }
+    };
+    const steadyNotice = await runTransientRemoval(null);
+    expect(steadyNotice.clipped, 'steady notice without unit removal stays clean').toEqual([]);
+    const steadyNine = steadyNotice.heroes.find((h) => h.def === 'nine')!;
+    expect(steadyNine.frames, 'steady Nine present on every frame').toBe(steadyNotice.frames);
+    expect(steadyNine.badgesSinceLabel['probe-notice'] ?? [], 'steady Nine keeps Block badge').toContain('b-block:3');
+    expect(
+      steadyNotice.enemies.every(
+        (e) => e.frames === steadyNotice.frames && (e.intentsSinceLabel['probe-notice'] ?? []).length > 0,
+      ),
+      'steady enemies present with intent on every frame',
+    ).toBe(true);
+
+    const droppedNine = await runTransientRemoval('.hero[data-def="nine"]');
+    const nineTrack = droppedNine.heroes.find((h) => h.def === 'nine')!;
+    expect(droppedNine.heroes, 'restored Nine keeps 3 heroes in summary').toHaveLength(3);
+    expect(nineTrack.presentAtEnd, 'Nine was restored before stop').toBe(true);
+    expect(droppedNine.clipped.some((c) => c.includes('hero absent')), 'transient ally removal is flagged').toBe(true);
+    expect(nineTrack.frames, 'transiently removed Nine misses frames').toBeLessThan(droppedNine.frames);
+    expect(nineTrack.hpFrames, 'transiently removed Nine misses hpFrames').toBeLessThan(droppedNine.frames);
+    expect(nineTrack.badgesSinceLabel['probe-notice'] ?? [], 'transient ally removal clears badgesSinceLabel').toEqual([]);
+
+    const droppedEnemy = await runTransientRemoval('.side.enemies .enemy:nth-child(2)');
+    const gapEnemy = droppedEnemy.enemies.find((e) => e.reappeared);
+    expect(gapEnemy, 'transiently removed surviving enemy is marked reappeared').toBeDefined();
+    expect(gapEnemy!.presentAtEnd, 'surviving enemy was restored before stop').toBe(true);
+    expect(
+      droppedEnemy.clipped.some((c) => c.includes('reappeared after absence')),
+      'transient enemy removal is flagged',
+    ).toBe(true);
+    expect(gapEnemy!.frames, 'transiently removed enemy misses frames').toBeLessThan(droppedEnemy.frames);
+    expect(gapEnemy!.intentFrames, 'transiently removed enemy misses intentFrames').toBeLessThan(
+      droppedEnemy.playerPhaseFrames,
+    );
+    expect(gapEnemy!.intentTextsAllFrames, 'transient enemy removal clears intentTextsAllFrames').toEqual([]);
+    expect(gapEnemy!.intentsSinceLabel['probe-notice'] ?? [], 'transient enemy removal clears intentsSinceLabel').toEqual(
+      [],
+    );
+
+    // 4. Remove an expected hero badge from DOM.
     await frame.locator('main.combat').evaluate((el) => {
       el.querySelector<HTMLElement>('.hero .badge.b-block')!.remove();
     });
@@ -1122,14 +1255,15 @@ test('void-relic label probe catches hidden HP, hidden or removed buffs, hidden 
       'removing an expected badge is observable in hero badge summary',
     ).toBe(true);
 
-    // 4. Filtered-sibling CSS count keeps the >=4-enemy layout when a non-unit sibling separates enemies.
+    // 5. Filtered-sibling CSS count keeps the >=4-enemy layout when a non-unit sibling separates enemies.
+    // Insert after the 2nd of 5 enemies (2 | spacer | 3) so no 4 units stay adjacent.
     const crowdedDir = await frame.locator('main.combat').evaluate((combat) => {
       const stage = combat.querySelector<HTMLElement>('.stage')!;
       const enemies = combat.querySelector<HTMLElement>('.side.enemies')!;
       const before = getComputedStyle(stage).flexDirection;
       const spacer = combat.ownerDocument.createElement('span');
       spacer.className = 'probe-spacer';
-      enemies.insertBefore(spacer, enemies.children[1] ?? null);
+      enemies.insertBefore(spacer, enemies.children[2] ?? null);
       const withSpacer = getComputedStyle(stage).flexDirection;
       spacer.remove();
       return { before, withSpacer };
