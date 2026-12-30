@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The export script sets this to 1 when it ships index.wasm.gz and index.pck.gz. -->
+<meta name="gr-gzip-assets" content="1">
+<title>Gnome Rangers</title>
+<style>
+/* Colours are the Palette tokens: forest shadow, rim light, canopy haze, blanket ochre. */
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+	background: #141911; color: #E2E6D5; font-family: Georgia, "Times New Roman", serif; }
+#canvas { display: block; outline: none; touch-action: none; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+	justify-content: flex-end; box-sizing: border-box; padding: 6vh 24px; text-align: center;
+	background: #141911 linear-gradient(rgba(20, 25, 17, 0.1), rgba(20, 25, 17, 0.92)); }
+.screen[hidden] { display: none; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.screen { z-index: 1; isolation: isolate; }
+.screen img + .shade { position: absolute; inset: 0; z-index: -1;
+	background: linear-gradient(rgba(20, 25, 17, 0.15) 30%, rgba(20, 25, 17, 0.94)); }
+h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 56px); letter-spacing: 0.08em; color: #E2E6D5; }
+p { margin: 6px 0; max-width: 32em; line-height: 1.45; color: #C8CEB8; }
+#bar { width: min(460px, 80vw); height: 12px; margin: 16px 0 4px; border: 1px solid #C8CEB8;
+	border-radius: 8px; background: #141911; overflow: hidden; }
+#fill { width: 0; height: 100%; background: #C08A2E; transition: width 0.2s; }
+.card { max-width: 30em; padding: 20px; border: 2px solid #C08A2E; border-radius: 12px;
+	background: rgba(20, 25, 17, 0.9); }
+.card h1 { font-size: 28px; }
+button { margin-top: 14px; padding: 12px 18px; font: inherit; font-size: 16px; color: #141911;
+	background: #C08A2E; border: 0; border-radius: 8px; cursor: pointer; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Your browser does not support the canvas element.</canvas>
+<div id="loading" class="screen" role="status">
+	<img src="web_splash.webp" alt=""><div class="shade"></div>
+	<h1>GNOME RANGERS</h1>
+	<p id="note">Lacing boots and feeding the cat&hellip;</p>
+	<div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
+	<button id="retry" type="button" hidden>Try again</button>
+</div>
+<div id="phone" class="screen" hidden>
+	<img src="web_splash.webp" alt=""><div class="shade"></div>
+	<div class="card">
+		<h1>GNOME RANGERS</h1>
+		<p>The forest is waiting, but this tale needs a keyboard and mouse, or a game controller. It has no touch controls.</p>
+		<p>Come back on a computer, or pair a controller and carry on.</p>
+		<button id="play-anyway" type="button">Play anyway (I have a controller)</button>
+	</div>
+</div>
+<noscript><p>Gnome Rangers needs JavaScript.</p></noscript>
+<script src="index.js"></script>
+<script>
+(function () {
+	'use strict';
+	const canvas = document.getElementById('canvas');
+	const loading = document.getElementById('loading');
+	const phone = document.getElementById('phone');
+	const note = document.getElementById('note');
+	const fill = document.getElementById('fill');
+
+	const retry = document.getElementById('retry');
+	retry.addEventListener('click', () => window.location.reload());
+	let failed = false;
+
+	// The engine's preloader never settles when a body breaks off, so report it from here.
+	function watched(body) {
+		const reader = body.getReader();
+		return new ReadableStream({
+			async pull(controller) {
+				try {
+					const { done, value } = await reader.read();
+					if (done) {
+						controller.close();
+					} else {
+						controller.enqueue(value);
+					}
+				} catch (error) {
+					fail(error);
+					controller.error(error);
+				}
+			},
+			cancel(reason) {
+				return reader.cancel(reason);
+			},
+		});
+	}
+
+	// Pre-compressed payloads are for hosts that do not compress them themselves.
+	const gzipMeta = document.querySelector('meta[name="gr-gzip-assets"]');
+	const gzipAssets = Boolean(gzipMeta && gzipMeta.content === '1');
+	const plainFetch = window.fetch.bind(window);
+	window.fetch = async function (input, init) {
+		const url = new URL(input instanceof Request ? input.url : input, document.baseURI);
+		const name = url.pathname.split('/').pop();
+		if (name !== 'index.wasm' && name !== 'index.pck') {
+			return plainFetch(input, init);
+		}
+		if (gzipAssets) {
+			url.pathname += '.gz';
+		}
+		const resp = await plainFetch(gzipAssets ? url : input, init);
+		if (!resp.ok || !resp.body) {
+			return resp;
+		}
+		let body = resp.body;
+		let headers = resp.headers;
+		if (gzipAssets) {
+			// With Content-Encoding the browser has already unpacked the body.
+			if (!(headers.get('Content-Encoding') || '').includes('gzip')) {
+				body = body.pipeThrough(new DecompressionStream('gzip'));
+			}
+			const type = name === 'index.wasm' ? 'application/wasm' : 'application/octet-stream';
+			headers = { 'Content-Type': type };
+		}
+		return new Response(watched(body), { status: resp.status, headers: headers });
+	};
+
+	// Keep hold of the engine's audio contexts so a gesture can start them.
+	const contexts = [];
+	const NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+	function noteAudio() {
+		window.__grAudioRunning = contexts.some((context) => context.state === 'running');
+	}
+	if (NativeAudioContext) {
+		window.AudioContext = class extends NativeAudioContext {
+			constructor(options) {
+				super(options);
+				contexts.push(this);
+				this.addEventListener('statechange', noteAudio);
+				noteAudio();
+			}
+		};
+	}
+	function unlockAudio() {
+		for (const context of contexts) {
+			if (context.state === 'suspended') {
+				context.resume()?.catch?.(() => {});
+			}
+		}
+	}
+	for (const type of ['pointerdown', 'keydown', 'touchend']) {
+		document.addEventListener(type, unlockAudio, true);
+	}
+
+	// Godot 4.7.2 calls canvas.requestPointerLock() without catching its Promise; guard both
+	// engine and shell requests so gamepad-only starts or post-Escape cooldowns never raise
+	// unhandled rejections.
+	const nativeRequestPointerLock = canvas.requestPointerLock?.bind(canvas);
+	if (nativeRequestPointerLock) {
+		canvas.requestPointerLock = function (...args) {
+			try {
+				const pending = nativeRequestPointerLock(...args);
+				if (pending && typeof pending.catch === 'function') {
+					return pending.catch(() => {});
+				}
+				return pending;
+			} catch (error) {
+				console.warn(error);
+				return undefined;
+			}
+		};
+	}
+
+	// The game pauses itself when the lock is lost; a click on the canvas takes it back.
+	document.addEventListener('pointerlockchange', () => {
+		const locked = document.pointerLockElement === canvas;
+		window.__grOnPointerLockChange?.(locked);
+		// A request can land after the game has already left the run: give the mouse back.
+		if (locked && window.__grPlaying === false) {
+			document.exitPointerLock?.();
+		}
+	});
+	// A menu click that starts the run is the engine's to capture; asking twice upsets the browser.
+	let pressedInPlay = false;
+	canvas.addEventListener('pointerdown', () => {
+		pressedInPlay = window.__grPlaying === true;
+	}, true);
+	canvas.addEventListener('click', () => {
+		if (!pressedInPlay || window.__grPlaying !== true || document.pointerLockElement === canvas
+				|| !canvas.requestPointerLock) {
+			return;
+		}
+		canvas.requestPointerLock();
+	});
+
+	function fail(error) {
+		if (failed) {
+			return;
+		}
+		failed = true;
+		note.textContent = 'The forest could not be loaded: ' + (error.message || error);
+		loading.hidden = false;
+		retry.hidden = false;
+		console.error(error);
+	}
+
+	// Time the page has spent in view since the last call. Frames can be seconds apart, so
+	// counting timer ticks would stretch every limit; a hidden tab makes no progress to judge.
+	function visibleClock() {
+		let last = performance.now();
+		return () => {
+			const now = performance.now();
+			const passed = document.visibilityState === 'visible' ? Math.min(now - last, 5000) : 0;
+			last = now;
+			return passed;
+		};
+	}
+
+	// Offers a reload after a long silence. A slow load that then moves on takes it back.
+	let quietMs = 0;
+	let quietClock = null;
+	let booted = false;
+	function watchBoot() {
+		if (failed || booted) {
+			return;
+		}
+		quietMs += quietClock();
+		if (quietMs >= 45000) {
+			note.textContent = 'The forest is taking a long time. Keep waiting, or try again.';
+			retry.hidden = false;
+		}
+		setTimeout(watchBoot, 1000);
+	}
+
+	function stillLoading(text) {
+		quietMs = 0;
+		if (!retry.hidden) {
+			note.textContent = text;
+			retry.hidden = true;
+		}
+	}
+
+	// Ready means the engine runs and the game has finished its own warmup.
+	function awaitWarmup(waitedMs, clock) {
+		if (failed) {
+			return;
+		}
+		if (window.__grWarmupDone === true) {
+			loading.hidden = true;
+			window.__godotReady = true;
+			canvas.focus();
+			return;
+		}
+		if (waitedMs >= 300000) {
+			fail(new Error('the forest never finished waking'));
+			return;
+		}
+		if (waitedMs >= 30000) {
+			note.textContent = 'Waking the forest is taking a long time. Keep waiting, or try again.';
+			retry.hidden = false;
+		}
+		setTimeout(() => awaitWarmup(waitedMs + clock(), clock), 100);
+	}
+
+	function boot() {
+		const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":19408388,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+		if (typeof Engine === 'undefined') {
+			throw new Error('the game engine script is missing');
+		}
+		const missing = Engine.getMissingFeatures({ threads: false });
+		if (missing.length > 0) {
+			throw new Error('this browser is missing ' + missing.join(', '));
+		}
+		const downloading = note.textContent;
+		let received = 0;
+		quietClock = visibleClock();
+		watchBoot();
+		new Engine(config).startGame({
+			canvas: canvas,
+			onProgress: (current, total) => {
+				if (failed) {
+					return;
+				}
+				// Called every frame, so only new bytes count as progress.
+				if (current !== received) {
+					received = current;
+					stillLoading(downloading);
+				}
+				if (total > 0) {
+					const percent = Math.min(100, Math.round((current / total) * 100));
+					fill.style.width = percent + '%';
+					document.getElementById('bar').setAttribute('aria-valuenow', String(percent));
+				}
+			},
+		}).then(() => {
+			booted = true;
+			if (failed) {
+				return;
+			}
+			retry.hidden = true;
+			note.textContent = 'Waking the forest\u2026';
+			fill.style.width = '100%';
+			awaitWarmup(0, visibleClock());
+		}, fail);
+	}
+
+	function start() {
+		phone.hidden = true;
+		loading.hidden = false;
+		try {
+			boot();
+		} catch (error) {
+			fail(error);
+		}
+	}
+
+	// Phones download nothing until the visitor says they have a controller.
+	const isPhone = window.matchMedia('(pointer: coarse)').matches
+		&& Math.min(window.innerWidth, window.innerHeight) < 768;
+	if (isPhone) {
+		loading.hidden = true;
+		phone.hidden = false;
+		document.getElementById('play-anyway').addEventListener('click', start, { once: true });
+	} else {
+		start();
+	}
+}());
+</script>
+</body>
+</html>
+

@@ -7,6 +7,12 @@
       }
     },
     {
+      "route": "/gnome-rangers/*",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'"
+      }
+    },
+    {
       "route": "/versions.json",
       "headers": { "cache-control": "no-cache" }
     },
@@ -101,6 +107,7 @@
     ".json": "application/json",
     ".nes": "application/octet-stream",
     ".wasm": "application/wasm",
+    ".gz": "application/octet-stream",
     ".pck": "application/octet-stream"
   }
 }

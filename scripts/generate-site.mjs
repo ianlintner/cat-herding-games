@@ -30,6 +30,7 @@ const ACCENTS = {
   '8bitspace': '#9D4EFF',
   'guild-and-greed': '#FFB020',
   'shark-city-showdown': '#00E5FF',
+  'gnome-rangers': '#C08A2E',
   'void-relic': '#D08741',
   pawfall: '#5FF5C2',
 };
@@ -50,6 +51,8 @@ const SCREEN_RECTS = {
   '8bitspace':             { left: 24.2, top: 27.8, width: 51.2, height: 21.4 },
   'guild-and-greed':       { left: 26.4, top: 29.2, width: 47.2, height: 21.2 },
   'shark-city-showdown':   { left: 22.8, top: 28.2, width: 54.2, height: 22.6 },
+  // Gnome Rangers: glass spans (50, 168) to (370, 348) on a 420 × 752 front.
+  'gnome-rangers':         { left: 11.90, top: 22.34, width: 76.19, height: 23.94 },
   pawfall:                 { left: 23.3, top: 28.0, width: 53.4, height: 21.0 },
   // Void Relic's CRT bezel lines are measured at cols 67–68 / 351–352 and rows
   // 169–170 / 384–387 (420x752), so its glass is x 69–351, y 171–384.
@@ -78,7 +81,7 @@ const card = (g, idx) => {
   const clip = fileFor(g, 'clips', 'webm');
   const early = idx < 3;
   const links = [
-    hasManual(g) ? `<a href="/manuals/${esc(g.slug)}/">Manual</a>` : '',
+    hasManual(g) ? `<a class="manual" href="/manuals/#/${esc(g.slug)}/0">Manual</a>` : '',
     g.private ? '' : `<a class="source" href="https://github.com/${esc(g.repo)}" rel="noopener noreferrer">Source ↗</a>`,
   ].join('');
 
@@ -92,11 +95,9 @@ const card = (g, idx) => {
         <a class="screen" href="/${esc(g.slug)}/" tabindex="-1" aria-hidden="true"${clip ? ` data-clip="${clip}"` : ''}>
           <img src="${esc(g.thumbnail)}" alt="" width="960" height="540" decoding="async"${isFeatured ? ' fetchpriority="high"' : ''}${early ? '' : ' loading="lazy"'}>
         </a>
-        <div class="deck">
-          ${isFeatured ? '<p class="badge">★ Featured tonight</p>' : ''}
+        <div class="deck">${isFeatured ? '\n          <p class="badge">★ Featured tonight</p>' : ''}
           <p class="deck-line"><span class="genre">${esc(g.genre ?? g.label ?? '')}</span><span class="deck-links">${links}</span></p>
-          <p class="card-summary">${esc(g.summary ?? g.blurb)}</p>
-          ${isFeatured ? `<p class="card-blurb">${esc(g.blurb)}</p>` : ''}
+          <p class="card-summary">${esc(g.summary ?? g.blurb)}</p>${isFeatured ? `\n          <p class="card-blurb">${esc(g.blurb)}</p>` : ''}
           <div class="actions">
             <a class="play" href="/${esc(g.slug)}/" aria-label="Play ${esc(g.title)}">${ICON.play}Play</a>
             <a class="cabinet-play" href="${esc(cabinetHref(g))}" aria-label="Cabinet view: ${esc(g.title)} in its arcade machine">${ICON.stick}Cabinet view</a>
@@ -153,9 +154,9 @@ ${shareTags({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: '/', image
 
     <section class="about">
       <h2>About the arcade</h2>
-      <p>Every cabinet on this floor lives in its own repository: web builds, and real 6502 NES homebrew running live in your browser via <code>jsnes</code>. Every game plays with a keyboard or on a phone. Cabinet view puts it inside its own arcade machine; on a phone, tap a game's sign to get there.</p>
+      <p>Every cabinet on this floor lives in its own repository: web builds, and real 6502 NES homebrew running live in your browser via <code>jsnes</code>. On a phone, tap a game’s sign for cabinet view. Most games have touch controls. For Gnome Rangers, pair a controller first.</p>
       <p class="about-links">
-        <a href="/manuals/">NES instruction manuals</a>
+        <a href="/manuals/">Game manuals</a>
         <a href="/versions.json">Build versions</a>
         <a href="https://github.com/ianlintner/cat-herding-games" rel="noopener noreferrer">Hub source ↗</a>
       </p>

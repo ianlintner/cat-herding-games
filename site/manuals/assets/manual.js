@@ -174,7 +174,8 @@ function renderBlock(m, b) {
     }
     case 'img': {
       const frame = b.frame || 'screenshot';
-      return `<figure class="b-img frame-${esc(frame)}">${imgTag(assetSrc(m, b.src), b.caption || '', 'pix', b.caption)}${
+      const imageClass = m.browser && frame === 'screenshot' ? 'web-shot' : 'pix';
+      return `<figure class="b-img frame-${esc(frame)}">${imgTag(assetSrc(m, b.src), b.caption || '', imageClass, b.caption)}${
         b.caption ? `<figcaption>${rich(b.caption)}</figcaption>` : ''
       }${frame === 'map' ? '<span class="zoom-hint">🔍 TAP TO ZOOM</span>' : ''}</figure>`;
     }
@@ -248,12 +249,13 @@ function renderPage(m, idx) {
       return renderCover(m);
     case 'back':
       return renderBack(m);
-    case 'welcome':
-      return pageShell(
-        m,
-        'inner welcome',
-        `<div class="page-body">
-          <p class="thanks">Thank you for selecting the <b>${esc(m.publisher || 'Lintner Lab Games')}</b>
+    case 'welcome': {
+      const intro = m.browser
+        ? `<p class="thanks">${esc(m.browser.intro)}</p>
+          <div class="precautions"><h3>BEFORE YOU PLAY</h3><ol>${m.browser.tips
+            .map((tip) => `<li>${esc(tip)}</li>`)
+            .join('')}</ol></div>`
+        : `<p class="thanks">Thank you for selecting the <b>${esc(m.publisher || 'Lintner Lab Games')}</b>
           <i>“${esc(m.title)}”</i> Game Pak for your 8-bit home entertainment system.</p>
           <p class="b-p">Please read this instruction booklet thoroughly to ensure maximum enjoyment of your new game.
           Then save this booklet for future reference. (Or at least keep it away from the cat.)</p>
@@ -262,7 +264,12 @@ function renderPage(m, idx) {
             <li>Avoid touching the connectors. Do not get them wet or dirty. Doing so may damage the game.</li>
             <li>Do not clean with benzene, paint thinner, alcohol or other such solvents.</li>
             <li>Do not let cats sleep on the cartridge slot, however warm it may be.</li>
-          </ol></div>
+          </ol></div>`;
+      return pageShell(
+        m,
+        'inner welcome',
+        `<div class="page-body">
+          ${intro}
           <div class="advisory"><b>ADVISORY</b> — Read before using your entertainment system. A very small portion of the
           population may experience epileptic seizures when viewing certain kinds of flashing lights or patterns.
           If you experience dizziness, altered vision or muscle twitching while playing, stop immediately and consult your doctor.</div>
@@ -270,6 +277,7 @@ function renderPage(m, idx) {
         </div>`,
         num,
       );
+    }
     case 'contents': {
       const items = m.pages
         .map((pg, i) => ({ pg, i }))
@@ -315,7 +323,7 @@ function renderCover(m) {
     m,
     'cover',
     `<div class="cover-grid"></div>
-     <div class="cover-top"><span class="series"><i></i>${esc(series)} SERIES</span><span class="sys">8-BIT HOMEBREW</span></div>
+     <div class="cover-top"><span class="series"><i></i>${esc(series)} SERIES</span><span class="sys">${m.browser ? 'WEB EDITION' : '8-BIT HOMEBREW'}</span></div>
      <div class="cover-art"><img class="art" src="${esc(artSrc(m, (m.cover && m.cover.art) || 'cover'))}" alt="${esc(
        m.title,
      )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" /></div>
@@ -331,8 +339,9 @@ function renderBack(m) {
     'back',
     `<div class="cover-grid"></div><div class="back-inner">
       <div class="back-logo">${esc(m.publisher || 'Lintner Lab Games')}</div>
-      <p>${esc(m.title)} © ${new Date().getFullYear()} ${esc(m.publisher || 'Lintner Lab Games')}. Homebrew software for 8-bit hardware.
-      Not affiliated with, endorsed or licensed by any console manufacturer.</p>
+      <p>${esc(m.title)} © ${new Date().getFullYear()} ${esc(m.publisher || 'Lintner Lab Games')}. ${m.browser
+        ? 'Play the browser edition at Cat Herding Games.'
+        : 'Homebrew software for 8-bit hardware. Not affiliated with, endorsed or licensed by any console manufacturer.'}</p>
       ${seal(110)}
       <div class="barcode" aria-hidden="true">${Array.from({ length: 38 }, (_, i) => `<i style="width:${1 + ((i * 7) % 4)}px"></i>`).join('')}</div>
       <p class="printed">PRINTED IN THE LAB · ${esc(m.model || '')}</p>
@@ -539,7 +548,7 @@ async function showShelf() {
   $('#reader').hidden = true;
   $('.book-controls').hidden = true;
   $('#shelf').hidden = false;
-  document.title = 'Game Pak Manuals · Cat Herding Games';
+  document.title = 'Game Manuals · Cat Herding Games';
   const row = $('#shelf-row');
   if (row.childElementCount) return;
   for (const entry of library) {

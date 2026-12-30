@@ -351,7 +351,8 @@ test('budgets: heavy games get large budgets, all others stay under 1 MB', () =>
   assert.equal(DEFAULT_BYTE_BUDGET, 1024 * 1024);
   assert.match(budgetLine('pawfall', 40976), /40976 \/ 1048576 bytes \(default 1 MB\)/);
   assert.match(budgetLine('space-tycoon', 50000000), /game-specific/);
-  assert.deepEqual(Object.keys(BYTE_BUDGETS).sort(), ['shark-city-showdown', 'space-tycoon']);
+  assert.equal(byteBudget('gnome-rangers'), 35_000_000);
+  assert.deepEqual(Object.keys(BYTE_BUDGETS).sort(), ['gnome-rangers', 'shark-city-showdown', 'space-tycoon']);
 });
 
 test('sideways scroll is only reported beyond a CSS pixel of slack', () => {
@@ -537,4 +538,14 @@ test('contact sheet escapes text and embeds both screenshots as data URLs', () =
   assert.match(html, /data:image\/png;base64,BBB/);
   assert.doesNotMatch(html, /<script|<link\s|<img\s+src="https?:/);
   assert.equal(escapeHtml("'<>&\""), '&#39;&lt;&gt;&amp;&quot;');
+});
+
+test('Gnome Rangers: the phone prompt and the title are not gameplay', () => {
+  const slug = 'gnome-rangers';
+  assert.equal(START_PROOF[slug].hook, '__gr.state');
+  for (const phone of ['phone-portrait', 'phone-landscape']) {
+    assert.equal(PRE_START_DISMISS[`${slug}:${phone}`], '#play-anyway');
+  }
+  for (const hook of [null, 'title', 'paused']) assert.equal(startVerdict(slug, { hook }).ok, false);
+  assert.equal(startVerdict(slug, { hook: 'playing', hookBefore: 'title' }).ok, true);
 });

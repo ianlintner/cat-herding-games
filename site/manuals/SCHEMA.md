@@ -1,10 +1,10 @@
-# NES instruction-manual format
+# Instruction-manual format
 
 Each game lives in `site/manuals/<slug>/`:
 
 ```
 manual.json      # content (schema below)
-img/             # real emulator screenshots (PNG, native 256x240 or 2x/3x nearest-neighbour)
+img/             # emulator screenshots (PNG) or native browser captures (WebP)
 map/             # optional world/level map PNGs (non-roguelike games only)
 art/             # cartoon illustrations (generated centrally from art_requests; do not create)
 ```
@@ -30,6 +30,10 @@ late-80s Nintendo-style instruction booklet (portrait pages ~ 5.5in x 7.5in).
   "theme": { "primary": "#d8282f", "secondary": "#1d4fa8", "accent": "#ffd23f", "paper": "#fbf4e2" },
   "cover": { "art": "cover", "tagline": "Short punchy box tagline!" },
   "roguelike": false,                        // true => no fixed map pages
+  "browser": {                              // optional, web editions only; replaces cartridge boilerplate
+    "intro": "A short welcome.",
+    "tips": ["Controller requirements", "How to start", "How to pause or save"]
+  },
   "pages": [ Page, ... ],                    // 12-20 pages, in reading order, after the cover
   "art_requests": [ ArtRequest, ... ]        // cartoon illustrations wanted (4-8)
 }
@@ -54,7 +58,7 @@ punchy, second person, a bit of humour, exact and correct about controls and rul
 | `p` | `text` | paragraph. `**bold**` allowed |
 | `list` | `items: [string]`, `ordered?: bool` | |
 | `img` | `src`, `caption?`, `frame: "screenshot"|"map"|"sprite"` | path relative to the manual dir, e.g. `img/title.png` |
-| `art` | `id`, `caption?`, `float?: "left"|"right"` | cartoon from `art_requests` (rendered from `art/<id>.png`) |
+| `art` | `id`, `caption?`, `float?: "left"|"right"` | cartoon from `art_requests` (rendered from `art/<id>.webp`) |
 | `controller` | `buttons: { dpad, a, b, start, select }` (strings), `note?` | draws an NES pad with callouts |
 | `grid` | `items: [{ name, img?, art?, text }]`, `cols?: 2|3` | characters, enemies, items, cards |
 | `table` | `head: [string]`, `rows: [[string]]` | scoring, stats |
@@ -76,6 +80,7 @@ colours, species, outfits from the game's actual sprites/design docs). The style
 
 - Facts (controls, rules, scoring, items, enemies, level names) must come from the
   game's source code/docs, not guesses. Prefer code over stale docs.
-- Screenshots must be real emulator frames of the current ROM.
+- Screenshots must be real frames of the current ROM or browser build. The
+  `browser` option keeps web screenshots at their original aspect ratio.
 - No Nintendo trademarks/seals/logos. The viewer draws its own parody "Lab Seal".
 - Last page: "Credits & Warranty" (parody 90-day limited warranty, credits from repo).

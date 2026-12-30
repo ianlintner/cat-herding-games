@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, lstatSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -13,12 +14,13 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const manifest = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
 const kindOf = (g) => g.kind ?? 'vite';
 
-test('manifest has all eleven expected games with unique slugs', () => {
+test('manifest has all twelve expected games with unique slugs', () => {
   const slugs = manifest.games.map((g) => g.slug);
   assert.deepEqual(slugs.sort(), [
     '8bitspace',
     'astrolog',
     'cat-herding',
+    'gnome-rangers',
     'guild-and-greed',
     'monster-league-arcade',
     'nyan-noodle',
@@ -238,22 +240,24 @@ test('nes-rom games use the shared player and trustworthy provenance', () => {
   assert.ok(!playerJs.includes('catherding.nes'), 'player must not hardcode a ROM');
 });
 
-test('godot-prebuilt games commit a verified web export and never the private source', () => {
+test('godot-prebuilt games commit a verified web export with matching visibility', () => {
   const games = manifest.games.filter((g) => kindOf(g) === 'godot-prebuilt');
-  assert.deepEqual(games.map((g) => g.slug), ['shark-city-showdown']);
+  assert.deepEqual(games.map((g) => g.slug), ['shark-city-showdown', 'gnome-rangers']);
   for (const game of games) {
-    assert.equal(game.private, true, `${game.slug} must stay private`);
+    const compressed = game.slug === 'gnome-rangers';
+    assert.equal(game.private, game.slug === 'shark-city-showdown', `${game.slug}: source visibility`);
     assert.equal(game.webDir, `games/${game.slug}/web`);
     const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
     assert.equal(prov.sourceRepo, game.repo);
-    assert.equal(prov.sourceRepoVisibility, 'private');
+    assert.equal(prov.sourceRepoVisibility, game.private ? 'private' : 'public');
     assert.equal(prov.sourceCommit, game.ref);
     assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
     assert.match(prov.godotVersion, /^4\.7\.2/);
     assert.match(prov.publicationApproval, /\S/);
     const names = prov.files.map((f) => f.name).sort();
     assert.deepEqual(names, readdirSync(join(ROOT, game.webDir)).sort(), 'provenance lists every exported file');
-    for (const required of ['index.html', 'index.js', 'index.wasm', 'index.pck']) {
+    const dataFiles = compressed ? ['index.wasm.gz', 'index.pck.gz'] : ['index.wasm', 'index.pck'];
+    for (const required of ['index.html', 'index.js', ...dataFiles]) {
       assert.ok(names.includes(required), `${game.slug}: ${required} listed`);
     }
     for (const f of prov.files) {
@@ -261,6 +265,25 @@ test('godot-prebuilt games commit a verified web export and never the private so
       assert.equal(buf.length, f.bytes, `${f.name} bytes`);
       assert.equal(createHash('sha256').update(buf).digest('hex'), f.sha256, `${f.name} sha256`);
     }
+    if (compressed) {
+      assert.equal(game.repo, 'ianlintner/gnome-rangers');
+      assert.ok(names.includes('web_splash.webp'));
+      assert.deepEqual(names.filter((n) => /\.(wasm|pck)(\.gz)?$/.test(n)), ['index.pck.gz', 'index.wasm.gz']);
+      const stored = prov.files.reduce((sum, f) => sum + f.bytes, 0);
+      assert.ok(stored <= 35_000_000, `Gnome Rangers: ${stored} bytes stored`);
+      const html = readFileSync(join(ROOT, game.webDir, 'index.html'), 'utf8');
+      assert.match(html, /<meta name="gr-gzip-assets" content="1"/);
+      let unpacked = stored;
+      for (const name of dataFiles) {
+        const gz = readFileSync(join(ROOT, game.webDir, name));
+        const data = gunzipSync(gz, { maxOutputLength: 65_000_000 });
+        assert.equal(data.toString('latin1', 0, 4), name.endsWith('.wasm.gz') ? '\0asm' : 'GDPC');
+        assert.ok(html.includes(`"${name.slice(0, -3)}":${data.length}`), `${name} matches the start script`);
+        unpacked += data.length - gz.length;
+      }
+      assert.ok(unpacked <= 65_000_000, `Gnome Rangers: ${unpacked} bytes unpacked`);
+    }
+    if (game.slug !== 'shark-city-showdown') continue;
     // The prototype build must never ship, in the manifest or the export's text files.
     for (const name of ['index.html', 'index.js']) {
       const text = readFileSync(join(ROOT, game.webDir, name), 'utf8');
@@ -272,34 +295,65 @@ test('godot-prebuilt games commit a verified web export and never the private so
   }
 });
 
-test('shark-city-showdown runs under a route-scoped CSP without unsafe-eval or unsafe-inline scripts', () => {
-  const config = JSON.parse(readFileSync(join(ROOT, 'staticwebapp.config.json'), 'utf8'));
-  const rule = config.routes.find((r) => r.route === '/shark-city-showdown/*');
-  assert.ok(rule, 'route-scoped headers for the game');
-  const csp = rule.headers['Content-Security-Policy'];
-  const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'));
-  assert.ok(script && !script.includes("'unsafe-eval'") && !script.includes("'unsafe-inline'"), script);
-  assert.ok(script.includes("'wasm-unsafe-eval'"), 'wasm needs wasm-unsafe-eval');
-  assert.ok(csp.includes("frame-ancestors 'self'"), 'cabinet iframe still allowed');
-  // Godot writes a start script into its page. The builder moves it into a file, so the policy
-  // needs no exception for it and does not change with a new export. It moves only the script
-  // whose fingerprint the manifest holds: an export with other code fails here first.
-  const { startScript } = manifest.games.find((g) => g.slug === 'shark-city-showdown');
-  assert.match(startScript, /^[0-9a-f]{64}$/);
-  const { page, files } = moveInlineScripts(readFileSync(join(ROOT, 'games/shark-city-showdown/web/index.html'), 'utf8'), startScript);
-  assert.equal(files.size, 1, 'one start script');
-  const loaded = (html) => [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(inlineCode(page), [], 'no script is left in the page');
-  assert.deepEqual(loaded(page), ['index.js', ...files.keys()], 'the engine still loads first');
-  // After a build, the page that goes to the site is checked itself.
-  const dist = join(ROOT, 'dist/shark-city-showdown');
+test('gnome-rangers ships its licence notices and load adapter from the hub', () => {
+  const game = manifest.games.find((g) => g.slug === 'gnome-rangers');
+  assert.equal(game.notices, 'games/gnome-rangers/notices');
+  assert.equal(game.pageAdapter, 'games/gnome-rangers/adapter.js');
+  const names = readdirSync(join(ROOT, game.notices)).sort();
+  assert.deepEqual(names, [
+    'COPYRIGHT-godot.txt', 'CREDITS.txt', 'LICENSE-ASSETS.txt', 'LICENSE-godot.txt',
+    'LICENSE.txt', 'OFL-AlegreyaSans.txt', 'OFL-Cinzel.txt',
+  ]);
+  const text = (name) => readFileSync(join(ROOT, game.notices, name), 'utf8');
+  const prov = JSON.parse(readFileSync(join(ROOT, game.provenance), 'utf8'));
+  assert.equal(text('LICENSE.txt').trim(), prov.sourceLicense.trim(), 'the notice is the recorded game licence');
+  assert.match(text('OFL-Cinzel.txt'), /The Cinzel Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(text('OFL-AlegreyaSans.txt'), /The Alegreya Sans Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(text('LICENSE-godot.txt'), /Godot Engine contributors/);
+  const dist = join(ROOT, 'dist', game.slug);
   if (existsSync(join(dist, 'index.html'))) {
-    const built = readFileSync(join(dist, 'index.html'), 'utf8');
-    assert.deepEqual(inlineCode(built), [], 'no script in the built page');
-    assert.deepEqual(loaded(built), loaded(page), 'the built page comes from the committed export');
-    for (const [name, code] of files) assert.equal(readFileSync(join(dist, name), 'utf8'), code, name);
+    for (const name of names) assert.equal(readFileSync(join(dist, name), 'utf8'), text(name), name);
+    assert.equal(readFileSync(join(dist, 'chg-adapter.js'), 'utf8'), readFileSync(join(ROOT, game.pageAdapter), 'utf8'));
   }
 });
+
+for (const slug of ['shark-city-showdown', 'gnome-rangers']) {
+  test(`${slug} runs under a route-scoped CSP without unsafe-eval or unsafe-inline scripts`, () => {
+    const config = JSON.parse(readFileSync(join(ROOT, 'staticwebapp.config.json'), 'utf8'));
+    const rule = config.routes.find((r) => r.route === `/${slug}/*`);
+    assert.ok(rule, 'route-scoped headers for the game');
+    const csp = rule.headers['Content-Security-Policy'];
+    const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'));
+    assert.ok(script && !script.includes("'unsafe-eval'") && !script.includes("'unsafe-inline'"), script);
+    assert.ok(script.includes("'wasm-unsafe-eval'"), 'wasm needs wasm-unsafe-eval');
+    assert.ok(csp.includes("frame-ancestors 'self'"), 'cabinet iframe still allowed');
+    if (slug === 'gnome-rangers') {
+      assert.equal(script, "script-src 'self' 'wasm-unsafe-eval'");
+      assert.equal(config.mimeTypes['.gz'], 'application/octet-stream');
+    }
+    // Godot writes a start script into its page. The builder moves it into a file, so the policy
+    // needs no exception for it and does not change with a new export. It moves only the script
+    // whose fingerprint the manifest holds: an export with other code fails here first.
+    const { startScript, pageAdapter } = manifest.games.find((g) => g.slug === slug);
+    assert.match(startScript, /^[0-9a-f]{64}$/);
+    const { page, files } = moveInlineScripts(readFileSync(join(ROOT, `games/${slug}/web/index.html`), 'utf8'), startScript);
+    assert.equal(files.size, 1, 'one start script');
+    const loaded = (html) => [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(inlineCode(page), [], 'no script is left in the page');
+    assert.deepEqual(loaded(page), ['index.js', ...files.keys()], 'the engine still loads first');
+    // After a build, the page that goes to the site is checked itself.
+    const dist = join(ROOT, 'dist', slug);
+    if (existsSync(join(dist, 'index.html'))) {
+      const built = readFileSync(join(dist, 'index.html'), 'utf8');
+      assert.deepEqual(inlineCode(built), [], 'no script in the built page');
+      // A hub adapter loads after the engine and before the start script.
+      const served = loaded(page);
+      if (pageAdapter) served.splice(1, 0, 'chg-adapter.js');
+      assert.deepEqual(loaded(built), served, 'the built page comes from the committed export');
+      for (const [name, code] of files) assert.equal(readFileSync(join(dist, name), 'utf8'), code, name);
+    }
+  });
+}
 
 test('featured game exists in the manifest', () => {
   const featured = manifest.games.find((g) => g.slug === manifest.featured);

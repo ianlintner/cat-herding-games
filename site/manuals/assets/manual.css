@@ -304,4 +304,5 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
 .g-pic img.pix { width: 100%; height: 100%; }
 
 /* reserve screenshot height before decode so fit() measures correctly */
-.frame-screenshot img { aspect-ratio: 256 / 240; object-fit: contain; background: #000; }
+.frame-screenshot img.pix { aspect-ratio: 256 / 240; object-fit: contain; background: #000; }
+.frame-screenshot img.web-shot { width: calc(100% - 16px); aspect-ratio: auto 16 / 9; max-height: none; }
