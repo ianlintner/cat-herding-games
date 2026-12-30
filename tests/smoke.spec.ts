@@ -240,7 +240,9 @@ for (const cabinet of [false, true]) {
     page.on('response', (response) => {
       const path = new URL(response.url()).pathname;
       if (/^\/gnome-rangers\/index\.(wasm|pck)\.gz$/.test(path)) {
-        payloads.push(`${path} ${response.status()} ${response.headers()['content-type']}`);
+        const headers = response.headers();
+        const encoding = headers['content-encoding'] ?? 'identity';
+        payloads.push(`${path} ${response.status()} ${headers['content-type']} ${encoding}`);
       }
     });
     await page.addInitScript(() => { (window as any).__grTelemetry = true; });
@@ -259,9 +261,16 @@ for (const cabinet of [false, true]) {
       const w = window as any;
       return w.__godotReady && w.__gr?.state === 'title' && w.__gr.warmupDone;
     }, null, { timeout: 240_000 });
-    expect(payloads.sort()).toEqual([
-      '/gnome-rangers/index.pck.gz 200 application/octet-stream',
-      '/gnome-rangers/index.wasm.gz 200 application/octet-stream',
+    // Our local server hands raw .gz files to the loader's DecompressionStream.
+    // Azure serves the decoded MIME types with Content-Encoding: gzip, so the
+    // browser handles decompression. Check the exact pair for each environment.
+    const hosted = new URL(html.url()).origin === 'https://games.cat-herding.net';
+    expect(payloads.sort()).toEqual(hosted ? [
+      '/gnome-rangers/index.pck.gz 200 application/octet-stream gzip',
+      '/gnome-rangers/index.wasm.gz 200 application/wasm gzip',
+    ] : [
+      '/gnome-rangers/index.pck.gz 200 application/octet-stream identity',
+      '/gnome-rangers/index.wasm.gz 200 application/octet-stream identity',
     ]);
     const wire = await game.evaluate(() => {
       const entries = ['navigation', 'resource'].flatMap((kind) =>

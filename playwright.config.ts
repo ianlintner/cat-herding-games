@@ -14,6 +14,9 @@ export default defineConfig({
     '**/void-relic.spec.ts',
     '**/floor.spec.ts',
   ],
+  // Gnome Rangers and Shark City compete for the same software renderer on
+  // hosted CI. Run one browser test at a time there, keeping local defaults.
+  workers: process.env.CI ? 1 : undefined,
   fullyParallel: false,
   retries: 0,
   reporter: [['list']],
