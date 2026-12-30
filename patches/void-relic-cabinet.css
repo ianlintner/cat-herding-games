@@ -186,11 +186,12 @@ html[data-chg-compact] .combat .console {
   }
 
   /* WebKit can keep the game's :nth-child(4) match while a defeated foe
-   * moves to the back to fade out. Count adjacent units instead so the
-   * party doesn't jump sideways on the next selection. */
+   * moves to the back to fade out. Count .unit siblings with ~ instead so
+   * the party doesn't jump sideways on the next selection and non-unit
+   * siblings never skew the count. */
   html[data-chg-compact] .combat .stage .side.heroes { flex-basis: var(--chg-party, 46%); }
   html[data-chg-compact] .combat .stage .side.enemies { flex-basis: var(--chg-foes, 52%); }
-  html[data-chg-compact] .combat .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+  html[data-chg-compact] .combat .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
     --chg-party: 36%;
     --chg-foes: 63%;
   }
@@ -242,7 +243,7 @@ html[data-chg-compact] .combat .console {
   /* At 553 × 251, a second line on “Corrode 2” costs the spitter its
    * silhouette. Share space by party size and keep the intent on one line. */
   html[data-chg-compact] .combat .stage { --chg-party: 38%; --chg-foes: 61%; }
-  html[data-chg-compact] .combat .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+  html[data-chg-compact] .combat .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
     --chg-party: 32%;
     --chg-foes: 67%;
   }
@@ -290,7 +291,7 @@ html[data-chg-compact] .combat .console {
 @media (max-width: 640px) and (max-height: 520px) {
   html:not([data-chg-compact]) .combat {
     & .combat-relics { min-height: 1rem; }
-    & .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+    & .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
       & .side.heroes { flex-basis: 28%; }
       & .side.enemies { flex-basis: 71%; }
     }
@@ -332,7 +333,7 @@ html[data-chg-compact] .combat .console {
     & .stage { display: flex; gap: 0.1rem; padding: 0 0.1rem; justify-content: space-between; }
     & .stage .side.heroes { order: 0; flex: 0 1 42%; }
     & .stage .side.enemies { order: 1; flex: 0 1 57%; }
-    & .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+    & .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
       & .side.heroes { flex-basis: 28%; }
       & .side.enemies { flex-basis: 71%; }
     }
@@ -355,7 +356,7 @@ html[data-chg-compact] .combat .console {
 /* In a square viewport three names cannot share the party's third of the
  * width. Give each ally a horizontal row with its figure next to its HP. */
 @media (max-height: 520px) and (max-width: 455px) {
-  html:root .combat .stage:has(.enemies > .unit + .unit) .side.heroes {
+  html:root .combat .stage:has(.enemies > .unit ~ .unit) .side.heroes {
     flex-direction: column;
     justify-content: center;
     & .hero { flex: 1 1 0; flex-direction: row; max-width: none; min-height: 0; }
@@ -400,7 +401,7 @@ html[data-chg-compact] .combat .console {
     & .combat-relic-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     & .combat-relic .relic-icon { width: 100%; max-width: 1.25rem; height: auto; aspect-ratio: 1; }
     & .stage { gap: 0.5rem; padding-inline: 0.5rem; }
-    & .stage:has(.enemies > .unit:nth-child(5)) {
+    & .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit ~ .unit) {
       & .side.heroes { flex-basis: 36%; }
       & .side.enemies { flex-basis: 63%; }
       & .unit-name { font: 0.75rem/1.1 Arial, sans-serif; letter-spacing: normal; }
@@ -521,7 +522,7 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
     & .stage .side.heroes { flex-basis: 36%; }
     & .stage .side.enemies { flex-basis: 63%; }
     & .stage .side { gap: 0; }
-    & .stage:has(.enemies > .unit + .unit) .side.heroes .hero { flex: 1 1 auto; min-height: min-content; }
+    & .stage:has(.enemies > .unit ~ .unit) .side.heroes .hero { flex: 1 1 auto; min-height: min-content; }
     & .side .puppet { min-height: 0.625rem; }
     & .side .hero .unit-name { text-transform: none; }
     & .side .intent-btn .intent-name { letter-spacing: -0.04em; word-spacing: -0.04em; }
@@ -544,14 +545,14 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
       & .b-block { position: absolute; left: 0; bottom: 0; padding: 0; gap: 0; border: 0; }
       & .b-block svg { width: 0.6rem; height: 0.65rem; }
     }
-    & .hero .plate .bar { min-height: 0.75rem; height: 0.75rem; }
+    & .hero .plate .bar { min-height: 0.75rem; height: 0.75rem; border-block: 0; }
     & .side .hero .plate { border-block: 0; }
     & .side.heroes .hero .unit-name { line-height: 1; }
     & .hero .badges { gap: 0; }
     & .side .hero .badge { padding: 0; font: 0.75rem/1 Arial, sans-serif; }
     & .enemy .unit-name { letter-spacing: -0.04em; }
     & .side .badge { white-space: nowrap; padding: 0; border: 0; }
-    & .stage:has(.enemies > .unit + .unit) .side.heroes .hero .plate { padding-block: 0; }
+    & .stage:has(.enemies > .unit ~ .unit) .side.heroes .hero .plate { padding-block: 0; }
     &:has(.relic-callout:not([hidden])) {
       & .hud { display: flex; justify-content: space-between; flex-flow: row nowrap; }
       & .enc-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -584,7 +585,7 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
 /* Five sets of intent, art and health need the whole width on a narrow
  * phone. Keep the party together in its own row above the hand. */
 @media (max-width: 455px) and (max-height: 520px) {
-  html:root .combat .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+  html:root .combat .stage:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
     flex-direction: column; align-items: stretch; gap: 0.1rem; padding-inline: 0.15rem;
     & .side { flex: 1 1 auto; gap: 0.2rem; width: 100%; max-width: none; }
     & .side.heroes { order: 2; flex: 0 0 auto; flex-direction: row; align-items: stretch; justify-content: space-around; }
@@ -595,7 +596,7 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
     & .side .enemy { max-width: none; flex: 1 1 0; }
     & .side .enemy .unit-name { font-weight: bold; letter-spacing: -0.04em; text-transform: none; }
     & .side .enemy .plate { width: 100%; border-block: 0; }
-    & .side .enemy .plate .bar { min-height: 0.75rem; height: 0.75rem; }
+    & .side .enemy .plate .bar { min-height: 0.75rem; height: 0.75rem; border-block: 0; }
     & .side .enemy .intent-btn { width: 100%; }
     & .side .enemy .intent-rule::before { content: none; }
     & .side .enemy .chip svg { width: 0.625rem; height: 0.625rem; }
@@ -614,7 +615,7 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
 /* With the hand above a separate row of controls on portrait phones, use
  * the extra width for the card rules and shorten the rows of status chips. */
 @media (min-height: 521px) and (max-height: 640px) and (max-width: 455px) {
-  html:root .combat:has(.enemies > .unit:nth-child(4)) {
+  html:root .combat:has(.enemies > .unit ~ .unit ~ .unit ~ .unit) {
     & .hand .card { flex-basis: min(15rem, 100%); }
     & .stage { padding-inline: 0.25rem; }
     & .side.enemies { gap: 0.15rem; }
@@ -639,5 +640,5 @@ html:root .combat .unit.dead > :not(.float-anchor) { animation: fade-out 0.6s ea
  * a relic notice. One extra rem keeps the name on one line without
  * taking space from fights with multiple enemies. */
 @media (max-width: 370px) and (max-height: 270px) {
-  html:root .combat .stage .side.enemies:has(> .unit:only-child) { min-width: 6rem; }
+  html:root .combat .stage .side.enemies:has(> .unit):not(:has(> .unit ~ .unit)) { min-width: 6rem; }
 }

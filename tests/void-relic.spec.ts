@@ -895,15 +895,50 @@ for (const [cabinet, width, height, encounter] of [
       // Mark's status float is queued. An empty rail immediately after the tap
       // doesn't mean it finished. Observe each play from before the tap through
       // expiry so the tail of Mark isn't mistaken for a brief Siege Fist label.
-      async function playAndRead(card: string, required: string[]) {
+      async function playAndRead(
+        card: string,
+        required: string[],
+        expectedHeroBadges: string[],
+        expectedBastionHeat: string,
+      ) {
         await choose(page, frame, card);
         const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
         try {
           await activate(page, first, true);
           if (card === 'markTarget') await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
           await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
-          const { labels, clipped } = await probe.evaluate((p) => p.stop());
-          expect(clipped, 'hero plates and buffs fit above the status line').toEqual([]);
+          const { frames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
+          expect(frames, `${card}: sampled animation frames`).toBeGreaterThan(0);
+          expect(clipped, `${card}: hero HP, buffs, and enemy intents stay visible inside the combat area`).toEqual([]);
+          expect(heroes, `${card}: all three heroes sampled`).toHaveLength(3);
+          for (const hero of heroes) {
+            expect(hero.hpFrames, `${card}: ${hero.uid} HP text visible on every frame`).toBe(hero.frames);
+            expect(hero.lastHp, `${card}: ${hero.uid} HP text populated`).toMatch(/^(HP|INT) \d+\/\d+$/);
+            const settled = hero.lastBadges.map((b) => `${b.cls}:${b.text}`);
+            for (const badge of expectedHeroBadges) {
+              expect(settled, `${card}: ${hero.uid} retains ${badge} after play`).toContain(badge);
+              for (const key of required) {
+                expect(
+                  hero.badgesSinceLabel[key] ?? [],
+                  `${card}: ${hero.uid} keeps ${badge} visible from ${key} through settle`,
+                ).toContain(badge);
+              }
+            }
+            if (hero.def === 'bastion') {
+              expect(settled, `${card}: Bastion retains ${expectedBastionHeat}`).toContain(expectedBastionHeat);
+              for (const key of required) {
+                expect(
+                  hero.badgesSinceLabel[key] ?? [],
+                  `${card}: Bastion keeps ${expectedBastionHeat} visible from ${key} through settle`,
+                ).toContain(expectedBastionHeat);
+              }
+            }
+          }
+          expect(enemies.length, `${card}: live enemies sampled`).toBeGreaterThan(0);
+          for (const enemy of enemies) {
+            expect(enemy.intentFrames, `${card}: ${enemy.uid} intent visible on every live frame`).toBe(enemy.frames);
+            expect(enemy.intentTextsAllFrames.length, `${card}: ${enemy.uid} keeps intent text visible`).toBeGreaterThan(0);
+          }
           expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
           for (const label of labels) {
             expect(label.collision, `${card}: ${label.key}`).toBe('');
@@ -913,10 +948,15 @@ for (const [cabinet, width, height, encounter] of [
           await probe.dispose();
         }
       }
-      await playAndRead('markTarget', ['+vulnerable']);
+      await playAndRead('markTarget', ['+vulnerable'], ['b-block:3'], 'b-heat:Heat 0/5');
+      if (encounter === 'broodFlood') {
+        await expect(frame.locator('.hero .badge.s-strength')).toHaveCount(0);
+      }
       const required = ['-30', 'bulwarkDynamo'];
+      const postBadges = encounter === 'broodFlood' ? ['b-block:12', 's-strength:STR 1'] : ['b-block:8'];
       if (encounter === 'broodFlood') required.push('vultureClaw');
-      await playAndRead('siegeFist', required);
+      await playAndRead('siegeFist', required, postBadges, 'b-heat:Heat 1/5');
+      await expect(frame.locator('.energy-now')).toBeVisible();
       await expect(frame.locator('.energy-now')).toHaveText('1');
       expect(failures).toEqual([]);
       await ctx.close();
@@ -946,6 +986,7 @@ for (const width of [305, 320]) {
     await page.reload();
     await activateTitle(page, page, page.locator('.continue-button'), true);
     const warden = page.locator('.enemy');
+    await expect(warden.locator('.unit-name')).toBeVisible();
     await expect(warden.locator('.unit-name')).toContainText('The Vault Warden');
     await page.evaluate(async () => { await document.fonts.ready; });
     const marks = page.locator('.hand .card[data-card="markTarget"]');
@@ -955,18 +996,55 @@ for (const width of [305, 320]) {
       await expect(marks).toHaveCount(left);
     }
     await choose(page, page, 'siegeFist');
+    await expect(page.locator('.hero .badge.b-block')).toHaveCount(0);
+    await expect(page.locator('.hero[data-def="bastion"] .badge.b-heat')).toHaveText('Heat 0/5');
     const probe = await page.locator('main.combat').evaluateHandle(recordLabels);
     try {
       await activate(page, warden.locator('.plate'), true);
       await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
-      const { labels, clipped } = await probe.evaluate((p) => p.stop());
-      expect(clipped, 'hero plates and buffs fit above the status line').toEqual([]);
+      const { frames, labels, clipped, heroes, enemies } = await probe.evaluate((p) => p.stop());
+      expect(frames, 'sampled animation frames').toBeGreaterThan(0);
+      expect(clipped, 'hero HP, buffs, and Warden intent stay visible inside the combat area').toEqual([]);
+      expect(heroes, 'all three heroes sampled').toHaveLength(3);
+      for (const hero of heroes) {
+        expect(hero.hpFrames, `${hero.uid} HP text visible on every frame`).toBe(hero.frames);
+        expect(hero.lastHp, `${hero.uid} HP text populated`).toMatch(/^(HP|INT) \d+\/\d+$/);
+        const settled = hero.lastBadges.map((b) => `${b.cls}:${b.text}`);
+        expect(settled, `${hero.uid} retains Bulwark Dynamo Block 5`).toContain('b-block:5');
+        for (const key of ['cinderTally', 'bulwarkDynamo']) {
+          expect(
+            hero.badgesSinceLabel[key] ?? [],
+            `${hero.uid} keeps Bulwark Dynamo Block 5 visible from ${key} through settle`,
+          ).toContain('b-block:5');
+        }
+        if (hero.def === 'bastion') {
+          expect(settled, 'Bastion retains Heat 1/5').toContain('b-heat:Heat 1/5');
+          for (const key of ['cinderTally', 'bulwarkDynamo']) {
+            expect(
+              hero.badgesSinceLabel[key] ?? [],
+              `Bastion keeps Heat 1/5 visible from ${key} through settle`,
+            ).toContain('b-heat:Heat 1/5');
+          }
+        }
+      }
+      expect(enemies, 'Warden sampled as lone enemy').toHaveLength(1);
+      expect(enemies[0].frames, 'Warden sampled on every frame').toBe(frames);
+      expect(enemies[0].intentFrames, 'Warden intent visible on every frame').toBe(frames);
+      expect(enemies[0].intentTextsAllFrames, 'Block 10 visible and unobscured on every sampled frame').toContain(
+        'Block 10',
+      );
       for (const key of ['cinderTally', 'bulwarkDynamo']) {
+        expect(enemies[0].intentsSinceLabel[key] ?? [], `Block 10 visible from ${key} through settle`).toContain(
+          'Block 10',
+        );
         const notice = labels.find((l) => l.key === key);
         expect(notice?.collision, `${key} must not cover combat text`).toBe('');
         expect(notice?.clearMs, key).toBeGreaterThanOrEqual(800);
       }
-      await expect(warden.locator('.intent')).toContainText('Block');
+      const blockChip = warden.locator('.intent .chip.block .num');
+      await expect(blockChip).toBeVisible();
+      await expect(blockChip).toHaveText('Block 10');
+      await expect(page.locator('.energy-now')).toBeVisible();
       await expect(page.locator('.energy-now')).toHaveText('2');
       expect(failures).toEqual([]);
     } finally {
@@ -975,6 +1053,155 @@ for (const width of [305, 320]) {
     }
   });
 }
+
+test('void-relic label probe catches hidden HP, hidden or removed buffs, hidden boss intent, and non-unit siblings', async ({ browser }) => {
+  // Negative controls at 320×320 cabinet broodFlood: hiding .bar-text, hiding a badge, or removing an expected badge.
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const frame = await resumeCrowd(page, true, 'broodFlood');
+    const sampleOnce = async () => {
+      const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
+      try {
+        await frame.locator('main.combat').evaluate(
+          () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+        );
+        return await probe.evaluate((p) => p.stop());
+      } finally {
+        await probe.dispose();
+      }
+    };
+    const baseline = await sampleOnce();
+    expect(baseline.clipped, 'unmodified broodFlood has no visibility errors').toEqual([]);
+    expect(baseline.heroes.every((h) => h.hpFrames === h.frames && h.frames > 0)).toBe(true);
+
+    // 1. Hide .bar-text via display:none and opacity:0 (painted visibility).
+    for (const mutate of [
+      (el: Element) => { el.querySelector<HTMLElement>('.hero .bar-text')!.style.display = 'none'; },
+      (el: Element) => { el.querySelector<HTMLElement>('.hero .bar-text')!.style.opacity = '0'; },
+    ]) {
+      await frame.locator('main.combat').evaluate(mutate);
+      const hiddenHp = await sampleOnce();
+      expect(hiddenHp.clipped.some((c) => c.includes('bar-text')), 'hiding .bar-text is flagged').toBe(true);
+      expect(hiddenHp.heroes.some((h) => h.hpFrames < h.frames), 'hidden .bar-text drops hpFrames').toBe(true);
+      await frame.locator('main.combat').evaluate((el) => {
+        const node = el.querySelector<HTMLElement>('.hero .bar-text')!;
+        node.style.display = '';
+        node.style.opacity = '';
+      });
+    }
+
+    // 2. Hide an expected hero badge via display:none and opacity:0.
+    for (const mutate of [
+      (el: Element) => { el.querySelector<HTMLElement>('.hero .badge.b-block')!.style.display = 'none'; },
+      (el: Element) => { el.querySelector<HTMLElement>('.hero .badge.b-block')!.style.opacity = '0'; },
+    ]) {
+      await frame.locator('main.combat').evaluate(mutate);
+      const hiddenBadge = await sampleOnce();
+      expect(hiddenBadge.clipped.some((c) => c.includes('b-block')), 'hiding .badge is flagged').toBe(true);
+      expect(
+        hiddenBadge.heroes.some((h) => !h.lastBadges.some((b) => b.cls === 'b-block')),
+        'hidden .badge is omitted from visible hero badges',
+      ).toBe(true);
+      await frame.locator('main.combat').evaluate((el) => {
+        const node = el.querySelector<HTMLElement>('.hero .badge.b-block')!;
+        node.style.display = '';
+        node.style.opacity = '';
+      });
+    }
+
+    // 3. Remove an expected hero badge from DOM.
+    await frame.locator('main.combat').evaluate((el) => {
+      el.querySelector<HTMLElement>('.hero .badge.b-block')!.remove();
+    });
+    const removedBadge = await sampleOnce();
+    expect(
+      removedBadge.heroes.some((h) => !h.lastBadges.some((b) => b.cls === 'b-block')),
+      'removing an expected badge is observable in hero badge summary',
+    ).toBe(true);
+
+    // 4. Filtered-sibling CSS count keeps the >=4-enemy layout when a non-unit sibling separates enemies.
+    const crowdedDir = await frame.locator('main.combat').evaluate((combat) => {
+      const stage = combat.querySelector<HTMLElement>('.stage')!;
+      const enemies = combat.querySelector<HTMLElement>('.side.enemies')!;
+      const before = getComputedStyle(stage).flexDirection;
+      const spacer = combat.ownerDocument.createElement('span');
+      spacer.className = 'probe-spacer';
+      enemies.insertBefore(spacer, enemies.children[1] ?? null);
+      const withSpacer = getComputedStyle(stage).flexDirection;
+      spacer.remove();
+      return { before, withSpacer };
+    });
+    expect(crowdedDir.before, 'five-enemy 320×320 stacks stage vertically').toBe('column');
+    expect(crowdedDir.withSpacer, 'non-unit sibling between enemies preserves >=4-unit rule').toBe('column');
+    await ctx.close();
+  }
+
+  // Negative controls and CSS filtered-sibling selector checks at 305×250 direct vaultWarden.
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: 305, height: 250 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    await page.goto('/void-relic/');
+    await stageFight(page, page, 'vaultWarden');
+    await page.reload();
+    await activateTitle(page, page, page.locator('.continue-button'), true);
+    await expect(page.locator('.enemy .intent .chip.block .num')).toHaveText('Block 10');
+
+    // Filtered-sibling CSS count: lone .unit keeps min-width: 6rem even with a non-unit sibling,
+    // and yields when a second .unit is separated by a non-unit sibling.
+    const widths = await page.locator('.side.enemies').evaluate((enemies) => {
+      const solo = getComputedStyle(enemies).minWidth;
+      const spacer = document.createElement('span');
+      spacer.className = 'probe-spacer';
+      enemies.appendChild(spacer);
+      const soloWithSibling = getComputedStyle(enemies).minWidth;
+      const extra = document.createElement('div');
+      extra.className = 'unit enemy probe-extra';
+      enemies.appendChild(extra);
+      const twoSeparated = getComputedStyle(enemies).minWidth;
+      extra.remove();
+      spacer.remove();
+      return { solo, soloWithSibling, twoSeparated };
+    });
+    expect(widths.solo, 'lone Warden applies 6rem min-width').toBe('96px');
+    expect(widths.soloWithSibling, 'lone Warden keeps 6rem min-width with non-unit sibling').toBe('96px');
+    expect(widths.twoSeparated, 'two separated .unit siblings clear 6rem min-width').toBe('0px');
+
+    // Hide Block 10 intent chip via opacity:0, display:none on .num, and display:none on .intent.
+    for (const mutate of [
+      (el: Element) => { el.querySelector<HTMLElement>('.enemy .intent .chip.block .num')!.style.opacity = '0'; },
+      (el: Element) => { el.querySelector<HTMLElement>('.enemy .intent .chip.block .num')!.style.display = 'none'; },
+      (el: Element) => { el.querySelector<HTMLElement>('.enemy .intent')!.style.display = 'none'; },
+    ]) {
+      await page.locator('main.combat').evaluate(mutate);
+      const probe = await page.locator('main.combat').evaluateHandle(recordLabels);
+      try {
+        await page.locator('main.combat').evaluate(
+          () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+        );
+        const res = await probe.evaluate((p) => p.stop());
+        expect(res.clipped.some((c) => c.includes('intent')), 'hiding Block 10 is flagged in clipped').toBe(true);
+        expect(res.enemies[0].intentFrames, 'hiding Block 10 drops intentFrames').toBeLessThan(res.enemies[0].frames);
+        expect(res.enemies[0].intentTextsAllFrames, 'hidden Block 10 is absent from intentTextsAllFrames').not.toContain(
+          'Block 10',
+        );
+      } finally {
+        await probe.dispose();
+      }
+      await page.locator('main.combat').evaluate((el) => {
+        const num = el.querySelector<HTMLElement>('.enemy .intent .chip.block .num')!;
+        num.style.opacity = '';
+        num.style.display = '';
+        el.querySelector<HTMLElement>('.enemy .intent')!.style.display = '';
+      });
+    }
+    await ctx.close();
+  }
+});
 
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {
   await page.goto('/void-relic/', { waitUntil: 'load' });
