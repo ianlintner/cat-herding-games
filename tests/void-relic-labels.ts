@@ -19,12 +19,13 @@ export function recordLabels(combat: Element) {
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   let live = new Set<Reading>();
   let raf = 0;
-  let last = performance.now();
+  let quietSince: number | undefined;
   const tick = (now: number) => {
     const labels = [...combat.querySelectorAll<HTMLElement>('.float, [data-testid="relic-callout"]:not([hidden])')];
     const previous = live;
     live = new Set();
-    if (labels.length) last = now;
+    if (labels.length) quietSince = undefined;
+    else quietSince ??= now;
     const ui = [...combat.querySelectorAll('.hud, .console, .plate, .intent, .badge, .unit-name, .status-line, .hand .card.selected')];
     for (const el of labels) {
       const key = el.dataset.calloutRelic || el.textContent!;
@@ -53,7 +54,7 @@ export function recordLabels(combat: Element) {
   };
   raf = requestAnimationFrame(tick);
   return {
-    done: () => history.length > 0 && performance.now() - last > 400,
+    done: () => history.length > 0 && quietSince !== undefined && performance.now() - quietSince > 600,
     stop() { cancelAnimationFrame(raf); return history; },
   };
 }

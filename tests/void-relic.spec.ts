@@ -874,6 +874,7 @@ test('void-relic crowded cabinet: the ally tap reaches the plate after rotations
 });
 
 for (const [cabinet, width, height, encounter] of [
+  [true, 320, 320, 'broodFlood'],
   [true, 568, 320, 'broodFlood'],
   [true, 480, 320, 'wraithConduit'],
   [true, 320, 609, 'broodFlood'],
@@ -890,24 +891,31 @@ for (const [cabinet, width, height, encounter] of [
       const failures = track(page);
       const frame = await resumeCrowd(page, cabinet, encounter);
       const first = frame.locator('.enemy.targetable .plate').first();
-      await choose(page, frame, 'markTarget');
-      await activate(page, first, true);
-      await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
-      await expect(frame.locator('.float')).toHaveCount(0);
-      await choose(page, frame, 'siegeFist');
-      const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
-      await activate(page, first, true);
-      await expect(frame.locator('.energy-now')).toHaveText('1');
+      // Mark's status float is queued. An empty rail immediately after the tap
+      // doesn't mean it finished. Observe each play from before the tap through
+      // expiry so the tail of Mark isn't mistaken for a brief Siege Fist label.
+      async function playAndRead(card: string, required: string[]) {
+        await choose(page, frame, card);
+        const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
+        try {
+          await activate(page, first, true);
+          if (card === 'markTarget') await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
+          await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
+          const labels = await probe.evaluate((p) => p.stop());
+          expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
+          for (const label of labels) {
+            expect(label.collision, `${card}: ${label.key}`).toBe('');
+            expect(label.clearMs, `${card}: ${label.key} continuously legible`).toBeGreaterThanOrEqual(800);
+          }
+        } finally {
+          await probe.dispose();
+        }
+      }
+      await playAndRead('markTarget', ['+vulnerable']);
       const required = ['-30', 'bulwarkDynamo'];
       if (encounter === 'broodFlood') required.push('vultureClaw');
-      await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 12_000 }).toBe(true);
-      const labels = await probe.evaluate((p) => p.stop());
-      await probe.dispose();
-      expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
-      for (const label of labels) {
-        expect(label.collision, label.key).toBe('');
-        expect(label.clearMs, `${label.key} continuously legible`).toBeGreaterThanOrEqual(800);
-      }
+      await playAndRead('siegeFist', required);
+      await expect(frame.locator('.energy-now')).toHaveText('1');
       expect(failures).toEqual([]);
       await ctx.close();
     });
