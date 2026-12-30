@@ -13,6 +13,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { recordLabels } from './void-relic-labels';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const { games } = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -228,6 +229,29 @@ async function cabinetReload(page: Page): Promise<Frame> {
   return openCabinet(page);
 }
 
+// Load a known formation before the map rolls a random encounter. The cabinet
+// and direct page share an origin, but each test starts with a fresh save.
+async function stageFight(page: Page, frame: Frame, encounter: 'wraithConduit' | 'broodFlood' | 'vaultWarden') {
+  await frame.locator('.seed-input').fill(FIGHT_SEED);
+  await activateTitle(page, frame, frame.locator('.new-button'), true);
+  await expect(frame.locator('main.map-screen')).toBeVisible();
+  await page.evaluate(({ key, encounter }) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const tile = save.map.floors[0][0];
+    tile.type = encounter === 'vaultWarden' ? 'boss' : 'fight';
+    save.at = tile.id;
+    save.visited = [tile.id];
+    save.node = { nodeId: tile.id, kind: tile.type, encounter, picks: [] };
+    save.relics = ['emberLantern', 'dampenerCoil', 'surgeonsSigil', 'hoardersSatchel', 'crackedOptic', 'broodGlassShard'];
+    if (encounter === 'wraithConduit') {
+      save.act = 2;
+      save.totalFloorsCleared = 5;
+      save.relics.push('candleStub', 'luckyTooth');
+    }
+    localStorage.setItem(key, JSON.stringify(save));
+  }, { key: SAVE_KEY, encounter });
+}
+
 test.describe('void-relic direct (/void-relic/)', () => {
   test('desktop: plays a card, ends the turn, saves and resumes after reload', async ({ page }) => {
     const failures = track(page);
@@ -258,6 +282,57 @@ test.describe('void-relic direct (/void-relic/)', () => {
       await ctx.close();
     });
   }
+
+  test('short phone: enemy moves clear the hand and full header across layout changes', async ({ browser }) => {
+    const ctx = await browser.newContext({
+      viewport: { width: 641, height: 320 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    // No Web Audio: exercise the longest label through the game's own toggle.
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'AudioContext');
+      Reflect.deleteProperty(window, 'webkitAudioContext');
+    });
+    await page.goto('/void-relic/');
+    await stageFight(page, page, 'wraithConduit');
+    await page.reload();
+    await activateTitle(page, page, page.locator('.continue-button'), true);
+    await expect(page.locator('.combat-relic')).toHaveCount(8);
+    await expect(page.locator('.enemy .intent-btn')).toHaveCount(3);
+    await expect(page.locator('.unit .puppet svg.puppet-svg')).toHaveCount(6);
+    await expect(page.locator('.sound-toggle')).toHaveText('Sound: unavailable');
+    await expect(page.locator('.sound-toggle')).toHaveAttribute('aria-disabled', 'true');
+    await page.addStyleTag({ content: ".combat { --font-display: 'DejaVu Serif', Georgia, serif; }" });
+    for (const [width, height] of [
+      [641, 320], [568, 320], [568, 361], [844, 390], [480, 320], [320, 320], [320, 521],
+      [320, 701], [641, 521], [844, 521], [1101, 545],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const room = await page.locator('main.combat').evaluate(async (el) => {
+        await el.ownerDocument.fonts.ready;
+        const all = (s: string) => [...el.querySelectorAll(s)].map((n) => n.getBoundingClientRect());
+        const sound = all('.sound-toggle')[0];
+        const dread = all('.dread-label')[0];
+        return {
+          moves: [...el.querySelectorAll('.intent-name')].filter((n) => n.getBoundingClientRect().height && n.textContent?.trim()).length,
+          title: all('.enc-name')[0].width,
+          sound: Math.max(dread.left - sound.right, dread.top - sound.bottom),
+          top: Math.min(...all('.enemy .intent-btn').map((r) => r.top)) - all('.hud')[0].bottom,
+          bottom: all('.status-line')[0].top - Math.max(...all('.unit .plate').map((r) => r.bottom)),
+          art: Math.min(...all('.unit .puppet svg.puppet-svg').map((r) => r.height)),
+        };
+      });
+      expect(room.moves, `named moves at ${width}×${height}`).toBe(3);
+      expect(room.title, `encounter name at ${width}×${height}`).toBeGreaterThan(0);
+      expect(room.sound, `Sound clears Dread at ${width}×${height}`).toBeGreaterThanOrEqual(0);
+      expect(room.top, `intents clear the header at ${width}×${height}`).toBeGreaterThanOrEqual(-0.5);
+      expect(room.bottom, `plates clear the hand at ${width}×${height}`).toBeGreaterThanOrEqual(-0.5);
+      expect(room.art, `figures remain visible at ${width}×${height}`).toBeGreaterThanOrEqual(16);
+    }
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
 
   test('phone portrait (touch): taps through to turn 2, saves and resumes after reload', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -357,12 +432,135 @@ test.describe('void-relic in the arcade cabinet', () => {
     await ctx.close();
   });
 
-  // The upstream phone build hides move names below 700px, and the hub's
-  // compact stylesheet hides target rules. Neither may leave a short cabinet
-  // frame unreadable. Check the real built bundle, not just the source CSS.
-  for (const { width, height, label } of [
+  test('a turn of the phone keeps the selected attack and leaves the target tappable', async ({ browser }) => {
+    const landscape = { width: 620, height: 340 };
+    const ctx = await browser.newContext({ viewport: landscape, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    const frame = await openCabinet(page);
+    // This seed deals Siege Fist. Its recoil warning covers the plates on a short screen.
+    await frame.locator('.seed-input').fill('intent-29');
+    await activateTitle(page, frame, frame.locator('.new-button'), true);
+    await activateTitle(page, frame, frame.locator('button.map-node.reachable[data-type="fight"]').first(), true);
+    const figures = frame.locator('.enemy .puppet svg.puppet-svg');
+    await expect(figures).toHaveCount(3);
+    const centers = () => figures.evaluateAll((nodes) => nodes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return r.left + r.width / 2;
+    }));
+    await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
+    const glows = () => frame.locator('.enemy .puppet').evaluateAll((nodes) =>
+      nodes.map((el) => getComputedStyle(el).filter.includes('drop-shadow(')));
+    const resting = await centers();
+    expect(await glows()).toEqual([false, false, false]);
+    const siege = frame.locator('.card[data-card="siegeFist"]');
+    await tapCard(page, frame, siege, true);
+    await expect(frame.locator('.detail-card')).toContainText('Recoil');
+    await expect(frame.locator('.enemy.targetable')).toHaveCount(3);
+    await expect.poll(glows).toEqual([true, true, true]);
+    const aimed = await centers();
+    expect(aimed).toHaveLength(resting.length);
+    aimed.forEach((x, i) => expect(Math.abs(x - resting[i]), 'aiming does not move an enemy').toBeLessThan(1));
+    await activate(page, frame.locator('.detail-close'), true);
+    await expect(frame.locator('.hud-detail')).toBeHidden();
+    await expect(siege).toHaveClass(/selected/);
+    await expect(frame.locator('.energy-now')).toHaveText('3');
+    const target = frame.locator('.enemy.targetable .plate').first();
+    await expect.poll(() => hitOk(target)).toBe(true);
+    const compact = frame.locator('html[data-chg-compact]');
+    await expect(compact).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(compact).toHaveCount(0);
+    await expect(siege).toHaveClass(/selected/);
+    await expect.poll(glows).toEqual([true, true, true]);
+    await page.setViewportSize(landscape);
+    await expect(compact).toHaveCount(1);
+    await expect(frame.locator('.energy-now')).toHaveText('3');
+    await expect.poll(() => hitOk(target)).toBe(true);
+    await activate(page, target, true);
+    await expect(frame.locator('.energy-now')).toHaveText('1');
+    await expect(siege).toHaveCount(0);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
+  test('narrow portrait: the Warden’s move wraps between words, not before the last letter', async ({ browser }) => {
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    await stageFight(page, await openCabinet(page), 'vaultWarden');
+    const fight = await cabinetReload(page);
+    await activateTitle(page, fight, fight.locator('.continue-button'), true);
+    const move = fight.locator('.enemy .intent-name');
+    await expect(move).toHaveText('Brace: Armour Protocols');
+    // A 305px game frame used to strand the final s on a line of its own.
+    // Allow the move to wrap, but measure the actual ink of the last word.
+    const lastWord = await move.evaluate(async (name) => {
+      await name.ownerDocument.fonts.ready;
+      const range = name.ownerDocument.createRange();
+      const text = name.firstChild!;
+      range.setStart(text, text.textContent!.lastIndexOf('Protocols'));
+      range.setEndAfter(text);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+      return { rows: lines.length, size: parseFloat(getComputedStyle(name).fontSize) };
+    });
+    expect(lastWord.rows).toBe(1);
+    expect(lastWord.size).toBeGreaterThanOrEqual(12);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
+  test('five enemies fit below the relics when the controls move under the hand', async ({ browser }) => {
+    // A 320×608 cabinet gives the game 521px of height, just past the single-row hand.
+    const ctx = await browser.newContext({
+      viewport: { width: 320, height: 608 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/cabinet/?game=void-relic');
+    const frame = await openCabinet(page);
+    await stageFight(page, frame, 'broodFlood');
+    const fight = await cabinetReload(page);
+    await activateTitle(page, fight, fight.locator('.continue-button'), true);
+    await expect(fight.locator('.combat-relic')).toHaveCount(6);
+    await expect(fight.locator('.enemy .intent-btn')).toHaveCount(5);
+    await expect(fight.locator('.hero .plate')).toHaveCount(3);
+    await expect(fight.locator('.unit .puppet svg.puppet-svg')).toHaveCount(8);
+    const gaps = await fight.locator('main.combat').evaluate(async (combat) => {
+      await combat.ownerDocument.fonts.ready;
+      const boxes = (selector: string) => [...combat.querySelectorAll(selector)].map((n) => n.getBoundingClientRect());
+      const header = boxes('.hud')[0].bottom;
+      const message = boxes('.status-line')[0].top;
+      return {
+        top: Math.min(...boxes('.enemy .intent-btn').map((r) => r.top)) - header,
+        bottom: message - Math.max(...boxes('.hero .plate').map((r) => r.bottom)),
+        art: Math.min(...boxes('.unit .puppet svg.puppet-svg').map((r) => r.height)),
+      };
+    });
+    expect(gaps.top, 'every intent clears the header').toBeGreaterThanOrEqual(-0.5);
+    expect(gaps.bottom, 'heroes clear the message').toBeGreaterThanOrEqual(0);
+    expect(gaps.art, 'each figure has room').toBeGreaterThanOrEqual(16);
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
+
+  // Test the built game inside its real frame. A short cabinet used to hide
+  // intent text and shrink card descriptions below the game's 12px floor.
+  for (const { width, height, label, compact = true, wide = false } of [
+    { width: 568, height: 320, label: 'landscape 568x320' },
+    { width: 667, height: 375, label: 'landscape 667x375' },
     { width: 844, height: 390, label: 'landscape 844x390' },
     { width: 320, height: 568, label: 'portrait 320x568' },
+    { width: 320, height: 568, label: 'portrait 320x568 wide serif', wide: true },
+    { width: 320, height: 687, label: 'portrait 320x687 wide serif', compact: false, wide: true },
+    { width: 360, height: 640, label: 'portrait 360x640' },
+    { width: 390, height: 664, label: 'portrait 390x664' },
+    { width: 360, height: 740, label: 'portrait 360x740', compact: false },
+    { width: 390, height: 844, label: 'portrait 390x844', compact: false },
   ]) {
     test(`${label}: every card and enemy intent can be read`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
@@ -376,9 +574,47 @@ test.describe('void-relic in the arcade cabinet', () => {
       await activateTitle(page, frame, frame.locator('button.map-node.reachable[data-type="fight"]').first(), true);
       await expect(frame.locator('main.combat')).toBeVisible();
 
+      await expect(frame.locator('.unit .puppet svg.puppet-svg')).toHaveCount(6);
+      if (wide) {
+        // Stress both ends of the real hand before measuring. At a 305px frame
+        // width a wider fallback serif used to put the + under the shortcut.
+        await frame.locator('main.combat').evaluate((combat: HTMLElement) => {
+          combat.style.setProperty('--font-display', "'DejaVu Serif', Georgia, serif");
+          const titles = combat.querySelectorAll('.hand .card-name');
+          titles[0].textContent = 'Overwatch+';
+          titles[titles.length - 1].textContent = 'Overcharge Rounds+';
+        });
+      }
+      await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
       const report = await frame.locator('main.combat').evaluate((combat) => {
         const doc = combat.ownerDocument;
         const height = doc.documentElement.clientHeight;
+        const hud = combat.querySelector('.hud')!.getBoundingClientRect();
+        const sound = combat.querySelector('.hud .sound-toggle')!.getBoundingClientRect();
+        // Keep both numbers and the slash clear of the orb's dark border.
+        const gauge = combat.querySelector('.energy-orb')!;
+        const dial = gauge.getBoundingClientRect();
+        const digits = doc.createRange();
+        digits.selectNodeContents(gauge);
+        const ink = digits.getBoundingClientRect();
+        const rim = parseFloat(getComputedStyle(gauge).borderLeftWidth);
+        const energyInset = Math.min(ink.left - dial.left, dial.right - ink.right) - rim;
+        const scroller = combat.querySelector('.hand')!;
+        const hand = scroller.getBoundingClientRect();
+        const inset = getComputedStyle(scroller);
+        // A snapped card needs room on both sides for the price and the swipe cue.
+        const available = hand.width - parseFloat(inset.paddingLeft) - parseFloat(inset.paddingRight);
+        const piles = [...combat.querySelectorAll('.pile')];
+        const end = combat.querySelector('.end-turn')!.getBoundingClientRect();
+        const pileClearances = piles.map((pile, i) => {
+          const next = piles[i + 1]?.getBoundingClientRect() ?? end;
+          const text = doc.createRange();
+          text.selectNodeContents(pile);
+          const ink = text.getBoundingClientRect();
+          // Short frames stack the piles; the taller layout puts them in one row.
+          return Math.max(next.left - ink.right, next.top - ink.bottom);
+        });
+        const line = combat.querySelector('.status-line')!.getBoundingClientRect().top;
         const visible = (selector: string) => [...doc.querySelectorAll(selector)].map((node) => {
           const rect = node.getBoundingClientRect();
           const style = getComputedStyle(node);
@@ -386,27 +622,81 @@ test.describe('void-relic in the arcade cabinet', () => {
             text: (node.textContent ?? '').trim(),
             shown: style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0,
             onScreen: rect.top >= -1 && rect.bottom <= height + 1,
+            font: parseFloat(style.fontSize),
           };
         });
         return {
           compact: doc.documentElement.hasAttribute('data-chg-compact'),
+          energyInset,
+          muteFits: sound.top >= 0 && sound.bottom <= hud.bottom + 0.5,
           names: visible('.unit .unit-name'),
+          fitsHand: [...combat.querySelectorAll('.hand .card')].every((card) =>
+            card.getBoundingClientRect().width <= available + 0.5),
+          titleFits: [...combat.querySelectorAll('.hand .card')].every((card) => {
+            const badges = ['.card-cost', '.card-key'].map((name) => card.querySelector(name)!.getBoundingClientRect());
+            const box = card.getBoundingClientRect();
+            const text = doc.createRange();
+            text.selectNodeContents(card.querySelector('.card-name')!);
+            const lines = [...text.getClientRects()].filter((r) => r.width > 0);
+            return lines.length > 0 && lines.every((r) => r.left >= box.left && r.right <= box.right &&
+              badges.every((b) => r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right));
+          }),
           moveNames: visible('.intent-name'),
           targetRules: visible('.intent-rule'),
+          health: visible('.plate .bar-text'),
           cardNames: visible('.hand .card-name'),
+          cardTypes: visible('.hand .card-type'),
           cardText: visible('.hand .card-text'),
+          art: [...combat.querySelectorAll('.unit .puppet svg.puppet-svg')].map((n) => n.getBoundingClientRect().height),
+          costs: [...combat.querySelectorAll('.hand .card-cost')].map((n) => n.getBoundingClientRect().top - hand.top),
+          end: end.height,
+          pileClearances,
+          intents: [...combat.querySelectorAll('.intent-btn')].map((n) => n.getBoundingClientRect().height),
+          gaps: [...combat.querySelectorAll('.hero .plate')].map((n) => line - n.getBoundingClientRect().bottom),
         };
       });
-      expect(report.compact, `${label}: the cabinet compact style is active`).toBe(true);
-      for (const key of ['names', 'moveNames', 'targetRules', 'cardNames', 'cardText'] as const) {
+      expect(report.compact, `${label}: expected cabinet layout`).toBe(compact);
+      expect(report.energyInset, `${label}: energy stays inside the rim`).toBeGreaterThanOrEqual(2);
+      expect(report.muteFits, `${label}: sound control stays in the header`).toBe(true);
+      expect(report.titleFits, `${label}: titles fit between prices and shortcuts`).toBe(true);
+      expect(report.pileClearances).toHaveLength(3);
+      expect(Math.min(...report.pileClearances), `${label}: piles clear one another and End Turn`).toBeGreaterThan(0);
+      expect(report.fitsHand, `${label}: a swipe can reveal the whole card`).toBe(true);
+      for (const key of ['names', 'health', 'moveNames', 'targetRules', 'cardNames', 'cardTypes', 'cardText'] as const) {
         const entries = report[key];
         expect(entries.length, `${label}: ${key} are rendered`).toBeGreaterThan(0);
         for (const entry of entries) {
           expect(entry.text, `${label}: ${key} has text`).not.toBe('');
           expect(entry.shown, `${label}: ${key} '${entry.text}' is displayed`).toBe(true);
           expect(entry.onScreen, `${label}: ${key} '${entry.text}' is inside the iframe`).toBe(true);
+          expect(entry.font, `${label}: ${key} '${entry.text}'`).toBeGreaterThanOrEqual(12);
         }
       }
+      expect(report.art.length).toEqual(report.names.length);
+      expect(report.health.length).toEqual(report.names.length);
+      for (const size of report.art) expect(size, 'unit art has room').toBeGreaterThanOrEqual(16);
+      expect(report.end, 'End Turn tap height').toBeGreaterThanOrEqual(44);
+      expect(report.costs.length).toEqual(report.cardNames.length);
+      for (const gap of report.costs) expect(gap, 'cost below hand clip').toBeGreaterThanOrEqual(0);
+      expect(report.intents.length).toBeGreaterThan(0);
+      for (const size of report.intents) expect(size, 'intent tap height').toBeGreaterThanOrEqual(44);
+      expect(report.gaps.length).toBeGreaterThan(0);
+      for (const gap of report.gaps) expect(gap, 'plate above message').toBeGreaterThanOrEqual(0);
+
+      // A selected card lifts. Check the price after that motion, not just at rest.
+      const attack = frame.locator('.hand .card[data-playable="true"][data-target="enemy"]').first();
+      await tapCard(page, frame, attack, true);
+      const chosen = frame.locator('.hand .card.selected');
+      await expect(chosen).toBeVisible();
+      const clearance = await chosen.evaluate(async (card: HTMLElement) => {
+        await Promise.all(card.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})));
+        return card.querySelector('.card-cost')!.getBoundingClientRect().top
+          - card.closest('.hand')!.getBoundingClientRect().top;
+      });
+      expect(clearance, 'selected price below hand clip').toBeGreaterThanOrEqual(0);
+      const pan = await frame.locator('main.combat').evaluate((el: HTMLElement) => [el.scrollLeft, el.scrollTop]);
+      expect(pan, 'focusing the card must not pan the fight').toEqual([0, 0]);
       await ctx.close();
     });
   }
@@ -428,7 +718,10 @@ async function watchWords(frame: Frame): Promise<void> {
     };
     const tick = () => {
       seen.arrived ||= doc.querySelector('.unit.arrives') !== null;
-      const ui = [...doc.querySelectorAll('.intent, .bar, .hp-bar, .meter, .unit-name, .hand .card, .end-turn, .energy-orb')]
+      const ui = [...doc.querySelectorAll(
+        '.intent, .bar, .hp-bar, .meter, .unit-name, .plate, .badge, .hand .card, .end-turn, .energy-orb, ' +
+        '.enc-name, .turn, .sound-toggle, .dread, .combat-relic, .status-line, .pile, [data-testid="relic-callout"]',
+      )]
         .map(box)
         .filter((r): r is DOMRect => r !== null);
       for (const word of doc.querySelectorAll('.float')) {
@@ -482,8 +775,8 @@ async function fightOn(page: Page, frame: Frame): Promise<void> {
   await page.waitForTimeout(1500); // the last words
 }
 
-// Floating words (damage, statuses) keep off names, health bars, intents and cards, also while
-// the stage shakes and after more enemies have arrived.
+// Check HUD and status text too: avoiding the hand must not send feedback
+// over Sound or Dread as the stage shakes or more enemies arrive.
 for (const { width, height, label } of [
   { width: 390, height: 844, label: 'phone portrait' },
   { width: 844, height: 390, label: 'phone landscape' },
@@ -510,6 +803,123 @@ for (const { width, height, label } of [
     expect(seen.onUi / seen.read, 'fraction of readable word samples overlapping a label or card').toBeLessThan(0.01);
     await ctx.close();
   });
+}
+
+// Use real taps for the reproductions. In this save the first two attacks
+// cause a killing blow plus two successive notices from different relics.
+async function resumeCrowd(page: Page, cabinet: boolean, encounter: 'broodFlood' | 'wraithConduit') {
+  await page.goto(cabinet ? '/cabinet/?game=void-relic' : '/void-relic/');
+  await stageFight(page, cabinet ? await openCabinet(page) : page, encounter);
+  await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.relics = ['vultureClaw', 'bulwarkDynamo', ...save.relics.slice(0, 4)];
+    save.run.deck = ['siegeFist', 'injector', 'markTarget', 'siegeFist', 'injector'].map((cardId, i) => ({
+      cardId, iid: i + 1, owner: cardId === 'siegeFist' ? 'bastion' : 'nine',
+    }));
+    save.run.nextIid = 6;
+    localStorage.setItem(key, JSON.stringify(save));
+  }, SAVE_KEY);
+  await page.reload();
+  const frame = cabinet ? await openCabinet(page) : page;
+  await activateTitle(page, frame, frame.locator('.continue-button'), true);
+  await expect(frame.locator('.unit .puppet svg.puppet-svg')).toHaveCount(encounter === 'broodFlood' ? 8 : 6);
+  await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
+  return frame;
+}
+
+async function choose(page: Page, frame: Frame, id: string) {
+  const card = frame.locator(`.hand .card[data-card="${id}"]`).first();
+  await tapCard(page, frame, card, true);
+  await expect(frame.locator('.unit.targetable').first()).toBeVisible();
+  const close = frame.locator('.detail-close');
+  if (await close.isVisible()) await activate(page, close, true);
+  await expect(frame.locator('.hud-detail')).toBeHidden();
+  await expect(card).toHaveClass(/selected/);
+}
+
+test('void-relic crowded cabinet: the ally tap reaches the plate after rotations', async ({ browser }) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 320, height: 480 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+  });
+  const page = await ctx.newPage();
+  const failures = track(page);
+  const frame = await resumeCrowd(page, true, 'broodFlood');
+  await choose(page, frame, 'injector');
+  const available = () => frame.locator('main.combat').evaluate((el) => {
+    const top = el.querySelector('.hud')!.getBoundingClientRect().bottom;
+    const bottom = el.querySelector('.status-line')!.getBoundingClientRect().top;
+    const blocked: string[] = [];
+    for (const node of el.querySelectorAll('.unit .plate, .enemy .intent-btn')) {
+      const r = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!node.closest('.unit')!.contains(hit) || r.top < top - 0.55 || r.bottom > bottom + 0.55) {
+        blocked.push(node.textContent!);
+      }
+    }
+    for (const art of el.querySelectorAll('.unit .puppet svg.puppet-svg')) {
+      if (art.getBoundingClientRect().height < 8) blocked.push('collapsed figure');
+    }
+    return blocked;
+  });
+  for (const [width, height] of [[320, 480], [390, 420], [480, 320], [320, 320], [320, 480]]) {
+    await page.setViewportSize({ width, height });
+    await expect(frame.locator('.enemy .intent-btn')).toHaveCount(5);
+    await expect(frame.locator('.hero .plate')).toHaveCount(3);
+    await expect.poll(available, { message: `clear targets at ${width}×${height}` }).toEqual([]);
+  }
+  await activate(page, frame.locator('.hero.targetable .plate').first(), true);
+  await expect(frame.locator('.energy-now')).toHaveText('2');
+  expect(failures).toEqual([]);
+  await ctx.close();
+});
+
+for (const [cabinet, width, height, encounter] of [
+  [true, 320, 320, 'broodFlood'],
+  [true, 568, 320, 'broodFlood'],
+  [true, 480, 320, 'wraithConduit'],
+  [true, 320, 609, 'broodFlood'],
+  [true, 320, 640, 'broodFlood'],
+  [false, 480, 320, 'broodFlood'],
+  [false, 360, 640, 'broodFlood'],
+  [false, 320, 521, 'broodFlood'],
+] as const) {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    const where = cabinet ? 'cabinet' : 'direct';
+    test(`void-relic killing blow: ${where} ${width}×${height} ${encounter} ${reducedMotion}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion });
+      const page = await ctx.newPage();
+      const failures = track(page);
+      const frame = await resumeCrowd(page, cabinet, encounter);
+      const first = frame.locator('.enemy.targetable .plate').first();
+      // Mark's status float is queued. An empty rail immediately after the tap
+      // doesn't mean it finished. Observe each play from before the tap through
+      // expiry so the tail of Mark isn't mistaken for a brief Siege Fist label.
+      async function playAndRead(card: string, required: string[]) {
+        await choose(page, frame, card);
+        const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
+        try {
+          await activate(page, first, true);
+          if (card === 'markTarget') await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
+          await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
+          const labels = await probe.evaluate((p) => p.stop());
+          expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
+          for (const label of labels) {
+            expect(label.collision, `${card}: ${label.key}`).toBe('');
+            expect(label.clearMs, `${card}: ${label.key} continuously legible`).toBeGreaterThanOrEqual(800);
+          }
+        } finally {
+          await probe.dispose();
+        }
+      }
+      await playAndRead('markTarget', ['+vulnerable']);
+      const required = ['-30', 'bulwarkDynamo'];
+      if (encounter === 'broodFlood') required.push('vultureClaw');
+      await playAndRead('siegeFist', required);
+      await expect(frame.locator('.energy-now')).toHaveText('1');
+      expect(failures).toEqual([]);
+      await ctx.close();
+    });
+  }
 }
 
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {

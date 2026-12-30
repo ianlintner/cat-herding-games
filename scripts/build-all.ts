@@ -229,9 +229,9 @@ function prepareSource(game: Game): string {
 
 /**
  * Ship a hub-only compatibility stylesheet with the game bundle. It is
- * linked from the game's index.html and guarded by the cabinet's compact
- * marker, so the direct page and desktop cabinets are untouched. Only
- * declared, reviewed files from this repository are copied.
+ * linked from the game's index.html. The compact marker lets the same
+ * stylesheet distinguish a short touch cabinet from a direct page.
+ * Only declared, reviewed files from this repository are copied.
  */
 function shipCabinetCss(game: Game, dest: string): void {
   if (!game.cabinetCss) return;
