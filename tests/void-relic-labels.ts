@@ -20,7 +20,23 @@ export function recordLabels(combat: Element) {
   let live = new Set<Reading>();
   let raf = 0;
   let quietSince: number | undefined;
+  // After a killing blow, the enemy row changes size while buffs can add
+  // a line on the heroes. A collapsed plate can't collide with a float,
+  // so check that the plate and its contents still fit in their own row.
+  const clipped = new Set<string>();
+  const checkHeroes = () => {
+    const status = combat.querySelector('.status-line');
+    if (!status) return;
+    const limit = status.getBoundingClientRect().top + 1;
+    for (const el of combat.querySelectorAll('.hero .plate, .hero .bar, .hero .unit-name, .hero .badge')) {
+      const unit = el.closest<HTMLElement>('.hero');
+      if (!unit || unit.classList.contains('dead') || getComputedStyle(el).display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.bottom > limit) clipped.add(`${unit.dataset.uid}: ${el.className}`);
+    }
+  };
   const tick = (now: number) => {
+    checkHeroes();
     const labels = [...combat.querySelectorAll<HTMLElement>('.float, [data-testid="relic-callout"]:not([hidden])')];
     const previous = live;
     live = new Set();
@@ -55,6 +71,6 @@ export function recordLabels(combat: Element) {
   raf = requestAnimationFrame(tick);
   return {
     done: () => history.length > 0 && quietSince !== undefined && performance.now() - quietSince > 600,
-    stop() { cancelAnimationFrame(raf); return history; },
+    stop() { cancelAnimationFrame(raf); return { labels: history, clipped: [...clipped] }; },
   };
 }

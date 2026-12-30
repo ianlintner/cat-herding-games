@@ -875,6 +875,7 @@ test('void-relic crowded cabinet: the ally tap reaches the plate after rotations
 
 for (const [cabinet, width, height, encounter] of [
   [true, 320, 320, 'broodFlood'],
+  [true, 334, 324, 'broodFlood'],
   [true, 568, 320, 'broodFlood'],
   [true, 480, 320, 'wraithConduit'],
   [true, 320, 609, 'broodFlood'],
@@ -901,7 +902,8 @@ for (const [cabinet, width, height, encounter] of [
           await activate(page, first, true);
           if (card === 'markTarget') await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
           await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
-          const labels = await probe.evaluate((p) => p.stop());
+          const { labels, clipped } = await probe.evaluate((p) => p.stop());
+          expect(clipped, 'hero plates and buffs fit above the status line').toEqual([]);
           expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
           for (const label of labels) {
             expect(label.collision, `${card}: ${label.key}`).toBe('');
@@ -920,6 +922,58 @@ for (const [cabinet, width, height, encounter] of [
       await ctx.close();
     });
   }
+}
+
+// Cinder Tally and Bulwark Dynamo fire together on the third play. Both
+// notices must clear the Warden's intent, even with room for just one card.
+for (const width of [305, 320]) {
+  test(`void-relic single boss: relic notices clear the intent at ${width}×250`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 250 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    await page.goto('/void-relic/');
+    await stageFight(page, page, 'vaultWarden');
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key)!);
+      save.relics = ['cinderTally', 'bulwarkDynamo'];
+      save.run.deck = ['markTarget', 'markTarget', 'siegeFist', 'siegeFist', 'siegeFist'].map((cardId, i) => ({
+        cardId, iid: i + 1, owner: cardId === 'siegeFist' ? 'bastion' : 'nine',
+      }));
+      save.run.nextIid = 6;
+      for (const hero of save.run.heroes) hero.hp = hero.maxHp = 150;
+      localStorage.setItem(key, JSON.stringify(save));
+    }, SAVE_KEY);
+    await page.reload();
+    await activateTitle(page, page, page.locator('.continue-button'), true);
+    const warden = page.locator('.enemy');
+    await expect(warden.locator('.unit-name')).toContainText('The Vault Warden');
+    await page.evaluate(async () => { await document.fonts.ready; });
+    const marks = page.locator('.hand .card[data-card="markTarget"]');
+    for (const left of [1, 0]) {
+      await choose(page, page, 'markTarget');
+      await activate(page, warden.locator('.plate'), true);
+      await expect(marks).toHaveCount(left);
+    }
+    await choose(page, page, 'siegeFist');
+    const probe = await page.locator('main.combat').evaluateHandle(recordLabels);
+    try {
+      await activate(page, warden.locator('.plate'), true);
+      await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 15_000 }).toBe(true);
+      const { labels, clipped } = await probe.evaluate((p) => p.stop());
+      expect(clipped, 'hero plates and buffs fit above the status line').toEqual([]);
+      for (const key of ['cinderTally', 'bulwarkDynamo']) {
+        const notice = labels.find((l) => l.key === key);
+        expect(notice?.collision, `${key} must not cover combat text`).toBe('');
+        expect(notice?.clearMs, key).toBeGreaterThanOrEqual(800);
+      }
+      await expect(warden.locator('.intent')).toContainText('Block');
+      await expect(page.locator('.energy-now')).toHaveText('2');
+      expect(failures).toEqual([]);
+    } finally {
+      await probe.dispose();
+      await ctx.close();
+    }
+  });
 }
 
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {
