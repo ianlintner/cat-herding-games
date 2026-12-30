@@ -1083,3 +1083,15 @@ body.has-pad.fixed-aspect .cabinet-viewport {
 .pad-meta:empty {
   display: none;
 }
+/* At short phone sizes, spend the hint strip on the playable area.
+ * Only affects the touch cabinet hosting Void Relic, not controller games. */
+@media (max-height: 430px) and (max-width: 640px) {
+  body.touch-ui:has(#game-frame[src="/void-relic/"]) {
+    & .cab-topbar { padding-block: var(--safe-top, env(safe-area-inset-top)) 0; }
+    & .cabinet-stage-wrap {
+      gap: 0;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    & .tap-hint { display: none; }
+  }
+}

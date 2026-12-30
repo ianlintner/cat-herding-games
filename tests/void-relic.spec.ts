@@ -13,6 +13,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { recordLabels } from './void-relic-labels';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const { games } = JSON.parse(readFileSync(join(ROOT, 'games.json'), 'utf8'));
@@ -304,7 +305,7 @@ test.describe('void-relic direct (/void-relic/)', () => {
     await expect(page.locator('.sound-toggle')).toHaveAttribute('aria-disabled', 'true');
     await page.addStyleTag({ content: ".combat { --font-display: 'DejaVu Serif', Georgia, serif; }" });
     for (const [width, height] of [
-      [641, 320], [568, 320], [568, 361], [844, 390], [320, 320], [320, 521],
+      [641, 320], [568, 320], [568, 361], [844, 390], [480, 320], [320, 320], [320, 521],
       [320, 701], [641, 521], [844, 521], [1101, 545],
     ]) {
       await page.setViewportSize({ width, height });
@@ -314,6 +315,7 @@ test.describe('void-relic direct (/void-relic/)', () => {
         const sound = all('.sound-toggle')[0];
         const dread = all('.dread-label')[0];
         return {
+          moves: [...el.querySelectorAll('.intent-name')].filter((n) => n.getBoundingClientRect().height && n.textContent?.trim()).length,
           title: all('.enc-name')[0].width,
           sound: Math.max(dread.left - sound.right, dread.top - sound.bottom),
           top: Math.min(...all('.enemy .intent-btn').map((r) => r.top)) - all('.hud')[0].bottom,
@@ -321,6 +323,7 @@ test.describe('void-relic direct (/void-relic/)', () => {
           art: Math.min(...all('.unit .puppet svg.puppet-svg').map((r) => r.height)),
         };
       });
+      expect(room.moves, `named moves at ${width}×${height}`).toBe(3);
       expect(room.title, `encounter name at ${width}×${height}`).toBeGreaterThan(0);
       expect(room.sound, `Sound clears Dread at ${width}×${height}`).toBeGreaterThanOrEqual(0);
       expect(room.top, `intents clear the header at ${width}×${height}`).toBeGreaterThanOrEqual(-0.5);
@@ -800,6 +803,115 @@ for (const { width, height, label } of [
     expect(seen.onUi / seen.read, 'fraction of readable word samples overlapping a label or card').toBeLessThan(0.01);
     await ctx.close();
   });
+}
+
+// Use real taps for the reproductions. In this save the first two attacks
+// cause a killing blow plus two successive notices from different relics.
+async function resumeCrowd(page: Page, cabinet: boolean, encounter: 'broodFlood' | 'wraithConduit') {
+  await page.goto(cabinet ? '/cabinet/?game=void-relic' : '/void-relic/');
+  await stageFight(page, cabinet ? await openCabinet(page) : page, encounter);
+  await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.relics = ['vultureClaw', 'bulwarkDynamo', ...save.relics.slice(0, 4)];
+    save.run.deck = ['siegeFist', 'injector', 'markTarget', 'siegeFist', 'injector'].map((cardId, i) => ({
+      cardId, iid: i + 1, owner: cardId === 'siegeFist' ? 'bastion' : 'nine',
+    }));
+    save.run.nextIid = 6;
+    localStorage.setItem(key, JSON.stringify(save));
+  }, SAVE_KEY);
+  await page.reload();
+  const frame = cabinet ? await openCabinet(page) : page;
+  await activateTitle(page, frame, frame.locator('.continue-button'), true);
+  await expect(frame.locator('.unit .puppet svg.puppet-svg')).toHaveCount(encounter === 'broodFlood' ? 8 : 6);
+  await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
+  return frame;
+}
+
+async function choose(page: Page, frame: Frame, id: string) {
+  const card = frame.locator(`.hand .card[data-card="${id}"]`).first();
+  await tapCard(page, frame, card, true);
+  await expect(frame.locator('.unit.targetable').first()).toBeVisible();
+  const close = frame.locator('.detail-close');
+  if (await close.isVisible()) await activate(page, close, true);
+  await expect(frame.locator('.hud-detail')).toBeHidden();
+  await expect(card).toHaveClass(/selected/);
+}
+
+test('void-relic crowded cabinet: the ally tap reaches the plate after rotations', async ({ browser }) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 320, height: 480 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+  });
+  const page = await ctx.newPage();
+  const failures = track(page);
+  const frame = await resumeCrowd(page, true, 'broodFlood');
+  await choose(page, frame, 'injector');
+  const available = () => frame.locator('main.combat').evaluate((el) => {
+    const top = el.querySelector('.hud')!.getBoundingClientRect().bottom;
+    const bottom = el.querySelector('.status-line')!.getBoundingClientRect().top;
+    const blocked: string[] = [];
+    for (const node of el.querySelectorAll('.unit .plate, .enemy .intent-btn')) {
+      const r = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!node.closest('.unit')!.contains(hit) || r.top < top - 0.55 || r.bottom > bottom + 0.55) {
+        blocked.push(node.textContent!);
+      }
+    }
+    for (const art of el.querySelectorAll('.unit .puppet svg.puppet-svg')) {
+      if (art.getBoundingClientRect().height < 8) blocked.push('collapsed figure');
+    }
+    return blocked;
+  });
+  for (const [width, height] of [[320, 480], [390, 420], [480, 320], [320, 320], [320, 480]]) {
+    await page.setViewportSize({ width, height });
+    await expect(frame.locator('.enemy .intent-btn')).toHaveCount(5);
+    await expect(frame.locator('.hero .plate')).toHaveCount(3);
+    await expect.poll(available, { message: `clear targets at ${width}×${height}` }).toEqual([]);
+  }
+  await activate(page, frame.locator('.hero.targetable .plate').first(), true);
+  await expect(frame.locator('.energy-now')).toHaveText('2');
+  expect(failures).toEqual([]);
+  await ctx.close();
+});
+
+for (const [cabinet, width, height, encounter] of [
+  [true, 568, 320, 'broodFlood'],
+  [true, 480, 320, 'wraithConduit'],
+  [true, 320, 609, 'broodFlood'],
+  [true, 320, 640, 'broodFlood'],
+  [false, 480, 320, 'broodFlood'],
+  [false, 360, 640, 'broodFlood'],
+  [false, 320, 521, 'broodFlood'],
+] as const) {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    const where = cabinet ? 'cabinet' : 'direct';
+    test(`void-relic killing blow: ${where} ${width}×${height} ${encounter} ${reducedMotion}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion });
+      const page = await ctx.newPage();
+      const failures = track(page);
+      const frame = await resumeCrowd(page, cabinet, encounter);
+      const first = frame.locator('.enemy.targetable .plate').first();
+      await choose(page, frame, 'markTarget');
+      await activate(page, first, true);
+      await expect(frame.locator('.hand .card[data-card="markTarget"]')).toHaveCount(0);
+      await expect(frame.locator('.float')).toHaveCount(0);
+      await choose(page, frame, 'siegeFist');
+      const probe = await frame.locator('main.combat').evaluateHandle(recordLabels);
+      await activate(page, first, true);
+      await expect(frame.locator('.energy-now')).toHaveText('1');
+      const required = ['-30', 'bulwarkDynamo'];
+      if (encounter === 'broodFlood') required.push('vultureClaw');
+      await expect.poll(() => probe.evaluate((p) => p.done()), { timeout: 12_000 }).toBe(true);
+      const labels = await probe.evaluate((p) => p.stop());
+      await probe.dispose();
+      expect(labels.map((l) => l.key)).toEqual(expect.arrayContaining(required));
+      for (const label of labels) {
+        expect(label.collision, label.key).toBe('');
+        expect(label.clearMs, `${label.key} continuously legible`).toBeGreaterThanOrEqual(800);
+      }
+      expect(failures).toEqual([]);
+      await ctx.close();
+    });
+  }
 }
 
 test('void-relic save never touches another game’s storage keys', async ({ page }) => {
