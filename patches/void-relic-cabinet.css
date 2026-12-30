@@ -81,6 +81,8 @@ html[data-chg-compact] .combat .card-name {
   margin: 0;
   padding: 0 0.8rem 0 0;
 }
+/* The 1.6rem inset already clears the price on every line. */
+html[data-chg-compact] .combat .card-name::before { content: none; }
 html[data-chg-compact] .combat .card-type {
   font-size: 0.75rem;
 }
@@ -180,30 +182,15 @@ html[data-chg-compact] .combat .console {
     --chg-party: 36%;
     --chg-foes: 63%;
   }
-
-  /* Give mute its full row even on the direct page. Trade the same few
-   * pixels of empty hand space so the top intent stays below it. */
-  .combat .hud-title .sound-toggle { margin-block: 0; }
-  html:not([data-chg-compact]) .combat .hand .card { min-height: 8rem; }
 }
 
-/* Keep the title between the price and the slot key in the standard hand. */
-@media (max-width: 640px) and (min-height: 521px) {
-  html:not([data-chg-compact]) .combat .hand .card-name {
-    margin-left: 1.1rem;
-  }
-}
-
-@media (max-height: 520px) and (min-width: 641px) {
-  html:not([data-chg-compact]) .combat .hand .card { min-width: 6.6rem; }
-}
-@media (max-height: 520px) {
-  html:not([data-chg-compact]) .combat .hand .card-name { margin-left: 1rem; }
-  html[data-chg-compact] .combat .hud-title .sound-toggle {
-    margin-block: 0;
-  }
-}
 @media (max-height: 520px) and (orientation: portrait) {
+  /* End Turn shares this row with the hand. Leave space for wide serif
+   * card names and their shortcuts without shrinking the tap target. */
+  html[data-chg-compact] .combat .end-turn {
+    padding-inline: 0.25rem;
+    letter-spacing: normal;
+  }
   html[data-chg-compact] .combat .hud {
     flex-flow: row wrap;
     gap: 0.1rem 0.4rem;
@@ -254,18 +241,152 @@ html[data-chg-compact] .combat .console {
     font-weight: 400;
     line-height: 1.1;
   }
-  html[data-chg-compact] .combat .left-console { line-height: 1.05; letter-spacing: normal; }
+  html[data-chg-compact] .combat .left-console { line-height: 1.25; letter-spacing: normal; }
   html[data-chg-compact] .combat .chips { gap: 0.05rem; }
 }
 
-/* The stage can move 7px into a relic callout's 4px gutter. Keep the
- * hit reaction inside that gap while a callout is visible. */
-@media (max-height: 520px) and (prefers-reduced-motion: no-preference) {
-  html[data-chg-compact] .combat:has(.relic-callout:not([hidden])) .stage.shake {
-    animation-name: chg-relic-shake;
+/* Short direct games still have all the original controls. Give each card
+ * enough width for its text, using a swipeable row below the six-card fit.
+ * Let the figures take the space left above the cards instead of clipping
+ * the top of the intent when we restore the move name. */
+@media (max-height: 420px), (max-height: 520px) and (max-width: 843px) {
+  html:not([data-chg-compact]) .combat {
+    & .console {
+      padding: 0 0.25rem env(safe-area-inset-bottom, 0px);
+      gap: 0.15rem;
+    }
+    & .hand { padding-bottom: 0.15rem; }
+    & .hand .card { min-height: 0; padding-bottom: 0.1rem; gap: 0.05rem; }
+    & .energy-orb { height: 1.9rem; padding: 0; }
+    & .end-turn {
+      min-width: 4.5rem;
+      min-height: 2.75rem;
+      padding-inline: 0.25rem;
+      font-size: 0.8rem;
+    }
+    & .intent-btn { gap: 0; padding: 0; }
+    & .puppet { display: flex; flex: 1 1 0; }
+    & .unit { max-width: 9rem; align-self: stretch; }
   }
-  @keyframes chg-relic-shake {
-    20%, 60% { transform: translateX(-2px); }
-    40%, 80% { transform: translateX(2px); }
+}
+@media (max-height: 520px) and (max-width: 843px), (max-height: 375px) {
+  html:not([data-chg-compact]) .combat .hand .card {
+    flex: 0 0 min(12rem, 100%);
+    max-width: none;
+  }
+}
+@media (max-width: 640px) and (max-height: 520px) {
+  html:not([data-chg-compact]) .combat {
+    & .combat-relics { min-height: 1rem; }
+    & .stage:has(.enemies > .unit + .unit + .unit + .unit) {
+      & .side.heroes { flex-basis: 28%; }
+      & .side.enemies { flex-basis: 71%; }
+    }
+    & .side .unit { min-width: 0; }
+    & .chips .chip { padding-inline: 0; gap: 0.05rem; }
+    & .chip .num, & .intent-rule { font: 0.75rem/1.1 Arial, sans-serif; }
+  }
+}
+
+/* Narrow split-screen windows: keep Dread and relics on their own row.
+ * Give the party and enemies separate columns, so even a full encounter
+ * can show each action's effects, target rule, figure and health. */
+@media (max-width: 540px) and (max-height: 520px) {
+  html:not([data-chg-compact]) .combat {
+    & .hud { flex-flow: row wrap; gap: 0.1rem 0.25rem; padding: 0 0.35rem; }
+    & .hud-title {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 0.25rem;
+      flex: 1 0 100%;
+    }
+    & .dread { flex: 1 1 0; flex-wrap: nowrap; gap: 0.25rem; min-width: 0; font-size: 0.75rem; }
+    & .combat-relics { flex: 0 1 7rem; }
+    & .left-console { gap: 0; }
+    & .end-turn { letter-spacing: 0; min-width: 4rem; padding-inline: 0.15rem; }
+    & .hand { padding-inline: 0.4rem; }
+    & .hand .card { gap: 0; padding: 0.3rem 0.3rem 0; }
+    & .hand .card-name { line-height: 1.1; padding-bottom: 0; font-size: 0.75rem; }
+    & .hand .card-name::before { width: 1.2rem; }
+    & .hand .card-type { margin-top: 0; padding: 0; }
+    & .hand :is(.card-text, .card-type) { font: 0.75rem/1.1 Arial, sans-serif; }
+    & .stage { display: flex; justify-content: space-between; gap: 0.1rem; padding: 0 0.1rem; }
+    & .stage .side.heroes { order: 0; flex: 0 1 42%; }
+    & .stage .side.enemies { order: 1; flex: 0 1 57%; }
+    & .side { gap: 0.08rem; }
+    & .side .unit, & .badges .badge { padding-inline: 0; }
+    & :is(.plate, .intent, .intent-btn, .unit) { gap: 0; margin: 0; padding-block: 0; }
+    & :is(.plate, .intent-btn, .chip) { padding-inline: 0; border-inline-width: 0; }
+    & .plate .bar { min-height: 0.875rem; }
+    & :is(.unit-name, .badge, .chip, .chip .num, .intent-rule, .bar-text) {
+      font: 0.75rem/1 Arial, sans-serif;
+      letter-spacing: -0.025em;
+    }
+  }
+}
+@media (max-height: 400px) and (max-width: 540px) {
+  /* Keep the game's own compact intents here: tap for the move name. */
+  html:not([data-chg-compact]) .combat .intent-name { display: none; }
+}
+
+/* In a square viewport three names cannot share the party's third of the
+ * width. Give each ally a horizontal row with its figure next to its HP. */
+@media (max-height: 520px) and (max-width: 455px) {
+  html:not([data-chg-compact]) .combat .stage:has(.enemies > .unit:nth-child(2)) .side.heroes {
+    flex-direction: column;
+    justify-content: center;
+    & .hero { flex: 1 1 0; flex-direction: row; max-width: none; min-height: 0; }
+    & .hero .plate { width: auto; flex: 1; min-width: 0; }
+    & .hero .puppet { flex: 0 0 22%; min-width: 0; align-self: stretch; height: auto; }
+    & .hero .ground-shadow { display: none; }
+    & .hero .badges { gap: 1px; }
+  }
+}
+
+/* The direct game's controls move below the hand at 521px high, too.
+ * Use the reclaimed width for a shorter hand, leaving the two rows of
+ * figures and the whole intent description above the cards. */
+@media (min-height: 521px) and (max-height: 720px) and (max-width: 640px) {
+  html:not([data-chg-compact]) .combat {
+    & .console { padding-top: 0; gap: 0.1rem 0.4rem; }
+    & .hand { padding-bottom: 0.15rem; }
+    & .hand .card { flex: 0 0 min(15rem, 100%); min-height: 0; gap: 0.05rem; }
+    & .hud { padding-block: 0.1rem; }
+    & .intent-btn { padding: 0; gap: 0; }
+    & .intent-name, & .intent-rule { line-height: 1.05; letter-spacing: normal; }
+    & .chip .num, & .bar-text { font: 0.75rem/1.1 Arial, sans-serif; }
+    & .chips .chip { padding-inline: 0; }
+  }
+}
+
+/* A short tablet or a window just above the landscape breakpoint
+ * otherwise reserves 34rem and wraps the relic names above the figures. */
+@media (min-width: 641px) and (min-height: 521px) and (max-height: 640px) {
+  html:not([data-chg-compact]) .combat {
+    min-height: 0;
+    height: 100dvh;
+    & .hud { padding: 0.2rem 0.6rem; gap: 0.4rem; }
+    & .dread-note { display: none; }
+    & .dread { flex: 1 1 8rem; min-width: 7rem; letter-spacing: normal; max-width: 22rem; gap: 0.3rem; flex-wrap: nowrap; }
+    & .hud-title { display: grid; grid-template-columns: minmax(3.5rem, auto) max-content max-content; align-items: center; gap: 0.4rem; letter-spacing: normal; }
+    & .hud .sound-toggle { font: 0.75rem/1.1 Arial, sans-serif; }
+    & .enc-name { font-size: 0.9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .combat-relics { flex: 0 1 14rem; flex-wrap: nowrap; gap: 0.15rem; }
+    & .combat-relic { min-width: 0; flex: 0 1 1.65rem; }
+    & .combat-relic button { padding: 0.1rem; }
+    & .combat-relic-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    & .combat-relic .relic-icon { width: 100%; max-width: 1.25rem; height: auto; aspect-ratio: 1; }
+    & .stage { gap: 0.5rem; padding-inline: 0.5rem; }
+    & .stage:has(.enemies > .unit:nth-child(5)) {
+      & .side.heroes { flex-basis: 36%; }
+      & .side.enemies { flex-basis: 63%; }
+      & .unit-name { font: 0.75rem/1.1 Arial, sans-serif; letter-spacing: normal; }
+      & .plate { padding-inline: 0.1rem; }
+    }
+    & .intent-btn { padding: 0; gap: 0; }
+    & .intent-name, & .intent-rule { line-height: 1.1; letter-spacing: normal; }
+    & .console { padding: 0.25rem 0.5rem; gap: 0.35rem; }
+    & .hand .card { min-height: 0; gap: 0.05rem; }
   }
 }

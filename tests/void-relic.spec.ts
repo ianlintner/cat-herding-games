@@ -228,6 +228,29 @@ async function cabinetReload(page: Page): Promise<Frame> {
   return openCabinet(page);
 }
 
+// Load a known formation before the map rolls a random encounter. The cabinet
+// and direct page share an origin, but each test starts with a fresh save.
+async function stageFight(page: Page, frame: Frame, encounter: 'wraithConduit' | 'broodFlood') {
+  await frame.locator('.seed-input').fill(FIGHT_SEED);
+  await activateTitle(page, frame, frame.locator('.new-button'), true);
+  await expect(frame.locator('main.map-screen')).toBeVisible();
+  await page.evaluate(({ key, encounter }) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const tile = save.map.floors[0][0];
+    tile.type = 'fight';
+    save.at = tile.id;
+    save.visited = [tile.id];
+    save.node = { nodeId: tile.id, kind: 'fight', encounter, picks: [] };
+    save.relics = ['emberLantern', 'dampenerCoil', 'surgeonsSigil', 'hoardersSatchel', 'crackedOptic', 'broodGlassShard'];
+    if (encounter === 'wraithConduit') {
+      save.act = 2;
+      save.totalFloorsCleared = 5;
+      save.relics.push('candleStub', 'luckyTooth');
+    }
+    localStorage.setItem(key, JSON.stringify(save));
+  }, { key: SAVE_KEY, encounter });
+}
+
 test.describe('void-relic direct (/void-relic/)', () => {
   test('desktop: plays a card, ends the turn, saves and resumes after reload', async ({ page }) => {
     const failures = track(page);
@@ -258,6 +281,55 @@ test.describe('void-relic direct (/void-relic/)', () => {
       await ctx.close();
     });
   }
+
+  test('short phone: enemy moves clear the hand and full header across layout changes', async ({ browser }) => {
+    const ctx = await browser.newContext({
+      viewport: { width: 641, height: 320 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+    });
+    const page = await ctx.newPage();
+    const failures = track(page);
+    // No Web Audio: exercise the longest label through the game's own toggle.
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'AudioContext');
+      Reflect.deleteProperty(window, 'webkitAudioContext');
+    });
+    await page.goto('/void-relic/');
+    await stageFight(page, page, 'wraithConduit');
+    await page.reload();
+    await activateTitle(page, page, page.locator('.continue-button'), true);
+    await expect(page.locator('.combat-relic')).toHaveCount(8);
+    await expect(page.locator('.enemy .intent-btn')).toHaveCount(3);
+    await expect(page.locator('.unit .puppet svg.puppet-svg')).toHaveCount(6);
+    await expect(page.locator('.sound-toggle')).toHaveText('Sound: unavailable');
+    await expect(page.locator('.sound-toggle')).toHaveAttribute('aria-disabled', 'true');
+    await page.addStyleTag({ content: ".combat { --font-display: 'DejaVu Serif', Georgia, serif; }" });
+    for (const [width, height] of [
+      [641, 320], [568, 320], [568, 361], [844, 390], [320, 320], [320, 521],
+      [320, 701], [641, 521], [844, 521], [1101, 545],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const room = await page.locator('main.combat').evaluate(async (el) => {
+        await el.ownerDocument.fonts.ready;
+        const all = (s: string) => [...el.querySelectorAll(s)].map((n) => n.getBoundingClientRect());
+        const sound = all('.sound-toggle')[0];
+        const dread = all('.dread-label')[0];
+        return {
+          title: all('.enc-name')[0].width,
+          sound: Math.max(dread.left - sound.right, dread.top - sound.bottom),
+          top: Math.min(...all('.enemy .intent-btn').map((r) => r.top)) - all('.hud')[0].bottom,
+          bottom: all('.status-line')[0].top - Math.max(...all('.unit .plate').map((r) => r.bottom)),
+          art: Math.min(...all('.unit .puppet svg.puppet-svg').map((r) => r.height)),
+        };
+      });
+      expect(room.title, `encounter name at ${width}×${height}`).toBeGreaterThan(0);
+      expect(room.sound, `Sound clears Dread at ${width}×${height}`).toBeGreaterThanOrEqual(0);
+      expect(room.top, `intents clear the header at ${width}×${height}`).toBeGreaterThanOrEqual(-0.5);
+      expect(room.bottom, `plates clear the hand at ${width}×${height}`).toBeGreaterThanOrEqual(-0.5);
+      expect(room.art, `figures remain visible at ${width}×${height}`).toBeGreaterThanOrEqual(16);
+    }
+    expect(failures).toEqual([]);
+    await ctx.close();
+  });
 
   test('phone portrait (touch): taps through to turn 2, saves and resumes after reload', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -389,6 +461,10 @@ test.describe('void-relic in the arcade cabinet', () => {
     aimed.forEach((x, i) => expect(Math.abs(x - resting[i]), 'aiming does not move an enemy').toBeLessThan(1));
     await activate(page, frame.locator('.detail-close'), true);
     await expect(frame.locator('.hud-detail')).toBeHidden();
+    await expect(siege).toHaveClass(/selected/);
+    await expect(frame.locator('.energy-now')).toHaveText('3');
+    const target = frame.locator('.enemy.targetable .plate').first();
+    await expect.poll(() => hitOk(target)).toBe(true);
     const compact = frame.locator('html[data-chg-compact]');
     await expect(compact).toHaveCount(1);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -398,9 +474,8 @@ test.describe('void-relic in the arcade cabinet', () => {
     await page.setViewportSize(landscape);
     await expect(compact).toHaveCount(1);
     await expect(frame.locator('.energy-now')).toHaveText('3');
-    const plate = frame.locator('.unit.enemy.targetable .plate').first();
-    await expect.poll(() => hitOk(plate)).toBe(true);
-    await activate(page, plate, true);
+    await expect.poll(() => hitOk(target)).toBe(true);
+    await activate(page, target, true);
     await expect(frame.locator('.energy-now')).toHaveText('1');
     await expect(siege).toHaveCount(0);
     expect(failures).toEqual([]);
@@ -416,21 +491,7 @@ test.describe('void-relic in the arcade cabinet', () => {
     const failures = track(page);
     await page.goto('/cabinet/?game=void-relic');
     const frame = await openCabinet(page);
-    await frame.locator('.seed-input').fill(FIGHT_SEED);
-    await activateTitle(page, frame, frame.locator('.new-button'), true);
-    await expect(frame.locator('main.map-screen')).toBeVisible();
-    // Layout fixture only. Load the crowded fight before rolling a random encounter,
-    // so the starting hand and its wrapped text are deterministic across reruns.
-    await page.evaluate((key) => {
-      const save = JSON.parse(localStorage.getItem(key)!);
-      const tile = save.map.floors[0][0];
-      tile.type = 'fight';
-      save.at = tile.id;
-      save.visited = [tile.id];
-      save.node = { nodeId: tile.id, kind: 'fight', encounter: 'broodFlood', picks: [] };
-      save.relics = ['emberLantern', 'dampenerCoil', 'surgeonsSigil', 'hoardersSatchel', 'crackedOptic', 'broodGlassShard'];
-      localStorage.setItem(key, JSON.stringify(save));
-    }, SAVE_KEY);
+    await stageFight(page, frame, 'broodFlood');
     const fight = await cabinetReload(page);
     await activateTitle(page, fight, fight.locator('.continue-button'), true);
     await expect(fight.locator('.combat-relic')).toHaveCount(6);
@@ -457,11 +518,13 @@ test.describe('void-relic in the arcade cabinet', () => {
 
   // Test the built game inside its real frame. A short cabinet used to hide
   // intent text and shrink card descriptions below the game's 12px floor.
-  for (const { width, height, label, compact = true } of [
+  for (const { width, height, label, compact = true, wide = false } of [
     { width: 568, height: 320, label: 'landscape 568x320' },
     { width: 667, height: 375, label: 'landscape 667x375' },
     { width: 844, height: 390, label: 'landscape 844x390' },
     { width: 320, height: 568, label: 'portrait 320x568' },
+    { width: 320, height: 568, label: 'portrait 320x568 wide serif', wide: true },
+    { width: 320, height: 687, label: 'portrait 320x687 wide serif', compact: false, wide: true },
     { width: 360, height: 640, label: 'portrait 360x640' },
     { width: 390, height: 664, label: 'portrait 390x664' },
     { width: 360, height: 740, label: 'portrait 360x740', compact: false },
@@ -480,6 +543,16 @@ test.describe('void-relic in the arcade cabinet', () => {
       await expect(frame.locator('main.combat')).toBeVisible();
 
       await expect(frame.locator('.unit .puppet svg.puppet-svg')).toHaveCount(6);
+      if (wide) {
+        // Stress both ends of the real hand before measuring. At a 305px frame
+        // width a wider fallback serif used to put the + under the shortcut.
+        await frame.locator('main.combat').evaluate((combat: HTMLElement) => {
+          combat.style.setProperty('--font-display', "'DejaVu Serif', Georgia, serif");
+          const titles = combat.querySelectorAll('.hand .card-name');
+          titles[0].textContent = 'Overwatch+';
+          titles[titles.length - 1].textContent = 'Overcharge Rounds+';
+        });
+      }
       await frame.locator('main.combat').evaluate(async (el) => { await el.ownerDocument.fonts.ready; });
       const report = await frame.locator('main.combat').evaluate((combat) => {
         const doc = combat.ownerDocument;
@@ -491,6 +564,16 @@ test.describe('void-relic in the arcade cabinet', () => {
         const inset = getComputedStyle(scroller);
         // A snapped card needs room on both sides for the price and the swipe cue.
         const available = hand.width - parseFloat(inset.paddingLeft) - parseFloat(inset.paddingRight);
+        const piles = [...combat.querySelectorAll('.pile')];
+        const end = combat.querySelector('.end-turn')!.getBoundingClientRect();
+        const pileClearances = piles.map((pile, i) => {
+          const next = piles[i + 1]?.getBoundingClientRect() ?? end;
+          const text = doc.createRange();
+          text.selectNodeContents(pile);
+          const ink = text.getBoundingClientRect();
+          // Short frames stack the piles; the taller layout puts them in one row.
+          return Math.max(next.left - ink.right, next.top - ink.bottom);
+        });
         const line = combat.querySelector('.status-line')!.getBoundingClientRect().top;
         const visible = (selector: string) => [...doc.querySelectorAll(selector)].map((node) => {
           const rect = node.getBoundingClientRect();
@@ -509,10 +592,13 @@ test.describe('void-relic in the arcade cabinet', () => {
           fitsHand: [...combat.querySelectorAll('.hand .card')].every((card) =>
             card.getBoundingClientRect().width <= available + 0.5),
           titleFits: [...combat.querySelectorAll('.hand .card')].every((card) => {
-            const price = card.querySelector('.card-cost')!.getBoundingClientRect();
+            const badges = ['.card-cost', '.card-key'].map((name) => card.querySelector(name)!.getBoundingClientRect());
+            const box = card.getBoundingClientRect();
             const text = doc.createRange();
             text.selectNodeContents(card.querySelector('.card-name')!);
-            return [...text.getClientRects()].every((r) => r.top >= price.bottom || r.left >= price.right);
+            const lines = [...text.getClientRects()].filter((r) => r.width > 0);
+            return lines.length > 0 && lines.every((r) => r.left >= box.left && r.right <= box.right &&
+              badges.every((b) => r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right));
           }),
           moveNames: visible('.intent-name'),
           targetRules: visible('.intent-rule'),
@@ -522,14 +608,17 @@ test.describe('void-relic in the arcade cabinet', () => {
           cardText: visible('.hand .card-text'),
           art: [...combat.querySelectorAll('.unit .puppet svg.puppet-svg')].map((n) => n.getBoundingClientRect().height),
           costs: [...combat.querySelectorAll('.hand .card-cost')].map((n) => n.getBoundingClientRect().top - hand.top),
-          end: combat.querySelector('.end-turn')!.getBoundingClientRect().height,
+          end: end.height,
+          pileClearances,
           intents: [...combat.querySelectorAll('.intent-btn')].map((n) => n.getBoundingClientRect().height),
           gaps: [...combat.querySelectorAll('.hero .plate')].map((n) => line - n.getBoundingClientRect().bottom),
         };
       });
       expect(report.compact, `${label}: expected cabinet layout`).toBe(compact);
       expect(report.muteFits, `${label}: sound control stays in the header`).toBe(true);
-      expect(report.titleFits, `${label}: card prices clear the titles`).toBe(true);
+      expect(report.titleFits, `${label}: titles fit between prices and shortcuts`).toBe(true);
+      expect(report.pileClearances).toHaveLength(3);
+      expect(Math.min(...report.pileClearances), `${label}: piles clear one another and End Turn`).toBeGreaterThan(0);
       expect(report.fitsHand, `${label}: a swipe can reveal the whole card`).toBe(true);
       for (const key of ['names', 'health', 'moveNames', 'targetRules', 'cardNames', 'cardTypes', 'cardText'] as const) {
         const entries = report[key];
