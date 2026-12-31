@@ -602,3 +602,244 @@ test('phone table labels contrast with the tinted paper in text mode', async ({ 
   });
   expect(contrast).toBeGreaterThanOrEqual(4.5);
 });
+
+for (const action of ['resize', 'finish a turn']) {
+  test(`a pending deep link wins over a redraw to ${action}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/manuals/#/gnome-rangers/4');
+    const text = page.getByRole('button', { name: 'Text mode' });
+    await expect(text).toBeVisible();
+    if (action === 'resize') await text.click();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/pawfall/manual.json', async route => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      const pending = page.waitForRequest('**/pawfall/manual.json');
+      const turning = await page.evaluate(flip => {
+        if (flip) document.querySelector<HTMLButtonElement>('[data-act=next]')!.click();
+        location.hash = '#/pawfall/11';
+        return !!document.querySelector('.leaf.turning');
+      }, action !== 'resize');
+      expect(turning).toBe(action !== 'resize');
+      await pending;
+      if (action === 'resize') {
+        await page.setViewportSize({ width: 568, height: 320 });
+        await page.waitForTimeout(350); // outlast both resize debounce and coalesced bookmark
+      } else {
+        await expect(page.locator('.leaf')).toHaveCount(0);
+      }
+      expect(new URL(page.url()).hash).toBe('#/pawfall/11');
+    } finally {
+      release();
+    }
+    await expect(page.locator('#reader h2').first()).toHaveText('Scoring Table');
+    await expect(page).toHaveURL(/#\/pawfall\/11$/);
+  });
+}
+
+test('a failed load cannot replace a newer link while its manual is still loading', async ({ page }) => {
+  await page.goto('/manuals/#/gnome-rangers/4');
+  await page.locator('[data-act=text-mode]').click();
+  const hold = (pattern: string) => {
+    let release!: () => void;
+    const ready = new Promise<void>(resolve => { release = resolve; });
+    const arrived = page.waitForRequest(pattern);
+    return { ready, arrived, release };
+  };
+  const first = hold('**/void-relic/manual.json');
+  const last = hold('**/pawfall/manual.json');
+  await page.route('**/void-relic/manual.json', async route => {
+    await first.ready;
+    await route.abort(); // an older failed load must not cancel the current one
+  });
+  await page.route('**/pawfall/manual.json', async route => {
+    await last.ready;
+    await route.continue();
+  });
+  try {
+    await page.evaluate(() => { location.hash = '#/void-relic/2'; });
+    await first.arrived;
+    await page.evaluate(() => { location.hash = '#/pawfall/11'; });
+    await last.arrived;
+    const failure = page.waitForEvent('requestfailed', req => req.url().endsWith('/void-relic/manual.json'));
+    first.release();
+    await failure;
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.waitForTimeout(350); // resize and any queued bookmark write have both run
+    expect(new URL(page.url()).hash).toBe('#/pawfall/11');
+  } finally {
+    first.release();
+    last.release();
+  }
+  await expect(page.locator('#text-reader h2')).toHaveText('Scoring Table');
+});
+
+test('resize keeps the booklet Contents link and moves focus off hidden navigation', async ({ page }) => {
+  const wide = { width: 1200, height: 784 };
+  const slim = { width: 390, height: 844 };
+  await page.setViewportSize(wide);
+  await page.goto('/manuals/#/gnome-rangers/2');
+  const link = page.locator('#book .toc a[data-goto="3"]');
+  await link.focus();
+  await page.setViewportSize(slim);
+  await expect(page.locator('#book.single')).toBeVisible();
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  for (const control of ['last', 'first']) {
+    await page.setViewportSize(wide);
+    if (control === 'first') await page.locator('[data-act=text-mode]').click();
+    const button = page.locator(`[data-act=${control}]`);
+    await expect(button).toBeVisible();
+    await button.focus();
+    await page.setViewportSize(slim);
+    await expect(button).toBeHidden();
+    await expect(page.locator('.book-controls button:focus:enabled')).toBeVisible();
+    await expect(page).toHaveURL(/#\/gnome-rangers\/2$/);
+  }
+});
+
+test('a long caption scrolls independently of the enlarged map', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/manuals/#/cat-herding/19');
+  await page.locator('[data-act=text-mode]').click();
+  const button = page.locator('#text-reader [data-zoom-btn]').first();
+  await button.locator('img').evaluate(img => { img.dataset.zoom = 'A long map legend. '.repeat(80); });
+  await button.press('Enter');
+  const caption = page.locator('.lb-caption');
+  const zoom = page.locator('.lb-zoom');
+  await expect(page.locator('.lb-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(caption).toBeFocused();
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => caption.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.locator('.lb-scroll').evaluate(el => el.scrollTop)).toBe(0);
+  const viewer = page.locator('.lb-scroll');
+  await page.keyboard.press('Shift+Tab');
+  await expect(viewer).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(zoom).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(viewer).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(caption).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.lb-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
+
+test('keyboard page jumps reveal the cover heading below the art in short landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/manuals/#/gnome-rangers/1');
+  await page.locator('[data-act=text-mode]').click();
+  for (const control of ['.tp-prev', '[data-act=prev]']) {
+    await page.locator(control).press('Enter');
+    const heading = page.locator('#text-reader h1');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 0.95 });
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#text-reader h2')).toHaveText('WELCOME');
+  }
+});
+
+test('keyboard pans both axes of the enlarged map and does not turn the page', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/manuals/#/cat-herding/19');
+  await page.locator('[data-act=text-mode]').click();
+  const opener = page.locator('#text-reader [data-zoom-btn]').first();
+  await opener.press('Enter');
+  const viewer = page.locator('.lb-scroll');
+  const position = () => viewer.evaluate(el => [el.scrollLeft, el.scrollTop]);
+  await page.locator('.lb-zoom').press('Space');
+  await expect.poll(() => viewer.evaluate(el => el.scrollWidth > el.clientWidth && el.scrollHeight > el.clientHeight)).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => Math.min(...await position())).toBeGreaterThan(0);
+  const [, top] = await position();
+  await page.keyboard.press('PageDown');
+  await expect.poll(async () => (await position())[1]).toBeGreaterThan(top);
+  await page.keyboard.press('End');
+  await expect.poll(() => viewer.evaluate(el => Math.max(el.scrollWidth - el.clientWidth - el.scrollLeft,
+    el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Home');
+  await expect.poll(position).toEqual([0, 0]);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/cat-herding\/19$/);
+  await expect(opener).toBeFocused();
+  await expect(opener).toBeInViewport();
+});
+
+test('the inner scoring table fits through the stacked-card breakpoint', async ({ page }) => {
+  await page.goto('/manuals/#/pawfall/11');
+  await page.locator('[data-act=text-mode]').click();
+  await expect(page.locator('#text-reader .b-table').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 460, 461, 464, 470, 480, 510, 511, 540, 568]) {
+    await page.setViewportSize({ width, height: 568 });
+    const overflow = await page.locator('#text-reader .table-wrap').evaluateAll(nodes =>
+      Math.max(...nodes.map(el => el.scrollWidth - el.clientWidth)));
+    expect(overflow, `internal table overflow at ${width}px`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('a keyboard jump keeps focus when a Contents link leaves the booklet', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const toc = page.locator('[data-act=toc]');
+  for (const key of ['Enter', 'ArrowRight']) {
+    await page.goto('/manuals/#/gnome-rangers/2');
+    await expect(page.locator('#book .leaf')).toHaveCount(0);
+    const link = page.locator('#book .toc a[data-goto="4"]');
+    await link.press(key);
+    await expect(page).toHaveURL(key === 'Enter' ? /\/4$/ : /\/3$/);
+    await expect(toc).toBeFocused();
+    await expect(toc).toBeInViewport();
+    await toc.press('Enter');
+    await expect(page).toHaveURL(/\/2$/);
+  }
+});
+
+test('hidden First and Last restore the corresponding step without stealing a newer focus', async ({ page }) => {
+  const wide = { width: 1440, height: 880 };
+  const slim = { width: 320, height: 568 };
+  await page.setViewportSize(wide);
+  await page.goto('/manuals/#/gnome-rangers/2');
+  for (const text of [false, true]) {
+    if (text) await page.locator('[data-act=text-mode]').press('Enter');
+    for (const [act, step] of [['first', 'prev'], ['last', 'next']]) {
+      await page.setViewportSize(wide);
+      const control = page.locator(`[data-act=${act}]`);
+      await expect(control).toBeVisible();
+      await control.focus();
+      await page.setViewportSize(slim);
+      await expect(control).toBeHidden();
+      await expect(page.locator(`[data-act=${step}]`)).toBeFocused();
+      await expect(page.locator(`[data-act=${step}]`)).toBeInViewport();
+      await expect(page).toHaveURL(/#\/gnome-rangers\/2$/);
+    }
+    await page.setViewportSize(wide);
+    await page.locator('[data-act=last]').focus();
+    await page.setViewportSize(slim);
+    const toc = page.locator('[data-act=toc]');
+    await toc.focus();
+    await page.waitForTimeout(300); // the resize debounce must not override the new target
+    await expect(toc).toBeFocused();
+  }
+});
+
+test('returning to the shelf and reopening the booklet both keep keyboard focus', async ({ page }) => {
+  await page.goto('/manuals/#/');
+  const manual = page.locator('.shelf-item[href="#/gnome-rangers/0"]');
+  await manual.press('Enter');
+  await expect(page.locator('#book .cover')).toBeVisible();
+  const next = page.locator('[data-act=next]');
+  await expect(next).toBeFocused();
+  await next.press('Escape');
+  await expect(manual).toBeFocused();
+  await expect(manual).toBeInViewport();
+  await manual.press('Enter');
+  await expect(next).toBeFocused();
+});

@@ -312,10 +312,11 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
 .lb-close, .lb-zoom { position: absolute; top: 6px; right: 10px; min-width: 44px; min-height: 44px; z-index: 2; }
 .lb-zoom { left: 10px; right: auto; font: 700 14px/1 var(--body); }
 .lb-zoom[aria-pressed='true'] { background: #1d4fa8; }
-.lb-scroll { min-height: 0; flex: 1; overflow: auto; display: grid; place-items: safe center; padding: 56px 12px 8px; }
+.lb-scroll { min-height: 0; flex: 1; overflow: auto; display: grid; place-items: safe center; margin-top: 56px; padding: 0 12px 8px; }
 .lb-scroll img { max-width: 100%; max-height: 100%; cursor: zoom-in; }
 .lb-scroll img.zoomed { max-width: none; max-height: none; width: auto; cursor: zoom-out; }
 .lb-scroll img.pix.zoomed { width: 300%; }
+.lb-scroll:focus-visible, .lb-caption:focus-visible { outline: 3px solid #ffd23f; outline-offset: -3px; }
 .lb-caption { max-height: 28%; overflow: auto; text-align: center; font: 600 15px/1.4 var(--body); margin: 0; padding: 8px 14px 12px; }
 
 /* Keep page controls finger-sized. The narrowest phones put the links on
@@ -490,6 +491,8 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
   margin: 10px 0 18px;
   -webkit-overflow-scrolling: touch;
 }
+.text-page :is(h1, h2) { scroll-margin: 5px; }
+.book .toc a:focus-visible { outline: 3px solid currentColor; }
 .text-page .b-table {
   margin: 0;
   font-size: 15px;
@@ -500,14 +503,14 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
   text-transform: uppercase;
   letter-spacing: 0.3px;
   padding: 7px 10px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .text-page .b-table td {
   font-size: 15px;
   line-height: 1.4;
   padding: 7px 10px;
   vertical-align: top;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .text-page .b-callout {
@@ -732,10 +735,8 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
   }
 }
 
-/* Stacked card tables on narrow portrait phones so 2-6 columns stay readable with zero overflow.
-   The breakpoint sits above the widest phone that still overflows the
-   table wrapper (461px), so the wrapper never absorbs horizontal scroll. */
-@media (max-width: 480px) {
+/* Stacked card tables on narrow portrait phones so 2-6 columns stay readable with zero overflow. */
+@media (max-width: 510px) {
   .text-page .b-table { border: 0; background: transparent; }
   .text-page .b-table thead {
     position: absolute;

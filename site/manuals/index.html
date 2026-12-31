@@ -43,8 +43,9 @@
 
   <dialog class="lightbox" id="lightbox" aria-label="Enlarged image" aria-describedby="lb-caption">
     <button type="button" class="btn lb-close" aria-label="Close">✕</button>
-    <button type="button" class="btn lb-zoom" aria-label="Zoom image" aria-pressed="false">Zoom</button>
-    <div class="lb-scroll" tabindex="0" aria-label="Enlarged image (scrollable)"><img alt="" /></div>
+    <button type="button" class="btn lb-zoom" aria-label="Zoom image" aria-pressed="false" aria-describedby="lb-help" title="Use the arrow keys to pan the image">Zoom</button>
+    <span id="lb-help" hidden>Pan with arrows or Page Up and Page Down. Home and End reach opposite corners. Tab to scroll the caption.</span>
+    <div class="lb-scroll" tabindex="0" role="region" aria-label="Enlarged image (scrollable)"><img alt="" /></div>
     <p class="lb-caption" id="lb-caption" tabindex="0"></p>
   </dialog>
 
