@@ -9,6 +9,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+const stripMd = (s) => String(s ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function h(tag, attrs = {}, html = '') {
@@ -91,6 +92,16 @@ function imgTag(src, alt, cls, zoomCaption) {
   )}" />`;
 }
 
+function textImgTag(src, alt, cls, zoomCaption) {
+  const label = zoomCaption || alt || 'Image';
+  return `<button type="button" class="t-zoom" data-zoom-btn="${esc(label)}" aria-label="Enlarge: ${esc(label)}">${imgTag(
+    src,
+    alt,
+    cls,
+    zoomCaption,
+  )}</button>`;
+}
+
 function themeVars(m) {
   const t = m.theme || {};
   return {
@@ -162,7 +173,8 @@ function controllerSVG() {
   </svg>`;
 }
 
-function renderBlock(m, b) {
+function renderBlock(m, b, textMode = false) {
+  const renderPic = textMode ? textImgTag : imgTag;
   switch (b.kind) {
     case 'h':
       return `<h3 class="b-h">${rich(b.text)}</h3>`;
@@ -175,12 +187,13 @@ function renderBlock(m, b) {
     case 'img': {
       const frame = b.frame || 'screenshot';
       const imageClass = m.browser && frame === 'screenshot' ? 'web-shot' : 'pix';
-      return `<figure class="b-img frame-${esc(frame)}">${imgTag(assetSrc(m, b.src), b.caption || '', imageClass, b.caption)}${
+      const hint = textMode ? 'TAP / ENTER TO ZOOM' : '🔍 TAP TO ZOOM';
+      return `<figure class="b-img frame-${esc(frame)}">${renderPic(assetSrc(m, b.src), b.caption || '', imageClass, b.caption)}${
         b.caption ? `<figcaption>${rich(b.caption)}</figcaption>` : ''
-      }${frame === 'map' ? '<span class="zoom-hint">🔍 TAP TO ZOOM</span>' : ''}</figure>`;
+      }${frame === 'map' ? `<span class="zoom-hint" aria-hidden="true">${hint}</span>` : ''}</figure>`;
     }
     case 'art':
-      return `<figure class="b-art ${b.float ? 'float-' + esc(b.float) : ''}">${imgTag(artSrc(m, b.id), b.caption || '', 'art')}${
+      return `<figure class="b-art ${b.float ? 'float-' + esc(b.float) : ''}">${renderPic(artSrc(m, b.id), b.caption || '', 'art', b.caption)}${
         b.caption ? `<figcaption>${rich(b.caption)}</figcaption>` : ''
       }</figure>`;
     case 'controller': {
@@ -203,9 +216,9 @@ function renderBlock(m, b) {
       return `<div class="b-grid cols-${cols}">${(b.items || [])
         .map((it) => {
           const pic = it.art
-            ? imgTag(artSrc(m, it.art), it.name, 'art')
+            ? renderPic(artSrc(m, it.art), it.name, 'art', it.name)
             : it.img
-              ? imgTag(assetSrc(m, it.img), it.name, 'pix')
+              ? renderPic(assetSrc(m, it.img), it.name, 'pix', it.name)
               : '';
           return `<div class="g-item">${pic ? `<div class="g-pic">${pic}</div>` : ''}<div class="g-name">${esc(
             it.name,
@@ -213,16 +226,27 @@ function renderBlock(m, b) {
         })
         .join('')}</div>`;
     }
-    case 'table':
-      return `<table class="b-table"><thead><tr>${(b.head || []).map((c) => `<th>${rich(c)}</th>`).join('')}</tr></thead><tbody>${(
-        b.rows || []
-      )
-        .map((r) => `<tr>${r.map((c) => `<td>${rich(c)}</td>`).join('')}</tr>`)
+    case 'table': {
+      const head = b.head || [];
+      const table = `<table class="b-table"><thead><tr>${head
+        .map((c) => `<th scope="col">${rich(c)}</th>`)
+        .join('')}</tr></thead><tbody>${(b.rows || [])
+        .map(
+          (r) =>
+            `<tr>${r
+              .map((c, ci) => {
+                const lbl = textMode && head[ci] !== undefined ? ` data-label="${esc(stripMd(head[ci]))}"` : '';
+                return `<td${lbl}>${rich(c)}</td>`;
+              })
+              .join('')}</tr>`,
+        )
         .join('')}</tbody></table>`;
+      return textMode ? `<div class="table-wrap">${table}</div>` : table;
+    }
     case 'callout': {
       const icon = { tip: '★', warning: '!', note: 'i' }[b.tone] || '★';
       const title = b.title || { tip: 'HOT TIP!', warning: 'WARNING!', note: 'NOTE' }[b.tone] || 'TIP';
-      return `<aside class="b-callout tone-${esc(b.tone || 'tip')}"><span class="c-icon">${icon}</span><div><b>${rich(
+      return `<aside class="b-callout tone-${esc(b.tone || 'tip')}"><span class="c-icon" aria-hidden="true">${icon}</span><div><b>${rich(
         title,
       )}</b> ${rich(b.text)}</div></aside>`;
     }
@@ -235,9 +259,62 @@ function renderBlock(m, b) {
 
 function pageShell(m, cls, inner, num) {
   const el = h('article', { class: `page ${cls}` });
-  for (const [k, v] of Object.entries(themeVars(m))) el.style.setProperty(k, v);
+  // Some team colors wash out on the tinted table cards. Use a darker
+  // print ink in the reader, leaving covers and the original spreads alone.
+  const print = el.matches('.text-page.inner');
+  for (const [k, v] of Object.entries(themeVars(m))) {
+    const ink = print && (k === '--primary' || k === '--secondary');
+    el.style.setProperty(k, ink ? `color-mix(in srgb, ${v} 78%, black)` : v);
+  }
   el.innerHTML = inner + (num ? `<footer class="folio"><span>${num}</span></footer>` : '');
   return el;
+}
+
+function welcomeInner(m) {
+  const intro = m.browser
+    ? `<p class="thanks">${esc(m.browser.intro)}</p>
+      <div class="precautions"><h3>BEFORE YOU PLAY</h3><ol>${m.browser.tips
+        .map((tip) => `<li>${esc(tip)}</li>`)
+        .join('')}</ol></div>`
+    : `<p class="thanks">Thank you for selecting the <b>${esc(m.publisher || 'Lintner Lab Games')}</b>
+      <i>“${esc(m.title)}”</i> Game Pak for your 8-bit home entertainment system.</p>
+      <p class="b-p">Please read this instruction booklet thoroughly to ensure maximum enjoyment of your new game.
+      Then save this booklet for future reference. (Or at least keep it away from the cat.)</p>
+      <div class="precautions"><h3>PRECAUTIONS</h3><ol>
+        <li>This is a high precision game. Do not store it in places that are very hot or cold. Never hit it or drop it. Do not take it apart.</li>
+        <li>Avoid touching the connectors. Do not get them wet or dirty. Doing so may damage the game.</li>
+        <li>Do not clean with benzene, paint thinner, alcohol or other such solvents.</li>
+        <li>Do not let cats sleep on the cartridge slot, however warm it may be.</li>
+      </ol></div>`;
+  return `<div class="page-body">
+    ${intro}
+    <div class="advisory"><b>ADVISORY</b> — Read before using your entertainment system. A very small portion of the
+    population may experience epileptic seizures when viewing certain kinds of flashing lights or patterns.
+    If you experience dizziness, altered vision or muscle twitching while playing, stop immediately and consult your doctor.</div>
+    <div class="welcome-meta"><span>${esc(m.players || '1 Player')}</span><span>${esc(m.model || '')}</span></div>
+  </div>`;
+}
+
+function contentsItems(m) {
+  return m.pages
+    .map((pg, i) => ({ pg, i }))
+    .filter(({ pg }) => pg.type === 'content')
+    .map(
+      ({ pg, i }) =>
+        `<li><a href="#/${esc(m.slug)}/${i}" data-goto="${i}"><span>${esc(pg.title)}</span><i></i><b>${i}</b></a></li>`,
+    )
+    .join('');
+}
+
+function pageTitle(m, idx) {
+  const p = m.pages[idx];
+  if (!p) return '';
+  if (p.type === 'cover') return 'Cover';
+  if (p.type === 'welcome') return 'Welcome';
+  if (p.type === 'contents') return 'Contents';
+  if (p.type === 'notes') return 'Notes';
+  if (p.type === 'back') return 'Back Cover';
+  return p.title || `Page ${idx}`;
 }
 
 function renderPage(m, idx) {
@@ -249,51 +326,15 @@ function renderPage(m, idx) {
       return renderCover(m);
     case 'back':
       return renderBack(m);
-    case 'welcome': {
-      const intro = m.browser
-        ? `<p class="thanks">${esc(m.browser.intro)}</p>
-          <div class="precautions"><h3>BEFORE YOU PLAY</h3><ol>${m.browser.tips
-            .map((tip) => `<li>${esc(tip)}</li>`)
-            .join('')}</ol></div>`
-        : `<p class="thanks">Thank you for selecting the <b>${esc(m.publisher || 'Lintner Lab Games')}</b>
-          <i>“${esc(m.title)}”</i> Game Pak for your 8-bit home entertainment system.</p>
-          <p class="b-p">Please read this instruction booklet thoroughly to ensure maximum enjoyment of your new game.
-          Then save this booklet for future reference. (Or at least keep it away from the cat.)</p>
-          <div class="precautions"><h3>PRECAUTIONS</h3><ol>
-            <li>This is a high precision game. Do not store it in places that are very hot or cold. Never hit it or drop it. Do not take it apart.</li>
-            <li>Avoid touching the connectors. Do not get them wet or dirty. Doing so may damage the game.</li>
-            <li>Do not clean with benzene, paint thinner, alcohol or other such solvents.</li>
-            <li>Do not let cats sleep on the cartridge slot, however warm it may be.</li>
-          </ol></div>`;
-      return pageShell(
-        m,
-        'inner welcome',
-        `<div class="page-body">
-          ${intro}
-          <div class="advisory"><b>ADVISORY</b> — Read before using your entertainment system. A very small portion of the
-          population may experience epileptic seizures when viewing certain kinds of flashing lights or patterns.
-          If you experience dizziness, altered vision or muscle twitching while playing, stop immediately and consult your doctor.</div>
-          <div class="welcome-meta"><span>${esc(m.players || '1 Player')}</span><span>${esc(m.model || '')}</span></div>
-        </div>`,
-        num,
-      );
-    }
-    case 'contents': {
-      const items = m.pages
-        .map((pg, i) => ({ pg, i }))
-        .filter(({ pg }) => pg.type === 'content')
-        .map(
-          ({ pg, i }) =>
-            `<li><a href="#/${esc(m.slug)}/${i}" data-goto="${i}"><span>${esc(pg.title)}</span><i></i><b>${i}</b></a></li>`,
-        )
-        .join('');
+    case 'welcome':
+      return pageShell(m, 'inner welcome', welcomeInner(m), num);
+    case 'contents':
       return pageShell(
         m,
         'inner contents',
-        `<header class="banner banner-secondary"><h2>CONTENTS</h2></header><div class="page-body"><ol class="toc">${items}</ol></div>`,
+        `<header class="banner banner-secondary"><h2>CONTENTS</h2></header><div class="page-body"><ol class="toc">${contentsItems(m)}</ol></div>`,
         num,
       );
-    }
     case 'notes':
       return pageShell(
         m,
@@ -316,37 +357,127 @@ function renderPage(m, idx) {
   }
 }
 
-function renderCover(m) {
+function renderCover(m, textMode = false) {
   const series = (m.genre || 'Action').toUpperCase();
   const fallback = assetSrc(m, (m.cover && m.cover.fallback) || 'img/title.png');
+  const artImg = `<img class="art" src="${esc(artSrc(m, (m.cover && m.cover.art) || 'cover'))}" alt="${esc(
+    m.title,
+  )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" />`;
+  const art = textMode
+    ? `<button type="button" class="t-zoom" data-zoom-btn="${esc(m.title)}" aria-label="Enlarge: ${esc(m.title)} cover art">${artImg}</button>`
+    : artImg;
+  const heading = textMode
+    ? `<h1 class="cover-title" tabindex="-1"><span>${esc(m.title)}</span></h1>`
+    : `<h1 class="cover-title"><span>${esc(m.title)}</span></h1>`;
+  const cls = textMode ? 'cover text-page' : 'cover';
   return pageShell(
     m,
-    'cover',
+    cls,
     `<div class="cover-grid"></div>
      <div class="cover-top"><span class="series"><i></i>${esc(series)} SERIES</span><span class="sys">${m.browser ? 'WEB EDITION' : '8-BIT HOMEBREW'}</span></div>
-     <div class="cover-art"><img class="art" src="${esc(artSrc(m, (m.cover && m.cover.art) || 'cover'))}" alt="${esc(
-       m.title,
-     )} cover art" data-zoom="${esc(m.title)}" data-fallback="${esc(fallback)}" data-fallback-class="pix" /></div>
-     <h1 class="cover-title"><span>${esc(m.title)}</span></h1>
+     <div class="cover-art">${art}</div>
+     ${heading}
      ${m.cover && m.cover.tagline ? `<p class="cover-tag">${esc(m.cover.tagline)}</p>` : ''}
-     <div class="cover-bottom"><div class="booklet">INSTRUCTION BOOKLET<small>${esc(m.model || '')}</small></div>${seal(92)}</div>`,
+     <div class="cover-bottom"><div class="booklet">INSTRUCTION BOOKLET<small>${esc(m.model || '')}</small></div>${seal(textMode ? 76 : 92)}</div>`,
   );
 }
 
-function renderBack(m) {
+function renderBack(m, textMode = false) {
+  const cls = textMode ? 'back text-page' : 'back';
+  const heading = textMode
+    ? `<h2 class="back-logo" tabindex="-1">${esc(m.publisher || 'Lintner Lab Games')}</h2>`
+    : `<div class="back-logo">${esc(m.publisher || 'Lintner Lab Games')}</div>`;
   return pageShell(
     m,
-    'back',
+    cls,
     `<div class="cover-grid"></div><div class="back-inner">
-      <div class="back-logo">${esc(m.publisher || 'Lintner Lab Games')}</div>
+      ${heading}
       <p>${esc(m.title)} © ${new Date().getFullYear()} ${esc(m.publisher || 'Lintner Lab Games')}. ${m.browser
         ? 'Play the browser edition at Cat Herding Games.'
         : 'Homebrew software for 8-bit hardware. Not affiliated with, endorsed or licensed by any console manufacturer.'}</p>
-      ${seal(110)}
+      ${seal(textMode ? 96 : 110)}
       <div class="barcode" aria-hidden="true">${Array.from({ length: 38 }, (_, i) => `<i style="width:${1 + ((i * 7) % 4)}px"></i>`).join('')}</div>
       <p class="printed">PRINTED IN THE LAB · ${esc(m.model || '')}</p>
     </div>`,
   );
+}
+
+function renderTextPager(m, idx) {
+  const n = m.pages.length;
+  const prevTitle = idx > 0 ? pageTitle(m, idx - 1) : '';
+  const nextTitle = idx < n - 1 ? pageTitle(m, idx + 1) : '';
+  const nav = h('nav', { class: 'text-pager', 'aria-label': 'Page navigation' });
+  nav.innerHTML = `
+    <button type="button" class="tp-btn tp-prev" data-text-goto="${idx - 1}" ${idx === 0 ? 'disabled' : ''}>
+      <span class="tp-dir">◀ Previous</span>
+      ${prevTitle ? `<span class="tp-sub">${esc(prevTitle)}</span>` : ''}
+    </button>
+    <button type="button" class="tp-btn tp-toc" data-text-goto="2" ${idx === 2 ? 'aria-current="page"' : ''}>
+      <span class="tp-dir">☰ Contents</span>
+    </button>
+    <button type="button" class="tp-btn tp-next" data-text-goto="${idx + 1}" ${idx >= n - 1 ? 'disabled' : ''}>
+      <span class="tp-dir">Next ▶</span>
+      ${nextTitle ? `<span class="tp-sub">${esc(nextTitle)}</span>` : ''}
+    </button>
+  `;
+  return nav;
+}
+
+function renderTextPage(m, idx) {
+  const p = m.pages[idx];
+  if (!p) return null;
+  const num = idx;
+  let el;
+  switch (p.type) {
+    case 'cover':
+      el = renderCover(m, true);
+      break;
+    case 'back':
+      el = renderBack(m, true);
+      break;
+    case 'welcome':
+      el = pageShell(
+        m,
+        'inner welcome text-page',
+        `<header class="banner banner-primary"><h2 tabindex="-1">WELCOME</h2></header>${welcomeInner(m)}`,
+        num,
+      );
+      break;
+    case 'contents':
+      el = pageShell(
+        m,
+        'inner contents text-page',
+        `<header class="banner banner-secondary"><h2 tabindex="-1">CONTENTS</h2></header><div class="page-body"><ol class="toc">${contentsItems(m)}</ol></div>`,
+        num,
+      );
+      break;
+    case 'notes':
+      el = pageShell(
+        m,
+        'inner notes text-page',
+        `<header class="banner banner-accent"><h2 tabindex="-1">NOTES</h2></header><div class="page-body">
+          <p class="b-p">Use this page to jot down passwords, high scores, secret routes and the names of every cat who helped.</p>
+          <div class="ruled"></div></div>`,
+        num,
+      );
+      break;
+    default: {
+      const banner = p.banner || 'primary';
+      const body = (p.blocks || []).map((b) => renderBlock(m, b, true)).join('');
+      el = pageShell(
+        m,
+        'inner content text-page',
+        `<header class="banner banner-${esc(banner)}"><h2 tabindex="-1">${esc(p.title)}</h2></header><div class="page-body">${body}</div>`,
+        num,
+      );
+      break;
+    }
+  }
+  const folio = el.querySelector('.folio');
+  const pager = renderTextPager(m, idx);
+  if (folio) el.insertBefore(pager, folio);
+  else el.appendChild(pager);
+  return el;
 }
 
 // Shrink text until a page fits its fixed height.
@@ -367,9 +498,13 @@ function fit(el) {
 }
 
 // ───────────────────────── reader ─────────────────────────
-const state = { m: null, idx: 0, busy: false, spread: true };
+const state = { m: null, idx: 0, busy: false, spread: true, textMode: false };
 let flipTimer;
+let lastLightboxOpener = null;
 const book = $('#book');
+const textReader = $('#text-reader');
+const scrub = $('#scrub');
+const modeBtn = $('[data-act="text-mode"]');
 
 // Handle cover-art fallback without building JavaScript from JSON strings.
 // Capture on the document so shelf covers (outside #book) are covered too.
@@ -395,7 +530,7 @@ function isSpread() {
   return innerWidth / Math.max(innerHeight - 110, 1) > 1.05 && innerWidth >= 760;
 }
 
-// In spread mode the view anchor is the left page index of a spread: -1|1|3|5...
+// Keep the linked page exact. Only display and page-turn steps need a left anchor.
 function spreadOf(i) {
   return i === 0 ? [null, 0] : i % 2 ? [i, i + 1] : [i - 1, i];
 }
@@ -433,7 +568,38 @@ function centre(closedFront, closedBack) {
   book.style.translate = closedFront ? `${-off}px 0` : closedBack ? `${off}px 0` : '0 0';
 }
 
+function syncModeChrome() {
+  const active = Boolean(state.textMode && state.m && !$('#reader').hidden);
+  document.body.classList.toggle('in-text-mode', active);
+  if (modeBtn) {
+    modeBtn.setAttribute('aria-pressed', String(state.textMode));
+    modeBtn.title = state.textMode ? 'Switch back to flip-through booklet' : 'Switch to legible text reading mode';
+  }
+}
+
+function drawText(focusHeading = false) {
+  stage.hidden = true;
+  scrub.hidden = true;
+  book.replaceChildren();
+  textReader.hidden = false;
+  const el = renderTextPage(state.m, state.idx);
+  textReader.replaceChildren(...(el ? [el] : []));
+  textReader.scrollTop = 0;
+  updateChrome();
+  if (focusHeading) {
+    textReader.querySelector('h1, h2')?.focus({ preventScroll: true });
+  }
+}
+
 function draw() {
+  if (state.textMode) {
+    drawText(false);
+    return;
+  }
+  textReader.hidden = true;
+  textReader.replaceChildren();
+  stage.hidden = false;
+  scrub.hidden = false;
   layout();
   book.replaceChildren();
   const i = state.idx;
@@ -454,42 +620,94 @@ function draw() {
 function updateChrome() {
   const n = state.m.pages.length;
   let label;
-  if (state.spread) {
+  let atStart;
+  let atEnd;
+  if (state.textMode) {
+    label = state.idx === 0 ? 'COVER' : state.idx === n - 1 ? 'BACK' : `${state.idx} / ${n - 1}`;
+    atStart = state.idx <= 0;
+    atEnd = state.idx >= n - 1;
+  } else if (state.spread) {
     const [l, r] = spreadOf(state.idx);
     label = l === null ? 'COVER' : r >= n ? 'BACK' : `${l}–${r} / ${n - 1}`;
-  } else label = state.idx === 0 ? 'COVER' : state.idx === n - 1 ? 'BACK' : `${state.idx} / ${n - 1}`;
+    atStart = l === null;
+    atEnd = r >= n;
+  } else {
+    label = state.idx === 0 ? 'COVER' : state.idx === n - 1 ? 'BACK' : `${state.idx} / ${n - 1}`;
+    atStart = state.idx <= 0;
+    atEnd = state.idx >= n - 1;
+  }
   $('.page-label').textContent = label;
-  const scrub = $('#scrub');
   scrub.max = String(n - 1);
   scrub.value = String(state.idx);
-  const hash = `#/${state.m.slug}/${state.idx}`;
-  if (location.hash !== hash) history.replaceState(null, '', hash);
+  const setDisabled = (act, dis) => {
+    const b = $(`[data-act="${act}"]`);
+    if (b) b.disabled = dis;
+  };
+  setDisabled('first', atStart);
+  setDisabled('prev', atStart);
+  setDisabled('next', atEnd);
+  setDisabled('last', atEnd);
+  syncModeChrome();
+  updateBookmark(`#/${state.m.slug}/${state.idx}`);
 }
 
-function normalise(i) {
-  const n = state.m.pages.length;
-  i = Math.max(0, Math.min(n - 1, i));
-  if (state.spread && i > 0 && i % 2 === 0) i -= 1; // anchor on left page
-  return i;
+// WebKit limits same-document history updates. Render every key repeat,
+// but coalesce fast turns while keeping the final page shareable.
+let bookmarkTimer;
+let lastBookmark = -Infinity;
+function updateBookmark(hash) {
+  clearTimeout(bookmarkTimer);
+  const before = location.hash;
+  if (before === hash) return;
+  const write = () => {
+    if (location.hash !== before) return; // a link won the race
+    history.replaceState(null, '', hash);
+    lastBookmark = performance.now();
+  };
+  const wait = 160 - (performance.now() - lastBookmark);
+  if (wait > 0) bookmarkTimer = setTimeout(write, wait);
+  else write();
 }
 
-function go(target, animate = true) {
+function pageIndex(i) {
+  return Math.max(0, Math.min(state.m.pages.length - 1, i));
+}
+
+function go(target, animate = true, focusHeading = false) {
   if (state.busy) return;
-  const from = normalise(state.idx);
-  const to = normalise(target);
-  if (to === from) return;
-  if (!animate || reduceMotion) {
-    state.idx = to;
-    draw();
+  const from = state.idx;
+  const to = pageIndex(target);
+  if (state.textMode) {
+    if (from !== to || focusHeading) {
+      state.idx = to;
+      drawText(focusHeading || textReader.contains(document.activeElement));
+    }
     return;
   }
-  flip(from, to);
+  if (from === to || (state.spread && spreadOf(from)[0] === spreadOf(to)[0])) {
+    // An even page can be on screen already. Still update the bookmark and scrubber.
+    state.idx = to;
+    updateChrome();
+  } else if (!animate || reduceMotion) {
+    state.idx = to;
+    draw();
+  } else {
+    flip(from, to);
+  }
 }
 
 function step(dir) {
-  const i = normalise(state.idx);
-  if (state.spread) go(dir > 0 ? (i === 0 ? 1 : i + 2) : i === 1 ? 0 : i - 2);
-  else go(i + dir);
+  if (state.textMode || !state.spread) return go(state.idx + dir);
+  const left = spreadOf(state.idx)[0];
+  if (left === null) return go(dir > 0 ? 1 : 0);
+  go(left + dir * 2);
+}
+
+function setTextMode(on) {
+  clearTimeout(flipTimer);
+  state.busy = false;
+  state.textMode = on;
+  draw();
 }
 
 function flip(from, to) {
@@ -545,9 +763,12 @@ async function showShelf() {
   state.busy = false;
   state.m = null;
   book.replaceChildren();
+  textReader.replaceChildren();
+  textReader.hidden = true;
   $('#reader').hidden = true;
   $('.book-controls').hidden = true;
   $('#shelf').hidden = false;
+  syncModeChrome();
   document.title = 'Game Manuals · Cat Herding Games';
   const row = $('#shelf-row');
   if (row.childElementCount) return;
@@ -584,29 +805,35 @@ async function showBook(slug, page) {
     location.hash = '#/';
     return;
   }
+  const bookmark = location.hash;
   let m;
   try {
     m = await loadManual(slug);
+    if (location.hash !== bookmark) return;
   } catch {
-    location.hash = '#/';
+    if (location.hash === bookmark) location.hash = '#/';
     return;
   }
   $('#shelf').hidden = true;
   $('#reader').hidden = false;
   $('.book-controls').hidden = false;
   document.title = `${m.title} — Instruction Booklet`;
-  const changed = state.m !== m;
+  clearTimeout(flipTimer);
+  const changed = state.m !== m || state.busy;
+  state.busy = false;
   state.m = m;
   const target = Number.isFinite(page) ? page : 0;
   if (changed) {
-    state.idx = 0;
-    layout();
-    state.idx = normalise(target);
+    state.idx = pageIndex(target);
     draw();
-  } else if (normalise(target) !== normalise(state.idx)) go(target);
+  } else {
+    go(target);
+  }
 }
 
 function route() {
+  clearTimeout(bookmarkTimer);
+  if (lightbox.open) closeLightbox();
   const [, slug, page] = location.hash.match(/^#\/([^/]+)(?:\/(\d+))?/) || [];
   if (slug) showBook(slug, page === undefined ? 0 : Number(page));
   else showShelf();
@@ -614,17 +841,28 @@ function route() {
 
 // ───────────────────────── events ─────────────────────────
 document.addEventListener('click', (e) => {
-  const act = e.target.closest('[data-act]')?.dataset.act;
+  const actBtn = e.target.closest('[data-act]');
+  const act = actBtn?.dataset.act;
   if (act) {
     if (act === 'next') step(1);
     else if (act === 'prev') step(-1);
     else if (act === 'first') go(0);
     else if (act === 'last') go(state.m.pages.length - 1);
-    else if (act === 'toc') go(2);
+    else if (act === 'toc') go(2, true, state.textMode);
+    else if (act === 'text-mode') setTextMode(!state.textMode);
     else if (act === 'fullscreen') {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.();
     }
+    if (state.textMode && actBtn.disabled) {
+      textReader.querySelector('h1, h2')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const textGotoEl = e.target.closest('[data-text-goto]');
+  if (textGotoEl && textReader.contains(textGotoEl)) {
+    e.preventDefault();
+    go(Number(textGotoEl.dataset.textGoto), false, true);
     return;
   }
   const gotoEl = e.target.closest('[data-goto]');
@@ -633,9 +871,22 @@ document.addEventListener('click', (e) => {
     go(Number(gotoEl.dataset.goto));
     return;
   }
+  if (gotoEl && textReader.contains(gotoEl)) {
+    e.preventDefault();
+    go(Number(gotoEl.dataset.goto), false, true);
+    return;
+  }
+  const zb = e.target.closest('[data-zoom-btn]');
+  if (zb && textReader.contains(zb)) {
+    const img = zb.querySelector('img[data-zoom]');
+    if (img && !img.classList.contains('missing')) {
+      openLightbox(img.currentSrc || img.src, img.dataset.zoom, img.classList.contains('pix'), zb);
+    }
+    return;
+  }
   const z = e.target.closest('img[data-zoom]');
   if (z && book.contains(z) && !z.classList.contains('missing')) {
-    openLightbox(z.currentSrc || z.src, z.dataset.zoom, z.classList.contains('pix'));
+    openLightbox(z.currentSrc || z.src, z.dataset.zoom, z.classList.contains('pix'), z);
     return;
   }
   if (book.contains(e.target) && !state.busy) {
@@ -644,14 +895,24 @@ document.addEventListener('click', (e) => {
   }
 });
 
-$('#scrub').addEventListener('change', (e) => go(Number(e.target.value), false));
+scrub.addEventListener('change', (e) => go(Number(e.target.value), false));
 
 addEventListener('keydown', (e) => {
-  if (!$('#lightbox').hidden) {
-    if (e.key === 'Escape') closeLightbox();
+  if (lightbox.open) return;
+  if ($('#reader').hidden) return;
+  const target = e.target instanceof Element ? e.target : null;
+  const inField = target && (target.matches('input, textarea, select') || target.isContentEditable);
+  if (inField || e.altKey || e.ctrlKey || e.metaKey) return;
+  // Let the browser activate the focused control instead of turning a page.
+  if (e.key === ' ' && target?.closest('button')) return;
+  if (state.textMode) {
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'Escape') location.hash = '#/';
+    else return;
+    e.preventDefault();
     return;
   }
-  if ($('#reader').hidden) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') step(1);
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') step(-1);
   else if (e.key === 'Home') go(0);
@@ -675,30 +936,50 @@ addEventListener('resize', () => {
   clearTimeout(resizeT);
   resizeT = setTimeout(() => {
     if (!state.m || $('#reader').hidden) return;
-    state.idx = normalise(state.idx);
-    draw();
+    if (state.textMode) {
+      updateChrome();
+      return;
+    }
+    if (!state.busy) draw();
   }, 120);
 });
 
-function openLightbox(src, caption, pixel) {
-  const lb = $('#lightbox');
-  const img = $('img', lb);
-  img.src = src;
-  img.classList.toggle('pix', pixel);
-  $('.lb-caption', lb).textContent = caption || '';
-  lb.hidden = false;
-  img.onclick = () => img.classList.toggle('zoomed');
+const lightbox = $('#lightbox');
+const closeButton = $('.lb-close', lightbox);
+const zoomButton = $('.lb-zoom', lightbox);
+const photo = $('img', lightbox);
+function openLightbox(src, caption, pixel, opener = null) {
+  lastLightboxOpener = opener || document.activeElement;
+  photo.src = src;
+  photo.classList.toggle('pix', pixel);
+  $('.lb-caption', lightbox).textContent = caption || '';
+  lightbox.showModal();
+  closeButton.focus({ preventScroll: true });
 }
 function closeLightbox() {
-  const lb = $('#lightbox');
-  lb.hidden = true;
-  $('img', lb).classList.remove('zoomed');
+  lightbox.close();
+  photo.classList.remove('zoomed');
+  zoomButton.setAttribute('aria-pressed', 'false');
+  if (lastLightboxOpener?.isConnected) lastLightboxOpener.focus({ preventScroll: true });
+  lastLightboxOpener = null;
 }
-$('#lightbox').addEventListener('click', (e) => {
-  if (e.target.tagName !== 'IMG') closeLightbox();
+lightbox.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeLightbox();
+});
+lightbox.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  e.preventDefault();
+  (document.activeElement === closeButton ? zoomButton : closeButton).focus();
+});
+lightbox.addEventListener('click', (e) => {
+  if (e.target === photo || e.target === zoomButton) {
+    zoomButton.setAttribute('aria-pressed', String(photo.classList.toggle('zoomed')));
+  } else {
+    closeLightbox();
+  }
 });
 
-// Test/debug hook
 window.__manuals = { state, go, step, pages: () => state.m?.pages.length };
 
 await loadLibrary();

@@ -131,3 +131,306 @@ test('Gnome Rangers: the browser screenshot retains its proportions even when en
   await expect(page.locator('#lightbox img')).toBeVisible();
   await expect(page.locator('#lightbox img')).toHaveCSS('image-rendering', 'auto');
 });
+
+test('text mode is discoverable, legible and unclipped on short landscape and portrait phones', async ({ page }) => {
+  const modeBtn = page.getByRole('button', { name: 'Text mode' });
+  for (const vp of [
+    { width: 568, height: 320 },
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.goto('/manuals/#/gnome-rangers/4');
+    await expect(modeBtn).toBeVisible();
+    await expect(modeBtn).toHaveAttribute('aria-pressed', 'false');
+    const barOk = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar')!;
+      const br = bar.getBoundingClientRect();
+      return [...bar.querySelectorAll('a, button, .page-label')]
+        .filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).offsetParent !== null)
+        .every((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left >= br.left - 1 && r.right <= br.right + 1 && r.top >= br.top - 1 && r.bottom <= br.bottom + 1;
+        }) && bar.scrollWidth <= bar.clientWidth + 1;
+    });
+    expect(barOk, `topbar fit at ${vp.width}x${vp.height} (booklet)`).toBe(true);
+
+    await modeBtn.click();
+    await expect(modeBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/#\/gnome-rangers\/4$/);
+    await expect(page.locator('#stage')).toBeHidden();
+    await expect(page.locator('#text-reader .text-page')).toBeVisible();
+
+    const metrics = await page.evaluate(() => {
+      const reader = document.querySelector('#text-reader')!;
+      const paper = reader.querySelector('.text-page')!;
+      const banner = paper.querySelector('.banner')!;
+      const h2 = banner.querySelector('h2')!;
+      const p = paper.querySelector('.b-p')!;
+      const ths = [...paper.querySelectorAll('th')];
+      const tds = [...paper.querySelectorAll('td')];
+      const minTh = ths.length ? Math.min(...ths.map((el) => parseFloat(getComputedStyle(el).fontSize))) : 0;
+      const minTd = tds.length ? Math.min(...tds.map((el) => parseFloat(getComputedStyle(el).fontSize))) : 0;
+      const bar = document.querySelector('.topbar')!;
+      const br = bar.getBoundingClientRect();
+      const topbarClipped = [...bar.querySelectorAll('a, button, .page-label')]
+        .filter((el) => getComputedStyle(el).display !== 'none' && (el as HTMLElement).offsetParent !== null)
+        .some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left < br.left - 1 || r.right > br.right + 1 || r.top < br.top - 1 || r.bottom > br.bottom + 1;
+        });
+      return {
+        transform: getComputedStyle(paper).transform,
+        bodyPx: parseFloat(getComputedStyle(p).fontSize),
+        minTh,
+        minTd,
+        bannerClipped: h2.getBoundingClientRect().bottom > banner.getBoundingClientRect().bottom + 1,
+        readerOverflowX: reader.scrollWidth > reader.clientWidth + 1,
+        docOverflowX: document.documentElement.scrollWidth > innerWidth + 1,
+        topbarClipped,
+        scrollable: reader.scrollHeight > reader.clientHeight,
+      };
+    });
+    expect(metrics.transform, `no scaling transform at ${vp.width}x${vp.height}`).toBe('none');
+    expect(metrics.bodyPx, `body >= 16px at ${vp.width}x${vp.height}`).toBeGreaterThanOrEqual(16);
+    expect(metrics.minTh, `th >= 14px at ${vp.width}x${vp.height}`).toBeGreaterThanOrEqual(14);
+    expect(metrics.minTd, `td >= 14px at ${vp.width}x${vp.height}`).toBeGreaterThanOrEqual(14);
+    expect(metrics.bannerClipped, `banner not clipped at ${vp.width}x${vp.height}`).toBe(false);
+    expect(metrics.readerOverflowX, `no reader x-overflow at ${vp.width}x${vp.height}`).toBe(false);
+    expect(metrics.docOverflowX, `no doc x-overflow at ${vp.width}x${vp.height}`).toBe(false);
+    expect(metrics.topbarClipped, `topbar not clipped at ${vp.width}x${vp.height}`).toBe(false);
+
+    // Toggle back to booklet mode cleanly for the next iteration.
+    await modeBtn.click();
+    await expect(modeBtn).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#stage')).toBeVisible();
+  }
+});
+
+test('text mode supports single-page keyboard/pager navigation, rotation, TOC focus, and image zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/manuals/#/gnome-rangers/4');
+  const modeBtn = page.getByRole('button', { name: 'Text mode' });
+  await modeBtn.click();
+  await expect(page.locator('#text-reader h2')).toHaveText('Controls: Ranger');
+
+  // ArrowRight steps by 1 page even on desktop width (no spread skip).
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+  await expect(page.locator('#text-reader h2')).toHaveText('Controls: Cat, Camp & Menus');
+
+  // Space scrolls the text reader rather than flipping pages.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.evaluate(() => {
+    const r = document.querySelector('#text-reader')!;
+    r.scrollTop = 0;
+  });
+  await page.locator('#text-reader').focus();
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+  await expect.poll(() => page.evaluate(() => document.querySelector('#text-reader')!.scrollTop)).toBeGreaterThan(0);
+
+  // Rotating between landscape and portrait keeps the exact page index.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+  await expect(modeBtn).toHaveAttribute('aria-pressed', 'true');
+
+  // Keyboard image zoom opens lightbox and Escape returns focus to the zoom trigger.
+  const zoomBtn = page.locator('#text-reader [data-zoom-btn]').first();
+  await zoomBtn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#lightbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lightbox')).toBeHidden();
+  await expect(zoomBtn).toBeFocused();
+
+  // Footer pager navigates to Contents and focuses the heading; boundary buttons disable at Cover/Back.
+  await page.locator('#text-reader .tp-toc').click();
+  await expect(page).toHaveURL(/#\/gnome-rangers\/2$/);
+  await expect(page.locator('#text-reader h2')).toHaveText('CONTENTS');
+  await expect(page.locator('#text-reader h2')).toBeFocused();
+
+  await page.locator('#text-reader .toc a[data-goto="3"]').click();
+  await expect(page).toHaveURL(/#\/gnome-rangers\/3$/);
+  await expect(page.locator('#text-reader h2')).toHaveText('Small Ranger, Big Trouble');
+  await expect(page.locator('#text-reader h2')).toBeFocused();
+
+  // Back to desktop width to verify topbar First/Last buttons and boundary disabled states.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('[data-act="first"]').click();
+  await expect(page).toHaveURL(/#\/gnome-rangers\/0$/);
+  await expect(page.locator('#text-reader .tp-prev')).toBeDisabled();
+  await expect(page.locator('[data-act="prev"]')).toBeDisabled();
+
+  await page.locator('[data-act="last"]').click();
+  await expect(page).toHaveURL(/#\/gnome-rangers\/15$/);
+  await expect(page.locator('#text-reader .tp-next')).toBeDisabled();
+  await expect(page.locator('[data-act="next"]')).toBeDisabled();
+
+  // Switching back to booklet preserves the URL/book and shows #book again.
+  await modeBtn.click();
+  await expect(page.locator('#stage')).toBeVisible();
+  await expect(page.locator('#book .back')).toBeVisible();
+});
+
+test('text mode renders multi-column tables, grids, controller diagrams, and maps without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/manuals/#/pawfall/11');
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  const cases = [
+    { hash: '#/pawfall/11', heading: 'Scoring Table', sel: '.b-table' },
+    { hash: '#/guild-and-greed/6', heading: 'Buttons by Screen', sel: '.b-table' },
+    { hash: '#/cat-herding/19', heading: 'Stages 3 & 4', sel: '.frame-map img' },
+    { hash: '#/void-relic/6', heading: 'Heroes & Dread', sel: '.b-grid' },
+    { hash: '#/cat-herding/5', heading: 'Controls', sel: '.b-controller' },
+  ];
+  for (const c of cases) {
+    await page.goto(`/manuals/${c.hash}`);
+    await expect(page.locator('#text-reader h2')).toHaveText(c.heading);
+    await expect(page.locator(`#text-reader ${c.sel}`).first()).toBeVisible();
+    const ok = await page.evaluate(() => {
+      const r = document.querySelector('#text-reader')!;
+      const ths = [...r.querySelectorAll('th')];
+      const tds = [...r.querySelectorAll('td')];
+      const minTable = [...ths, ...tds].length
+        ? Math.min(...[...ths, ...tds].map((el) => parseFloat(getComputedStyle(el).fontSize)))
+        : 14;
+      return {
+        overflowX: r.scrollWidth > r.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1,
+        minTable,
+      };
+    });
+    expect(ok.overflowX, `no x-overflow on ${c.hash}`).toBe(false);
+    expect(ok.minTable, `table font >= 14px on ${c.hash}`).toBeGreaterThanOrEqual(14);
+  }
+});
+
+test('right-hand pages survive switching modes, resizing and following links in the same manual', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.goto('/manuals/#/gnome-rangers/4');
+  const mode = page.getByRole('button', { name: 'Text mode' });
+  await expect(page.locator('#book h2').last()).toHaveText('Controls: Ranger');
+  await expect(page).toHaveURL(/#\/gnome-rangers\/4$/);
+  for (let i = 0; i < 2; i++) {
+    await mode.click();
+    await expect(page.locator('#text-reader h2')).toHaveText('Controls: Ranger');
+    await mode.click();
+    await expect(page).toHaveURL(/#\/gnome-rangers\/4$/);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#book.single h2')).toHaveText('Controls: Ranger');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.locator('#book .slot')).toHaveCount(2);
+  await page.goto('/manuals/#/gnome-rangers/2');
+  await expect(page.locator('#book .toc')).toBeVisible();
+  await mode.click();
+  await expect(page.locator('#text-reader h2')).toHaveText('CONTENTS');
+});
+
+test('Space activates the focused mode control and enlarged art keeps keyboard focus inside', async ({ page }) => {
+  await page.goto('/manuals/#/gnome-rangers/5');
+  const mode = page.getByRole('button', { name: 'Text mode' });
+  await mode.press('Space');
+  await expect(mode).toHaveAttribute('aria-pressed', 'true');
+  const opener = page.locator('#text-reader [data-zoom-btn]').first();
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const close = dialog.getByRole('button', { name: 'Close' });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  const zoom = dialog.getByRole('button', { name: 'Zoom image' });
+  await expect(zoom).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(zoom).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test.describe('compact touch reader', () => {
+  test.use({ hasTouch: true });
+  test('page buttons remain finger-sized and the shelf stays reachable without a keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/manuals/#/gnome-rangers/4');
+    const mode = page.getByRole('button', { name: 'Text mode' });
+    await expect(mode).toBeVisible();
+    for (const width of [320, 375, 421, 568, 640, 641, 720, 844]) {
+      await page.setViewportSize({ width, height: width < 420 ? 568 : 360 });
+      for (const text of [true, false]) {
+        await mode.tap();
+        await expect(mode).toHaveAttribute('aria-pressed', String(text));
+        const dims = await page.locator('.book-controls .btn:visible').evaluateAll(buttons =>
+          buttons.map(b => b.getBoundingClientRect()).map(r => [r.width, r.height, r.right]));
+        for (const [w, h, right] of dims) {
+          expect(Math.min(w, h), `target at ${width}px`).toBeGreaterThanOrEqual(44);
+          expect(right).toBeLessThanOrEqual(width);
+        }
+        await expect(page.locator('.shelf-link')).toBeInViewport();
+      }
+    }
+    await mode.tap();
+    await page.locator('[data-act="next"]').tap();
+    await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+    await page.locator('.shelf-link').tap();
+    await expect(page.locator('#shelf')).toBeVisible();
+  });
+});
+
+test('rapid reader turns coalesce history writes without losing the last page or leaving the shelf', async ({ page }) => {
+  await page.goto('/manuals/#/gnome-rangers/4');
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  const writes = await page.evaluate(() => {
+    const original = history.replaceState.bind(history);
+    let count = 0;
+    history.replaceState = (...args) => { count++; original(...args); };
+    try {
+      for (let i = 0; i < 120; i++) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: i % 2 ? 'ArrowLeft' : 'ArrowRight' }));
+      }
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    } finally {
+      history.replaceState = original;
+    }
+    return count;
+  });
+  expect(writes).toBeLessThan(20);
+  await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+  await expect(page.locator('#text-reader h2')).toContainText('Cat, Camp');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#shelf')).toBeVisible();
+  await page.waitForTimeout(250); // let any queued bookmark fire
+  await expect(page).toHaveURL(/#\/$/);
+});
+
+test('phone table labels contrast with the tinted paper in text mode', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/manuals/#/pawfall/11');
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  const label = page.locator('#text-reader td[data-label]:first-child').first();
+  await expect(label).toBeVisible();
+  const contrast = await label.evaluate(td => {
+    // Sample the browser's actual colors, including CSS color-mix() on themed paper.
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    function luminance(color: string) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, byte => {
+        const c = byte / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return r * 0.2126 + g * 0.7152 + b * 0.0722;
+    }
+    const paper = luminance(getComputedStyle(td).backgroundColor);
+    const ink = luminance(getComputedStyle(td, '::before').color);
+    return (paper + 0.05) / (ink + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
