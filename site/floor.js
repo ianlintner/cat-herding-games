@@ -39,6 +39,9 @@ for (const chip of chips) {
 // seconds of the game. The clip is only downloaded then. A visitor who asks for
 // reduced motion or for less data gets none, and one that is running stops.
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// WebKit may send a mouse pointerenter when a tap moves a card under the finger.
+// Check for any hover device so a tablet with a mouse keeps its previews.
+const canHover = matchMedia('(any-hover: hover)');
 const wantsLess = () => lessMotion.matches || Boolean(navigator.connection?.saveData);
 const stops = [];
 const stopIfAsked = () => {
@@ -74,7 +77,7 @@ for (const card of cards) {
   stops.push(stop);
 
   card.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse') timer = setTimeout(play, REST_MS);
+    if (e.pointerType === 'mouse' && canHover.matches) timer = setTimeout(play, REST_MS);
   });
   card.addEventListener('pointerleave', () => {
     clearTimeout(timer);

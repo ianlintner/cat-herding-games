@@ -196,6 +196,32 @@ test('filters work from the keyboard and survive a visit to a game', async ({ pa
   expect(await shown(page), 'an unknown filter shows everything').toHaveLength(games.length);
 });
 
+test('filtering on a touch-only screen does not start a preview via a compatibility mouse event', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
+  try {
+    const page = await ctx.newPage();
+    const clips: string[] = [];
+    page.on('request', (r) => r.url().includes('/clips/') && clips.push(r.url()));
+    await openFloor(page);
+    expect(await page.evaluate(() => matchMedia('(any-hover: hover)').matches)).toBe(false);
+    await page.locator('[data-filter="Action"]').tap();
+    const card = page.locator('article.card:visible').last();
+    await card.scrollIntoViewIfNeeded();
+    // WebKit can report pointerType=mouse when the list moves underneath a tap.
+    await card.dispatchEvent('pointerenter', { pointerType: 'mouse' });
+    await page.waitForTimeout(400); // past the 120 ms hover delay
+    expect(clips, 'a tap must not fetch a trailer').toEqual([]);
+    await expect(page.locator('video')).toHaveCount(0);
+
+    // A hardware keyboard still works even if no pointer can hover.
+    await page.keyboard.press('Tab');
+    await card.locator('.sign a').focus();
+    await expect(card.locator('video.is-on')).toHaveCount(1, { timeout: 15_000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('pointing at a cabinet plays its clip, leaving stops it', async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   const clips: string[] = [];
@@ -320,6 +346,22 @@ test('each cabinet has its own address, and old addresses lead there', async ({ 
   const url = new URL(page.url());
   expect(url.pathname + url.search, 'other settings stay in the address').toBe('/cabinet/void-relic/?pad=1');
   await expect(page.locator('#cab-status')).toBeHidden();
+});
+
+test('direct games without a tab icon can use the arcade fallback', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel~="icon"]')).toHaveAttribute('href', '/favicon.svg');
+  const fallback = await page.request.get('/favicon.ico');
+  expect(fallback.status()).toBe(200);
+  expect(fallback.headers()['content-type']).toMatch(/^image\/(x-icon|vnd\.microsoft\.icon)(;|$)/i);
+  expect(await fallback.body()).toEqual(readFileSync(join(ROOT, 'site/favicon.ico')));
+  const size = await page.evaluate(async () => {
+    const icon = new Image();
+    icon.src = '/favicon.ico';
+    await icon.decode();
+    return Math.min(icon.naturalWidth, icon.naturalHeight);
+  });
+  expect(size).toBeGreaterThanOrEqual(16);
 });
 
 test('a link to any page previews with a picture that exists', async ({ request }) => {
