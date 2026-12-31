@@ -500,6 +500,14 @@ function fit(el) {
 // ───────────────────────── reader ─────────────────────────
 const state = { m: null, idx: 0, busy: false, spread: true, textMode: false };
 let flipTimer;
+// A flip that has been accepted but has not committed yet. Switching modes
+// must commit it, not silently drop the turn.
+let pendingFlip = null;
+// Bumped on every hashchange. Bookmark writes and flip completions capture
+// the epoch when they start and drop their result if a newer link has won
+// since, so a resize redraw or a late flip cannot overwrite a deep link that
+// is still loading.
+let navEpoch = 0;
 let lastLightboxOpener = null;
 const book = $('#book');
 const textReader = $('#text-reader');
@@ -577,7 +585,101 @@ function syncModeChrome() {
   }
 }
 
+// ───────────────────────── focus preservation ─────────────────────────
+// Redraws rebuild the page DOM, which drops focus to <body> when the focused
+// element is removed (or hidden by a breakpoint). Capture a lightweight
+// descriptor before a redraw and re-focus the equivalent control after it.
+function describeFocus(el) {
+  if (!(el instanceof Element) || el === document.body) return null;
+  const tg = el.closest?.('[data-text-goto]');
+  if (tg) return { kind: 'text-goto', goto: tg.dataset.textGoto };
+  const goto = el.closest?.('[data-goto]');
+  if (goto) {
+    return {
+      kind: 'goto',
+      goto: goto.dataset.goto,
+      container: textReader.contains(goto) ? 'text' : 'book',
+    };
+  }
+  if (el.dataset?.act) return { kind: 'act', act: el.dataset.act };
+  if (el.dataset?.zoomBtn !== undefined) return { kind: 'zoom-btn' };
+  if (textReader.contains(el) && el.matches('h1, h2')) return { kind: 'heading' };
+  return null;
+}
+
+function captureFocus() {
+  return describeFocus(document.activeElement);
+}
+
+function isVisible(el) {
+  if (!el.isConnected) return false;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+  // offsetParent is null for fixed-position ancestors (the topbar), so use
+  // the rendered box instead.
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+function restoreFocus(saved, focusHeading = false) {
+  // An explicit heading focus (pager / Contents / text-mode navigation)
+  // wins over restoring the control that triggered the redraw.
+  if (focusHeading) {
+    focusTextHeading();
+    return;
+  }
+  if (!saved) return;
+  let target = null;
+  if (saved.kind === 'goto') {
+    const root = saved.container === 'text' ? textReader : book;
+    target = root.querySelector(`[data-goto="${saved.goto}"]`);
+  } else if (saved.kind === 'act') {
+    target = $(`[data-act="${saved.act}"]`);
+  } else if (saved.kind === 'text-goto') {
+    target = textReader.querySelector(`[data-text-goto="${saved.goto}"]`);
+  } else if (saved.kind === 'zoom-btn') {
+    target = textReader.querySelector('[data-zoom-btn]');
+  } else if (saved.kind === 'heading') {
+    target = textReader.querySelector('h1, h2');
+  }
+  if (target && isVisible(target) && !target.disabled) {
+    target.focus({ preventScroll: true });
+    if (target.matches('h1, h2')) scrollTextToHeading(target);
+    return;
+  }
+  // The control is gone or hidden (e.g. First/Last under the narrow
+  // breakpoint). Keep keyboard users on a visible control instead of
+  // dropping focus to <body>.
+  if (state.textMode && textReader.contains(document.activeElement) === false && saved.kind === 'heading') {
+    focusTextHeading();
+    return;
+  }
+  const fallback = [...$('.book-controls').querySelectorAll('button:not(:disabled)')].find(isVisible);
+  if (fallback) fallback.focus({ preventScroll: true });
+}
+
+function focusTextHeading() {
+  const heading = textReader.querySelector('h1, h2');
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  scrollTextToHeading(heading);
+}
+
+function scrollTextToHeading(heading) {
+  // preventScroll focus leaves a heading below the fold when the reader was
+  // reset to the top; bring it into view inside the text reader.
+  const r = heading.getBoundingClientRect();
+  const cr = textReader.getBoundingClientRect();
+  if (r.top < cr.top + 4 || r.bottom > cr.bottom - 4) {
+    textReader.scrollTop += r.top - cr.top - 12;
+  }
+}
+
 function drawText(focusHeading = false) {
+  const saved = captureFocus();
+  // Captured before the rebuild drops focus to <body>: whether the user was
+  // navigating from inside the reader decides heading focus.
+  const focusWasInside = textReader.contains(document.activeElement);
   stage.hidden = true;
   scrub.hidden = true;
   book.replaceChildren();
@@ -586,12 +688,11 @@ function drawText(focusHeading = false) {
   textReader.replaceChildren(...(el ? [el] : []));
   textReader.scrollTop = 0;
   updateChrome();
-  if (focusHeading) {
-    textReader.querySelector('h1, h2')?.focus({ preventScroll: true });
-  }
+  restoreFocus(saved, focusHeading || focusWasInside);
 }
 
 function draw() {
+  const saved = captureFocus();
   if (state.textMode) {
     drawText(false);
     return;
@@ -615,6 +716,7 @@ function draw() {
     book.append(slot('right', pageEl(i)));
   }
   updateChrome();
+  restoreFocus(saved);
 }
 
 function updateChrome() {
@@ -655,12 +757,19 @@ function updateChrome() {
 // but coalesce fast turns while keeping the final page shareable.
 let bookmarkTimer;
 let lastBookmark = -Infinity;
+let pendingLoadSlug = null;
 function updateBookmark(hash) {
   clearTimeout(bookmarkTimer);
   const before = location.hash;
+  const epoch = navEpoch;
   if (before === hash) return;
   const write = () => {
-    if (location.hash !== before) return; // a link won the race
+    // A deep link for another manual is still loading: the displayed manual
+    // does not own the URL yet, so do not publish its hash.
+    if (pendingLoadSlug) return;
+    // A newer hashchange owns the URL now: drop this write instead of
+    // clobbering the requested manual.
+    if (epoch !== navEpoch || location.hash !== before) return;
     history.replaceState(null, '', hash);
     lastBookmark = performance.now();
   };
@@ -704,6 +813,12 @@ function step(dir) {
 }
 
 function setTextMode(on) {
+  // A flip accepted before the switch still lands: commit its target first
+  // instead of cancelling the timer and staying on the old page.
+  if (pendingFlip) {
+    state.idx = pendingFlip.to;
+    pendingFlip = null;
+  }
   clearTimeout(flipTimer);
   state.busy = false;
   state.textMode = on;
@@ -750,7 +865,15 @@ function flip(from, to) {
   book.appendChild(leaf);
   leaf.getBoundingClientRect();
   leaf.classList.add('turning');
+  const epoch = navEpoch;
+  pendingFlip = { from, to };
   flipTimer = setTimeout(() => {
+    pendingFlip = null;
+    // A link won while the leaf was turning: the new route owns the display.
+    if (epoch !== navEpoch) {
+      state.busy = false;
+      return;
+    }
     state.idx = to;
     state.busy = false;
     draw();
@@ -760,6 +883,7 @@ function flip(from, to) {
 // ───────────────────────── shelf ─────────────────────────
 async function showShelf() {
   clearTimeout(flipTimer);
+  pendingFlip = null;
   state.busy = false;
   state.m = null;
   book.replaceChildren();
@@ -806,12 +930,16 @@ async function showBook(slug, page) {
     return;
   }
   const bookmark = location.hash;
+  const epoch = navEpoch;
   let m;
   try {
+    pendingLoadSlug = slug;
     m = await loadManual(slug);
-    if (location.hash !== bookmark) return;
+    pendingLoadSlug = null;
+    if (location.hash !== bookmark || epoch !== navEpoch) return;
   } catch {
-    if (location.hash === bookmark) location.hash = '#/';
+    pendingLoadSlug = null;
+    if (location.hash === bookmark && epoch === navEpoch) location.hash = '#/';
     return;
   }
   $('#shelf').hidden = true;
@@ -819,6 +947,7 @@ async function showBook(slug, page) {
   $('.book-controls').hidden = false;
   document.title = `${m.title} — Instruction Booklet`;
   clearTimeout(flipTimer);
+  pendingFlip = null;
   const changed = state.m !== m || state.busy;
   state.busy = false;
   state.m = m;
@@ -832,7 +961,13 @@ async function showBook(slug, page) {
 }
 
 function route() {
+  // A new link invalidates bookmark writes and flip completions scheduled
+  // against the previous display.
+  navEpoch++;
   clearTimeout(bookmarkTimer);
+  pendingFlip = null;
+  pendingLoadSlug = null;
+  lastFocused = null;
   if (lightbox.open) closeLightbox();
   const [, slug, page] = location.hash.match(/^#\/([^/]+)(?:\/(\d+))?/) || [];
   if (slug) showBook(slug, page === undefined ? 0 : Number(page));
@@ -855,7 +990,7 @@ document.addEventListener('click', (e) => {
       else document.documentElement.requestFullscreen?.();
     }
     if (state.textMode && actBtn.disabled) {
-      textReader.querySelector('h1, h2')?.focus({ preventScroll: true });
+      focusTextHeading();
     }
     return;
   }
@@ -932,22 +1067,66 @@ stage.addEventListener('pointerup', (e) => {
 });
 
 let resizeT;
+let resizeSaved = null;
+// Browsers drop focus to <body> before dispatching the resize event when a
+// focused control becomes display:none, so remember the last focused control
+// and restore it after the redraw.
+let lastFocused = null;
+addEventListener('focusin', (e) => {
+  if (lightbox.open) return;
+  const d = describeFocus(e.target);
+  if (d) lastFocused = d;
+});
 addEventListener('resize', () => {
+  if (resizeSaved === null) resizeSaved = captureFocus() ?? lastFocused;
   clearTimeout(resizeT);
   resizeT = setTimeout(() => {
+    const saved = resizeSaved;
+    resizeSaved = null;
     if (!state.m || $('#reader').hidden) return;
     if (state.textMode) {
       updateChrome();
+      // The First/Last buttons may have just become display:none under the
+      // narrow breakpoint; keep focus on a visible control.
+      if (saved && (document.activeElement === document.body || !isVisible(document.activeElement))) {
+        restoreFocus(saved);
+      }
       return;
     }
-    if (!state.busy) draw();
+    if (!state.busy) draw(); // draw() restores focus itself
+    else if (saved && (document.activeElement === document.body || !isVisible(document.activeElement))) {
+      restoreFocus(saved);
+    }
   }, 120);
 });
 
 const lightbox = $('#lightbox');
 const closeButton = $('.lb-close', lightbox);
 const zoomButton = $('.lb-zoom', lightbox);
+const lbScroll = $('.lb-scroll', lightbox);
+const lbCaption = $('.lb-caption', lightbox);
 const photo = $('img', lightbox);
+// Tab cycles every focusable region of the enlarged view, not just the two
+// buttons, so the scrollable image and caption are keyboard-reachable.
+function lightboxStops() {
+  return [closeButton, zoomButton, lbScroll, lbCaption].filter(
+    (el) =>
+      el &&
+      (el.tagName === 'BUTTON' || el.getAttribute('tabindex') !== null) &&
+      getComputedStyle(el).display !== 'none',
+  );
+}
+function lightboxPan(key) {
+  const step = Math.max(40, (lbScroll.clientHeight || 200) - 40);
+  if (key === 'ArrowRight') lbScroll.scrollLeft += step;
+  else if (key === 'ArrowLeft') lbScroll.scrollLeft -= step;
+  else if (key === 'ArrowDown') lbScroll.scrollTop += step;
+  else if (key === 'ArrowUp') lbScroll.scrollTop -= step;
+  else if (key === 'PageDown') lbScroll.scrollTop += lbScroll.clientHeight || step;
+  else if (key === 'PageUp') lbScroll.scrollTop -= lbScroll.clientHeight || step;
+  else if (key === 'Home') lbScroll.scrollTo({ top: 0, left: 0 });
+  else if (key === 'End') lbScroll.scrollTo({ top: lbScroll.scrollHeight, left: lbScroll.scrollWidth });
+}
 function openLightbox(src, caption, pixel, opener = null) {
   lastLightboxOpener = opener || document.activeElement;
   photo.src = src;
@@ -968,10 +1147,22 @@ lightbox.addEventListener('cancel', (e) => {
   closeLightbox();
 });
 lightbox.addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
-  e.preventDefault();
-  (document.activeElement === closeButton ? zoomButton : closeButton).focus();
+  const stops = lightboxStops();
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const i = stops.indexOf(document.activeElement);
+    const next = stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length];
+    next?.focus({ preventScroll: true });
+    return;
+  }
+  // Arrows pan the enlarged image from anywhere inside the dialog (the
+  // scroll region and caption are focusable; the photo itself is not).
+  if (lightbox.contains(document.activeElement) && lightboxPanKeys.includes(e.key)) {
+    e.preventDefault();
+    lightboxPan(e.key);
+  }
 });
+const lightboxPanKeys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'];
 lightbox.addEventListener('click', (e) => {
   if (e.target === photo || e.target === zoomButton) {
     zoomButton.setAttribute('aria-pressed', String(photo.classList.toggle('zoomed')));

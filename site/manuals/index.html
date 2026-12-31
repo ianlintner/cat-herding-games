@@ -44,8 +44,8 @@
   <dialog class="lightbox" id="lightbox" aria-label="Enlarged image" aria-describedby="lb-caption">
     <button type="button" class="btn lb-close" aria-label="Close">✕</button>
     <button type="button" class="btn lb-zoom" aria-label="Zoom image" aria-pressed="false">Zoom</button>
-    <div class="lb-scroll"><img alt="" /></div>
-    <p class="lb-caption" id="lb-caption"></p>
+    <div class="lb-scroll" tabindex="0" aria-label="Enlarged image (scrollable)"><img alt="" /></div>
+    <p class="lb-caption" id="lb-caption" tabindex="0"></p>
   </dialog>
 
   <div class="measure" id="measure" aria-hidden="true"></div>

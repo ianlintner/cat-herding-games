@@ -732,8 +732,10 @@ img.missing { opacity: 0.25; min-height: 60px; background: repeating-linear-grad
   }
 }
 
-/* Stacked card tables on narrow portrait phones so 2-6 columns stay readable with zero overflow. */
-@media (max-width: 460px) {
+/* Stacked card tables on narrow portrait phones so 2-6 columns stay readable with zero overflow.
+   The breakpoint sits above the widest phone that still overflows the
+   table wrapper (461px), so the wrapper never absorbs horizontal scroll. */
+@media (max-width: 480px) {
   .text-page .b-table { border: 0; background: transparent; }
   .text-page .b-table thead {
     position: absolute;

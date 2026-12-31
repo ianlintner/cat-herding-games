@@ -308,6 +308,165 @@ test('text mode renders multi-column tables, grids, controller diagrams, and map
   }
 });
 
+test('a delayed deep link survives resizes and a finished flip from the previous manual', async ({ page }) => {
+  // Pawfall's response is slow; the previously displayed manual must not
+  // publish its own bookmark over the requested deep link while it loads.
+  let pawfallDelay = 700;
+  await page.route('**/pawfall/manual.json', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, pawfallDelay));
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.goto('/manuals/#/gnome-rangers/5');
+  await expect(page.locator('#book h2').first()).toHaveText('Controls: Cat, Camp & Menus');
+
+  // Start a resize sweep while Pawfall is loading; the gnome-rangers redraw
+  // would previously write #/gnome-rangers/5 back over #/pawfall/11.
+  await page.goto('/manuals/#/pawfall/11');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250); // resize debounce fires inside Pawfall's delay
+  await expect(page).toHaveURL(/#\/pawfall\/11$/);
+  await expect(page.locator('#book h2').first()).toHaveText('Scoring Table');
+
+  // Same in Text mode.
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/manuals/#/pawfall/7');
+  await page.waitForTimeout(250);
+  await expect(page).toHaveURL(/#\/pawfall\/7$/);
+  await expect(page.locator('#text-reader h2')).toContainText('The Pieces');
+
+  // A booklet flip accepted in gnome-rangers that finishes while Pawfall is
+  // loading: the flip timer previously drew gnome-rangers and rewrote the hash.
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  await expect(page.locator('#stage')).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.goto('/manuals/#/gnome-rangers/4');
+  await expect(page.locator('#book .slot-right h2')).toHaveText('Controls: Ranger');
+  await page.keyboard.press('ArrowRight'); // booklets flip in spread mode
+  await page.goto('/manuals/#/pawfall/11');
+  await expect(page).toHaveURL(/#\/pawfall\/11$/);
+  await expect(page.locator('#book h2').first()).toHaveText('Scoring Table');
+});
+
+test('switching to Text during a flip commits the accepted turn', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.goto('/manuals/#/gnome-rangers/4');
+  await expect(page.locator('#book .slot-right h2')).toHaveText('Controls: Ranger');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.leaf.turning')).toBeAttached();
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  // Spread step from page 4 goes to page 5 (the next spread's left page);
+  // the pending flip must land there instead of dropping back to page 4.
+  await expect(page).toHaveURL(/#\/gnome-rangers\/5$/);
+  await expect(page.locator('#text-reader h2')).toHaveText('Controls: Cat, Camp & Menus');
+  await expect(page.locator('#book .leaf')).toHaveCount(0);
+});
+
+test('the enlarged image can be panned by keyboard and Tab reaches its scroll regions', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/manuals/#/cat-herding/19');
+  await expect(page.locator('#book h2').first()).toHaveText('Stages 3 & 4');
+  await page.locator('#book .frame-map img').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Zoom image' }).click();
+  await expect(page.locator('#lightbox img')).toHaveClass(/zoomed/);
+  const scroll = page.locator('.lb-scroll');
+  const dims = await scroll.evaluate((el) => ({
+    w: el.scrollWidth > el.clientWidth + 1,
+    h: el.scrollHeight > el.clientHeight + 1,
+  }));
+  expect(dims.w, 'zoomed stage map overflows horizontally').toBe(true);
+  expect(dims.h, 'zoomed stage map overflows vertically').toBe(true);
+  await scroll.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const afterArrow = await scroll.evaluate((el) => el.scrollTop);
+  await page.keyboard.press('PageDown');
+  // Already at the bottom: PageDown must hold the maximum offset, not reset.
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBe(afterArrow);
+  await page.keyboard.press('Home');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollLeft + el.scrollTop)).toBe(0);
+  await page.keyboard.press('End');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop > 0 && el.scrollLeft > 0)).toBe(true);
+
+  // Tab cycles Close -> Zoom -> scroll region -> caption -> Close.
+  await dialog.getByRole('button', { name: 'Close' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Zoom image' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(scroll).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#lb-caption')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+});
+
+test('page jumps and rotation keep a visible focus target in both modes', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/manuals/#/gnome-rangers/1');
+  const mode = page.getByRole('button', { name: 'Text mode' });
+  await mode.click();
+  await expect(page.locator('#text-reader h2')).toHaveText('WELCOME');
+  await page.locator('#text-reader .tp-prev').click();
+  await expect(page).toHaveURL(/#\/gnome-rangers\/0$/);
+  // The focused heading must be inside the reader's visible area.
+  const headingVisible = await page.evaluate(() => {
+    const heading = document.querySelector('#text-reader h1, #text-reader h2')! as HTMLElement;
+    const reader = document.querySelector('#text-reader')!;
+    const hr = heading.getBoundingClientRect();
+    const rr = reader.getBoundingClientRect();
+    return hr.bottom <= rr.bottom + 1 && hr.top >= rr.top - 1 && document.activeElement === heading;
+  });
+  expect(headingVisible).toBe(true);
+
+  // Focus the Last button on desktop, then rotate into the breakpoint that
+  // hides First/Last: focus must land on a visible control, not <body>.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('[data-act="last"]').focus();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.waitForFunction(() => {
+    const el = document.activeElement as HTMLElement;
+    return el !== document.body && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== 'none';
+  });
+
+  // A focused booklet Contents link survives a rotation that rebuilds the
+  // spread.
+  await mode.click();
+  await expect(page.locator('#stage')).toBeVisible();
+  await page.goto('/manuals/#/gnome-rangers/2');
+  await expect(page.locator('#book .toc')).toBeVisible();
+  const link = page.locator('#book .toc a[data-goto="4"]').first();
+  await link.focus();
+  await page.setViewportSize({ width: 1440, height: 880 });
+  await page.waitForTimeout(300);
+  await expect(page.locator('#book .toc a[data-goto="4"]').first()).toBeFocused();
+});
+
+test('table wrappers do not absorb horizontal overflow at 461px', async ({ page }) => {
+  await page.setViewportSize({ width: 461, height: 568 });
+  await page.goto('/manuals/#/pawfall/11');
+  await page.getByRole('button', { name: 'Text mode' }).click();
+  await expect(page.locator('#text-reader h2')).toHaveText('Scoring Table');
+  const overflow = await page.evaluate(() => ({
+    wrapper: [...document.querySelectorAll('#text-reader .table-wrap')].map((el) => ({
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+    })),
+    reader: document.querySelector('#text-reader')!.scrollWidth > document.querySelector('#text-reader')!.clientWidth + 1,
+    doc: document.documentElement.scrollWidth > innerWidth + 1,
+  }));
+  expect(overflow.reader, 'no reader x-overflow at 461px').toBe(false);
+  expect(overflow.doc, 'no doc x-overflow at 461px').toBe(false);
+  expect(overflow.wrapper.length).toBeGreaterThan(0);
+  for (const w of overflow.wrapper) {
+    expect(w.scroll, `table wrapper internal overflow ${w.scroll} > ${w.client}`).toBeLessThanOrEqual(w.client + 1);
+  }
+});
+
 test('right-hand pages survive switching modes, resizing and following links in the same manual', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1440, height: 880 });
@@ -346,8 +505,17 @@ test('Space activates the focused mode control and enlarged art keeps keyboard f
   await expect(zoom).toBeFocused();
   await page.keyboard.press('Space');
   await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+  // The Tab ring now includes the scrollable image and caption.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.lb-scroll')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#lb-caption')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#lb-caption')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.lb-scroll')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(zoom).toBeFocused();
   await page.keyboard.press('Escape');
