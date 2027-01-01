@@ -7,14 +7,14 @@
   "publicationApproval": "Ian Lintner authorized routine game publication on Cat Herding Games (GR-WEB, ticket 5). The hosting configuration still requires his approval of the exact PR head before merge.",
   "assetAttribution": "“Gnome Rangers” by Ian Lintner. Artwork and sound CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), except as credited upstream. Hub illustrations crop and frame Chrome captures; the preview is a muted excerpt.",
   "credits": [
-    "https://github.com/ianlintner/gnome-rangers/blob/c5ff2b9f59a3858f97d9cefbd2fa4b278c733c57/assets/CREDITS.md",
-    "https://github.com/ianlintner/gnome-rangers/blob/c5ff2b9f59a3858f97d9cefbd2fa4b278c733c57/assets/LICENSE-ASSETS.md",
-    "https://github.com/ianlintner/gnome-rangers/blob/c5ff2b9f59a3858f97d9cefbd2fa4b278c733c57/ui/fonts/OFL-Cinzel.txt",
-    "https://github.com/ianlintner/gnome-rangers/blob/c5ff2b9f59a3858f97d9cefbd2fa4b278c733c57/ui/fonts/OFL-AlegreyaSans.txt",
+    "https://github.com/ianlintner/gnome-rangers/blob/3d247f7f377c30bc38547254789de74de33b6f69/assets/CREDITS.md",
+    "https://github.com/ianlintner/gnome-rangers/blob/3d247f7f377c30bc38547254789de74de33b6f69/assets/LICENSE-ASSETS.md",
+    "https://github.com/ianlintner/gnome-rangers/blob/3d247f7f377c30bc38547254789de74de33b6f69/ui/fonts/OFL-Cinzel.txt",
+    "https://github.com/ianlintner/gnome-rangers/blob/3d247f7f377c30bc38547254789de74de33b6f69/ui/fonts/OFL-AlegreyaSans.txt",
     "https://godotengine.org/license/"
   ],
   "sourceLicense": "MIT License\n\nCopyright (c) 2026 Ian Lintner\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
-  "sourceCommit": "c5ff2b9f59a3858f97d9cefbd2fa4b278c733c57",
+  "sourceCommit": "3d247f7f377c30bc38547254789de74de33b6f69",
   "buildDate": "2027-01-01",
   "files": [
     {

@@ -5,7 +5,7 @@
   "godotVersion": "4.8-stable",
   "exportCommand": "tools/export_web.sh (preset \"Web\", single-threaded, release)",
   "publicationApproval": "Ian chose the public title Shark City Showdown and a committed prebuilt export with the source repo kept private (kanban t_7014ae01, 2026-12-18). Built from the original rebrand only; the street-sharks-prototype tag is never published. Ian, 2026-12-25: asked for the games hub to be refreshed and the portfolio improved with autonomy. Updates the build of a game he already approved for this site; merging this PR is the publication step. Ian, 2026-12-26: gave agents authority to approve and merge game pull requests themselves. He did not review this build himself.",
-  "sourceCommit": "db73cfad3643cba284b776e821122bf1cbb01399",
+  "sourceCommit": "9868f995e728d6149b5256a546adc23b8dcf02fc",
   "buildDate": "2027-01-01",
   "files": [
     {
