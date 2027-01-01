@@ -252,7 +252,7 @@ test('godot-prebuilt games commit a verified web export with matching visibility
     assert.equal(prov.sourceRepoVisibility, game.private ? 'private' : 'public');
     assert.equal(prov.sourceCommit, game.ref);
     assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
-    assert.match(prov.godotVersion, /^4\.7\.2/);
+    assert.match(prov.godotVersion, /^4\.8/);
     assert.match(prov.publicationApproval, /\S/);
     const names = prov.files.map((f) => f.name).sort();
     assert.deepEqual(names, readdirSync(join(ROOT, game.webDir)).sort(), 'provenance lists every exported file');
