@@ -15,7 +15,8 @@
     "serve": "npx tsx scripts/serve.ts",
     "audit": "npx tsx scripts/audit-live.ts",
     "generate:site": "node scripts/generate-site.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy:r2": "node scripts/deploy-r2.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

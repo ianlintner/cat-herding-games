@@ -264,7 +264,7 @@ for (const cabinet of [false, true]) {
     // Our local server hands raw .gz files to the loader's DecompressionStream.
     // Azure serves the decoded MIME types with Content-Encoding: gzip, so the
     // browser handles decompression. Check the exact pair for each environment.
-    const hosted = new URL(html.url()).origin === 'https://games.cat-herding.net';
+    const hosted = !['localhost', '127.0.0.1'].includes(new URL(html.url()).hostname);
     expect(payloads.sort()).toEqual(hosted ? [
       '/gnome-rangers/index.pck.gz 200 application/octet-stream gzip',
       '/gnome-rangers/index.wasm.gz 200 application/wasm gzip',

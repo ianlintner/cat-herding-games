@@ -512,11 +512,15 @@ function main() {
   writeFileSync(join(DIST, 'versions.json'), JSON.stringify(versions, null, 2) + '\n');
 
   const finalSize = dirSizeBytes(DIST);
-  console.log(`\nTotal dist size: ${formatBytes(finalSize)} (limit ${formatBytes(SWA_FREE_LIMIT_BYTES)})`);
-  if (finalSize > SWA_FREE_LIMIT_BYTES) {
+  const skipSwaLimit = process.env.SKIP_SWA_LIMIT_CHECK === '1';
+  console.log(
+    `\nTotal dist size: ${formatBytes(finalSize)}` +
+      (skipSwaLimit ? ' (SWA 250 MiB limit check skipped)' : ` (limit ${formatBytes(SWA_FREE_LIMIT_BYTES)})`),
+  );
+  if (!skipSwaLimit && finalSize > SWA_FREE_LIMIT_BYTES) {
     throw new Error(
       `Bundle is ${formatBytes(finalSize)} which exceeds the SWA Free 250 MiB app limit. ` +
-        `Trim game assets (public/ directories) before deploying.`,
+        `Trim game assets (public/ directories) before deploying, or set SKIP_SWA_LIMIT_CHECK=1 when deploying to Cloudflare R2 only.`,
     );
   }
 
