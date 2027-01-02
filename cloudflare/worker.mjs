@@ -375,16 +375,19 @@ export default {
 
     const r2Key = joinKey(prefix, relKey);
     const hasRange = request.headers.has('range');
-    const servePregzipped =
-      pregzippedContentTypeFor('/' + relKey) !== null && acceptsGzip(request);
+    const pregzippedType = pregzippedContentTypeFor('/' + relKey);
+    const servePregzipped = pregzippedType !== null && acceptsGzip(request);
     const isCacheable =
       request.method === 'GET' && !hasRange && cacheControlFor(effectivePath) !== 'no-cache';
 
     // 5. Edge cache lookup keyed by release prefix (zero R2 reads on warm cache).
+    // Pre-gzipped payloads (.wasm.gz / .pck.gz) are stored in Edge Cache as raw
+    // application/octet-stream without Content-Encoding so Cloudflare never
+    // re-compresses them on cache hits; gzip headers + encodeBody:'manual' are
+    // applied when returning the response.
     const edgeCache = isCacheable ? getEdgeCache(env) : null;
-    const cacheSuffix = servePregzipped ? '?enc=gzip' : '';
     const cacheRequest = edgeCache
-      ? new Request(`https://${url.host}/__r2/${r2Key}${cacheSuffix}`, { method: 'GET' })
+      ? new Request(`https://${url.host}/__r2/v2/${r2Key}`, { method: 'GET' })
       : null;
 
     if (edgeCache && cacheRequest) {
@@ -393,7 +396,23 @@ export default {
         if (etagMatches(request.headers.get('if-none-match'), cached.headers.get('etag'))) {
           const headers = new Headers(cached.headers);
           headers.delete('content-length');
+          if (servePregzipped) {
+            headers.set('Content-Type', pregzippedType);
+            headers.set('Content-Encoding', 'gzip');
+            headers.set('Vary', 'Accept-Encoding');
+          }
           return new Response(null, { status: 304, headers });
+        }
+        if (servePregzipped) {
+          const headers = new Headers(cached.headers);
+          headers.set('Content-Type', pregzippedType);
+          headers.set('Content-Encoding', 'gzip');
+          headers.set('Vary', 'Accept-Encoding');
+          return new Response(cached.body, {
+            status: cached.status,
+            headers,
+            encodeBody: 'manual',
+          });
         }
         return cached;
       }
@@ -449,7 +468,15 @@ export default {
 
     // 9. Populate Cloudflare Edge Cache asynchronously.
     if (edgeCache && cacheRequest && response.status === 200) {
-      const putPromise = edgeCache.put(cacheRequest, response.clone());
+      let toCache = response.clone();
+      if (pregzippedType !== null) {
+        const cacheHeaders = new Headers(toCache.headers);
+        cacheHeaders.set('Content-Type', 'application/octet-stream');
+        cacheHeaders.delete('Content-Encoding');
+        cacheHeaders.delete('Vary');
+        toCache = new Response(toCache.body, { status: toCache.status, headers: cacheHeaders });
+      }
+      const putPromise = edgeCache.put(cacheRequest, toCache);
       if (ctx && typeof ctx.waitUntil === 'function') {
         ctx.waitUntil(putPromise);
       } else {

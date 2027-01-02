@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "One Azure Static Web App hub for the Cat Herding Games collection.",
+  "description": "Cloudflare R2 + Worker hub for the Cat Herding Games collection.",
   "license": "MIT",
   "engines": {
     "node": ">=22"

@@ -285,7 +285,23 @@ test('Worker serves pre-gzipped Godot .wasm.gz and .pck.gz with decoded MIME and
   assert.equal(rPckGz.headers.get('content-type'), 'application/octet-stream');
   assert.equal(rPckGz.headers.get('content-encoding'), 'gzip');
 
-  // Client without Accept-Encoding: gzip gets raw application/octet-stream and no Content-Encoding (separate cache key).
+  // Second gzip request hits Edge Cache and still returns application/wasm + gzip.
+  const getsBeforeCached = bucket.stats.getCount;
+  const rWasmGzCached = await worker.fetch(
+    new Request('https://games.cat-herding.net/gnome-rangers/index.wasm.gz', {
+      headers: { 'Accept-Encoding': 'gzip, deflate, br' },
+    }),
+    env,
+  );
+  assert.equal(rWasmGzCached.status, 200);
+  assert.equal(rWasmGzCached.headers.get('content-type'), 'application/wasm');
+  assert.equal(rWasmGzCached.headers.get('content-encoding'), 'gzip');
+  assert.equal(rWasmGzCached.headers.get('vary'), 'Accept-Encoding');
+  assert.equal(await rWasmGzCached.text(), 'fake-gz-wasm');
+  assert.equal(bucket.stats.getCount, getsBeforeCached + 1); // pointer read only
+
+  // Client without Accept-Encoding: gzip hits the SAME raw cache entry and gets application/octet-stream without Content-Encoding.
+  const getsBeforeRaw = bucket.stats.getCount;
   const rRaw = await worker.fetch(
     new Request('https://games.cat-herding.net/gnome-rangers/index.wasm.gz'),
     env,
@@ -293,6 +309,8 @@ test('Worker serves pre-gzipped Godot .wasm.gz and .pck.gz with decoded MIME and
   assert.equal(rRaw.status, 200);
   assert.equal(rRaw.headers.get('content-type'), 'application/octet-stream');
   assert.equal(rRaw.headers.get('content-encoding'), null);
+  assert.equal(await rRaw.text(), 'fake-gz-wasm');
+  assert.equal(bucket.stats.getCount, getsBeforeRaw + 1); // pointer read only
 });
 
 import {

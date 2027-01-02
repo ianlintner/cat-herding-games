@@ -1,22 +1,9 @@
 name = "cat-herding-games"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
-workers_dev = true
-
-[[r2_buckets]]
-binding = "SITE_BUCKET"
-bucket_name = "cat-herding-games"
-
-# Staging / pre-cutover deploy (`npx wrangler deploy --config cloudflare/wrangler.toml`)
-# serves at https://cat-herding-games.<subdomain>.workers.dev so smoke tests can run
-# before touching cat-herding.net DNS.
-#
-# Production deploy (`npx wrangler deploy --config cloudflare/wrangler.toml --env production`)
-# attaches the hub and all three legacy redirect hostnames as Worker Custom Domains once
-# cat-herding.net is hosted on Cloudflare DNS.
-[env.production]
-name = "cat-herding-games"
 workers_dev = false
+preview_urls = false
+
 routes = [
   { pattern = "games.cat-herding.net", custom_domain = true },
   { pattern = "dinosaur.cat-herding.net", custom_domain = true },
@@ -24,6 +11,6 @@ routes = [
   { pattern = "astrolog.cat-herding.net", custom_domain = true },
 ]
 
-[[env.production.r2_buckets]]
+[[r2_buckets]]
 binding = "SITE_BUCKET"
 bucket_name = "cat-herding-games"
