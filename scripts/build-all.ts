@@ -38,8 +38,8 @@ const MANIFEST = join(ROOT, 'games.json');
 /** One player shell for every nes-rom game; per-game text comes from playerConfig. */
 const SHARED_PLAYER = join(ROOT, 'games/_nes-player');
 
-/** SWA Free plan app limit, in bytes. Leave a little slack for platform metadata. */
-const SWA_FREE_LIMIT_BYTES = 250 * 1024 * 1024;
+/** Per-release sanity budget so 3 retained R2 releases stay comfortably within the 10 GB Free tier. */
+const MAX_RELEASE_BYTES = 2 * 1024 * 1024 * 1024;
 
 type Game = {
   slug: string;
@@ -512,11 +512,11 @@ function main() {
   writeFileSync(join(DIST, 'versions.json'), JSON.stringify(versions, null, 2) + '\n');
 
   const finalSize = dirSizeBytes(DIST);
-  console.log(`\nTotal dist size: ${formatBytes(finalSize)} (limit ${formatBytes(SWA_FREE_LIMIT_BYTES)})`);
-  if (finalSize > SWA_FREE_LIMIT_BYTES) {
+  console.log(`\nTotal dist size: ${formatBytes(finalSize)} (release budget ${formatBytes(MAX_RELEASE_BYTES)})`);
+  if (finalSize > MAX_RELEASE_BYTES) {
     throw new Error(
-      `Bundle is ${formatBytes(finalSize)} which exceeds the SWA Free 250 MiB app limit. ` +
-        `Trim game assets (public/ directories) before deploying.`,
+      `Bundle is ${formatBytes(finalSize)} which exceeds the ${formatBytes(MAX_RELEASE_BYTES)} per-release budget. ` +
+        `Trim oversized game assets before deploying.`,
     );
   }
 

@@ -394,11 +394,20 @@ test('redirects page maps every legacy host to its game slug', () => {
   }
 });
 
-test('deploy workflow deploys the same redirects folder to both redirect SWAs', () => {
+test('deploy workflow deploys to Cloudflare R2 + Worker covering hub and legacy hostnames', () => {
   const yml = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
-  assert.ok(yml.includes('AZURE_SWA_REDIRECTS_TOKEN'));
-  assert.ok(yml.includes('AZURE_SWA_REDIRECTS_2_TOKEN'));
-  assert.equal((yml.match(/app_location: redirects/g) ?? []).length, 2);
+  assert.ok(yml.includes('node scripts/deploy-r2.mjs --dir dist'));
+  assert.ok(yml.includes('wrangler@4 deploy --config cloudflare/wrangler.toml'));
+  assert.ok(!yml.includes('AZURE_STATIC_WEB_APPS_API_TOKEN'));
+  const wrangler = readFileSync(join(ROOT, 'cloudflare/wrangler.toml'), 'utf8');
+  for (const host of [
+    'games.cat-herding.net',
+    'dinosaur.cat-herding.net',
+    'space-tycoon.cat-herding.net',
+    'astrolog.cat-herding.net',
+  ]) {
+    assert.ok(wrangler.includes(`pattern = "${host}"`), `wrangler custom domain for ${host}`);
+  }
 });
 
 test('80s arcade cabinet assets, Cabinet Mode shell, and DESIGN.md exist for every game', () => {

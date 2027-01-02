@@ -1,6 +1,6 @@
 # Cat Herding Games
 
-One Azure Static Web App (https://games.cat-herding.net) serving a small cat-themed index plus eleven games, each under its own subpath:
+One Cloudflare R2 + Worker hub (https://games.cat-herding.net) serving a small cat-themed index plus twelve games, each under its own subpath:
 
 | Path | Game repo |
 |---|---|
@@ -25,10 +25,10 @@ games.json  ──▶ scripts/build-all.ts ──▶ dist/<slug>/   (one bundle)
      │                                        │
      └──▶ scripts/generate-site.mjs ──▶ dist/index.html, dist/cabinet/<slug>/
                                               │
-                         Azure SWA deploy ◀───┘  (app_location: dist)
+          Cloudflare R2 + Worker deploy ◀───┘  (releases/<id>/ + _meta/current.txt)
 ```
 
-`scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The total bundle size is checked against the SWA Free 250 MiB app limit (currently ~109 MiB).
+`scripts/build-all.ts` shallow-clones each game's `ref` (default `main`) into `.build/<slug>`, runs its `install` and `build` commands, passes `--base=/<slug>/` to Vite so no game repo needs editing for subpath hosting, then copies the declared `output` directory into `dist/<slug>/`. It writes `dist/versions.json` with each game's commit SHA and build time. Any failure aborts immediately — no half-built site is ever deployed. The built bundle is uploaded atomically to Cloudflare R2 (`scripts/deploy-r2.mjs`) and served by `cloudflare/worker.mjs` with edge caching and a 2 GiB per-release budget (no SWA 250 MiB cap). See `docs/cloudflare-migration.md`.
 
 Every page has its own link preview (Open Graph and Twitter tags) with a 1200x630 picture from `site/share/`. `scripts/share-tags.mjs` writes them: the generator uses it for the front page and the cabinet pages, the builder adds it to each game's `index.html` unless the game brings its own.
 
@@ -94,12 +94,12 @@ Each ROM's source commit, hash and build note are in `games/<slug>/PROVENANCE.js
 `.github/workflows/deploy.yml`:
 
 - **Pull requests**: build all games, serve `dist/` locally, run the Playwright smoke test (index, every card link, every game's canvas, asset requests and console errors). No deploy.
-- **Push to `main`** / **workflow_dispatch**: build, smoke-test, upload the tested `dist/` as an artifact, deploy that exact artifact with the SHA-pinned `Azure/static-web-apps-deploy@v1` (`app_location: dist`, `skip_app_build: true`), then smoke-test the live URL.
+- **Push to `main`** / **workflow_dispatch**: build, smoke-test, upload the tested `dist/` as an artifact, atomically publish that exact artifact to Cloudflare R2 (`scripts/deploy-r2.mjs`) and deploy `cloudflare/worker.mjs` via Wrangler, then smoke-test `https://games.cat-herding.net`.
 - **Every 30 minutes**: compare each game's SHA at its manifest `ref` against the live `versions.json`; exit early when nothing changed, otherwise build/deploy/smoke as above.
 
 Unit tests (`npm test`) and typecheck run on every workflow trigger before the build. Deploy runs share a non-cancelling concurrency group so a scheduled tick or PR push can never kill an in-flight SWA upload or live smoke test; PR runs may cancel superseded PR pushes. Third-party actions are pinned to commit SHAs.
 
-The legacy hosts are served by two tiny redirect SWAs, both deployed from the same `redirects/` folder (identical host map): `cat-herding-redirects` (`dinosaur.cat-herding.net` → `/primordial-swamp/`, `space-tycoon.cat-herding.net` → `/space-tycoon/`; secret `AZURE_SWA_REDIRECTS_TOKEN`) and `cat-herding-redirects-2` (RG `nekoc`, `ashy-moss-03f23a610.6.azurestaticapps.net`; `astrolog.cat-herding.net` → `/astrolog/`; secret `AZURE_SWA_REDIRECTS_2_TOKEN`). Two SWAs are needed because Free SWAs allow only two custom domains each. `staticwebapp.config.json` in `redirects/` falls back all deep paths to `/index.html` so path-preserving JS runs on any legacy URL. The job warns and skips any SWA whose secret is absent. The 30-minute upstream-change check skips `nes-rom` games (committed ROM, private source).
+The legacy hosts (`dinosaur.cat-herding.net` → `/primordial-swamp/`, `space-tycoon.cat-herding.net` → `/space-tycoon/`, `astrolog.cat-herding.net` → `/astrolog/`) are bound as Worker Custom Domains in `cloudflare/wrangler.toml` and served as HTTP `301` redirects directly by `cloudflare/worker.mjs` (retiring the old Azure redirect SWAs). The 30-minute upstream-change check skips `nes-rom` and `godot-prebuilt` games (committed artifacts, private source).
 
 > **Scheduled-workflow risk:** GitHub disables scheduled workflows after 60 days of repository inactivity. Pushes (including game-version rebuilds) and manual dispatches reset that clock. If the repo goes quiet for two months, re-enable the schedule in Actions settings or run a manual dispatch.
 

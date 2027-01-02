@@ -112,7 +112,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    name: Deploy to Azure Static Web Apps
+    name: Deploy to Cloudflare R2 + Worker
     needs: build
     if: github.event_name != 'pull_request' && needs.build.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
@@ -133,15 +133,19 @@ jobs:
           name: games-hub-dist
           path: dist/
 
-      - name: Deploy dist/ to SWA
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          action: upload
-          app_location: dist
-          skip_app_build: true
-          skip_api_build: true
+      - name: Upload atomic release to Cloudflare R2
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'cat-herding-games' }}
+        run: node scripts/deploy-r2.mjs --dir dist
+
+      - name: Deploy Cloudflare Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 deploy --config cloudflare/wrangler.toml
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
@@ -151,57 +155,3 @@ jobs:
         run: |
           set -euo pipefail
           SMOKE_BASE_URL=https://games.cat-herding.net npm run smoke
-
-  deploy-redirects:
-    name: Deploy legacy host redirects
-    needs: build
-    if: github.event_name != 'pull_request' && needs.build.outputs.should_deploy == 'true'
-    runs-on: ubuntu-latest
-    # Free SWAs allow only 2 custom domains, so legacy hosts are split across two
-    # redirect SWAs. Both get the identical redirects/ folder (same host map), so
-    # any legacy host resolves on whichever SWA it is bound to.
-    #   AZURE_SWA_REDIRECTS_TOKEN   -> cat-herding-redirects   (dinosaur, space-tycoon)
-    #   AZURE_SWA_REDIRECTS_2_TOKEN -> cat-herding-redirects-2 (astrolog)
-    # Parent card sets these repo secrets; a missing one warns and skips that SWA
-    # rather than failing the main deploy.
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Check for redirect tokens
-        id: token
-        env:
-          REDIRECT_TOKEN_1: ${{ secrets.AZURE_SWA_REDIRECTS_TOKEN }}
-          REDIRECT_TOKEN_2: ${{ secrets.AZURE_SWA_REDIRECTS_2_TOKEN }}
-        run: |
-          for n in 1 2; do
-            var="REDIRECT_TOKEN_$n"
-            if [ -n "${!var}" ]; then
-              echo "available_$n=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "available_$n=false" >> "$GITHUB_OUTPUT"
-              name="AZURE_SWA_REDIRECTS_TOKEN"; [ "$n" = 2 ] && name="AZURE_SWA_REDIRECTS_2_TOKEN"
-              echo "::warning::$name is not set; skipping redirects SWA #$n deploy."
-            fi
-          done
-
-      - name: Deploy redirects SWA (cat-herding-redirects)
-        if: steps.token.outputs.available_1 == 'true'
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_REDIRECTS_TOKEN }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          action: upload
-          app_location: redirects
-          skip_app_build: true
-          skip_api_build: true
-
-      - name: Deploy redirects SWA (cat-herding-redirects-2)
-        if: steps.token.outputs.available_2 == 'true'
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_REDIRECTS_2_TOKEN }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          action: upload
-          app_location: redirects
-          skip_app_build: true
-          skip_api_build: true
