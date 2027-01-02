@@ -350,7 +350,7 @@ const RANGER_NOTICES: Record<string, string> = {
   'CREDITS.txt': '0422c7b5b348a677f6d4bd32438106bb58694cf6630c5022ff91a5eb9f65a7fb',
   'LICENSE-ASSETS.txt': '8d1c2f0e94442eaa7101ce570bbaf2abb434daf6b342f135c22364cf87fadeb5',
   'LICENSE-godot.txt': 'b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80',
-  'COPYRIGHT-godot.txt': 'cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d',
+  'COPYRIGHT-godot.txt': '6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a',
 };
 
 test('gnome-rangers: the MIT, font OFL and engine notices are served with the game', async ({ request }) => {

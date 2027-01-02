@@ -252,7 +252,7 @@ test('godot-prebuilt games commit a verified web export with matching visibility
     assert.equal(prov.sourceRepoVisibility, game.private ? 'private' : 'public');
     assert.equal(prov.sourceCommit, game.ref);
     assert.match(prov.sourceCommit, /^[0-9a-f]{40}$/);
-    assert.match(prov.godotVersion, /^4\.7\.2/);
+    assert.match(prov.godotVersion, /^4\.8/);
     assert.match(prov.publicationApproval, /\S/);
     const names = prov.files.map((f) => f.name).sort();
     assert.deepEqual(names, readdirSync(join(ROOT, game.webDir)).sort(), 'provenance lists every exported file');
@@ -310,6 +310,17 @@ test('gnome-rangers ships its licence notices and load adapter from the hub', ()
   assert.match(text('OFL-Cinzel.txt'), /The Cinzel Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
   assert.match(text('OFL-AlegreyaSans.txt'), /The Alegreya Sans Project Authors[\s\S]*SIL OPEN FONT LICENSE Version 1\.1/);
   assert.match(text('LICENSE-godot.txt'), /Godot Engine contributors/);
+  const sha256 = (name) => createHash('sha256').update(readFileSync(join(ROOT, game.notices, name))).digest('hex');
+  assert.equal(
+    sha256('LICENSE-godot.txt'),
+    'b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80',
+    'LICENSE-godot.txt matches pinned Godot 4.8-stable tag',
+  );
+  assert.equal(
+    sha256('COPYRIGHT-godot.txt'),
+    '6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a',
+    'COPYRIGHT-godot.txt matches pinned Godot 4.8-stable tag',
+  );
   const dist = join(ROOT, 'dist', game.slug);
   if (existsSync(join(dist, 'index.html'))) {
     for (const name of names) assert.equal(readFileSync(join(dist, name), 'utf8'), text(name), name);
